@@ -97,14 +97,13 @@ async function findIdentityProfileByGoogleEmail(googleEmail) {
   return rows.rows[0] || null;
 }
 
-async function registerOrValidateIdentityProfile({ userId, nickname, birthday, googleEmail }) {
+async function registerOrValidateIdentityProfile({ userId, nickname, googleEmail }) {
   const uid = Number(userId);
   const safeNickname = String(nickname || '').trim();
   const nicknameKey = safeNickname.toLowerCase();
-  const safeBirthday = String(birthday || '').trim();
   const safeEmail = String(googleEmail || '').trim().toLowerCase();
 
-  if (!uid || !safeNickname || !nicknameKey || !safeBirthday || !safeEmail) {
+  if (!uid || !safeNickname || !nicknameKey || !safeEmail) {
     throw new Error('Missing required identity fields.');
   }
 
@@ -127,9 +126,6 @@ async function registerOrValidateIdentityProfile({ userId, nickname, birthday, g
     if (current.google_email !== safeEmail) {
       return { ok: false, reason: 'email-mismatch', profile: current };
     }
-    if (current.birthday !== safeBirthday) {
-      return { ok: false, reason: 'birthday-mismatch', profile: current };
-    }
 
     const rows = await sql`
       UPDATE identity_profiles
@@ -141,9 +137,10 @@ async function registerOrValidateIdentityProfile({ userId, nickname, birthday, g
   }
 
   try {
+    // Birthdays are no longer collected. The column is NOT NULL, so store an empty string.
     const rows = await sql`
       INSERT INTO identity_profiles (user_id, nickname, nickname_key, birthday, google_email, created_at, updated_at)
-      VALUES (${uid}, ${safeNickname}, ${nicknameKey}, ${safeBirthday}, ${safeEmail}, NOW(), NOW())
+      VALUES (${uid}, ${safeNickname}, ${nicknameKey}, '', ${safeEmail}, NOW(), NOW())
       RETURNING user_id, nickname, nickname_key, birthday, google_email, created_at, updated_at;
     `;
     return { ok: true, created: true, profile: rows.rows[0] || null };
@@ -204,6 +201,26 @@ async function pushUserState(userId, payload) {
       updated_at = NOW()
     RETURNING updated_at;
   `;
+  return rows.rows[0] || null;
+}
+
+// Saves only if the stored copy is still the one the caller read (null: no copy yet).
+// Returns null when another upload got in first. JS dates carry milliseconds only.
+async function pushUserStateIfUnchanged(userId, payload, baseUpdatedAt) {
+  const rows = baseUpdatedAt
+    ? await sql`
+      UPDATE user_state
+      SET state_json = ${JSON.stringify(payload)}, updated_at = NOW()
+      WHERE user_id = ${Number(userId)}
+        AND date_trunc('milliseconds', updated_at) = ${baseUpdatedAt}::timestamptz
+      RETURNING updated_at;
+    `
+    : await sql`
+      INSERT INTO user_state (user_id, state_json, updated_at)
+      VALUES (${Number(userId)}, ${JSON.stringify(payload)}, NOW())
+      ON CONFLICT (user_id) DO NOTHING
+      RETURNING updated_at;
+    `;
   return rows.rows[0] || null;
 }
 
@@ -273,6 +290,7 @@ module.exports = {
   registerOrValidateIdentityProfile,
   pullUserState,
   pushUserState,
+  pushUserStateIfUnchanged,
   ALLOWED_LEADERBOARD_TYPES,
   isValidLeaderboardType,
   upsertLeaderboardBest,

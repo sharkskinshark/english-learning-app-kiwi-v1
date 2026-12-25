@@ -2,6 +2,8 @@ let vocab = {};
 let session = { words: [], index: 0, score: 0, level: '', category: '' };
 let currentWord = '';
 let hasAnsweredCurrentQuestion = false;
+let currentQuestionHinted = false;
+let currentQuestionMode = '';
 let currentQuestionKey = '';
 const synth = window.speechSynthesis;
 const SELECTED_VOICE_KEY = 'englishAppSelectedSpeechVoice';
@@ -477,6 +479,7 @@ const MAX_REPORT_ARCHIVE = 80;
 const CLOUD_SYNC_KEYS = [
   'englishAppProgress',
   'englishAppReview',
+  'englishAppSessions',
   'englishAppLeaderboard',
   'englishAppDaily',
   'englishAppDailyStreak',
@@ -520,8 +523,6 @@ const correctAnswer = document.getElementById('correctAnswer');
 const correctSpelling = document.getElementById('correctSpelling');
 const wordImage = document.getElementById('wordImage');
 const usernameInputField = document.getElementById('usernameInput');
-const birthdayInputField = document.getElementById('birthdayInput');
-const birthdayVisibilityToggle = document.getElementById('birthdayVisibilityToggle');
 const loadingMessage = document.getElementById('loadingMessage');
 const cloudPullBtn = document.getElementById('cloudPullBtn');
 const cloudPushBtn = document.getElementById('cloudPushBtn');
@@ -537,7 +538,6 @@ const googleSignOutBtn = document.getElementById('googleSignOutBtn');
 const existingGoogleLoginBtn = document.getElementById('existingGoogleLoginBtn');
 const registerProfileBtn = document.getElementById('registerProfileBtn');
 const authStatusHint = document.getElementById('authStatusHint');
-const learningContent = document.getElementById('learningContent');
 const identitySection = document.getElementById('identitySection');
 const identityToggleBtn = document.getElementById('identityToggleBtn');
 const eventSection = document.getElementById('eventSection');
@@ -555,7 +555,8 @@ const backendAuthState = {
   user: null
 };
 let googleSignInInitialized = false;
-let appAccessGranted = false;
+// Practice is open to everyone. This only tells a signed-in, registered user from a guest.
+let registeredSessionActive = false;
 let identitySectionCollapsed = false;
 let eventSectionCollapsed = localStorage.getItem(EVENT_SECTION_COLLAPSED_KEY) === '1';
 
@@ -753,6 +754,12 @@ function setSpeechFeedback(message, isError = false) {
   feedbackEl.className = isError ? 'feedback bad' : 'feedback';
 }
 
+// Any feedback that spells out the current word before it is answered is a hint.
+function markSpellingHintShown(word) {
+  if (hasAnsweredCurrentQuestion || currentQuestionMode !== 'spelling') return;
+  if (word === session.words[session.index]?.word) currentQuestionHinted = true;
+}
+
 function isSpellingPracticeVisible() {
   return modeSelect?.value === 'spelling' && !spellingArea?.classList.contains('hidden');
 }
@@ -769,10 +776,12 @@ function setWordPlaybackFeedback(word) {
   if (cleanWord) currentSpellingHintWord = cleanWord;
 
   if (isSpellingPracticeVisible() && cleanWord) {
+    if (spellingLettersVisible) markSpellingHintShown(cleanWord);
     setSpeechFeedback(spellingLettersVisible ? `Playing: ${cleanWord}` : 'Playing word');
     return;
   }
 
+  markSpellingHintShown(cleanWord);
   setSpeechFeedback(cleanWord ? `Playing: ${cleanWord}` : 'Playing word');
 }
 
@@ -782,6 +791,7 @@ function clearWordPlaybackFeedback(word = '') {
 
   activePlaybackWord = '';
   if (isSpellingPracticeVisible() && spellingLettersVisible && currentSpellingHintWord && !hasAnsweredCurrentQuestion) {
+    markSpellingHintShown(currentSpellingHintWord);
     setSpeechFeedback(`Spelling: ${currentSpellingHintWord}`);
     return;
   }
@@ -799,6 +809,7 @@ function refreshSpellingHintFeedback() {
   }
 
   if (spellingLettersVisible && currentSpellingHintWord && !hasAnsweredCurrentQuestion) {
+    markSpellingHintShown(currentSpellingHintWord);
     setSpeechFeedback(`Spelling: ${currentSpellingHintWord}`);
     return;
   }
@@ -1246,7 +1257,8 @@ function ensurePhonicsHelper(wordObj, container){
 function buildQuestionKey(mode, current) {
   const phase = session.isReview ? 'review' : 'learn';
   const word = current?.word || 'unknown';
-  return `${phase}|${mode}|${session.index}|${word}`;
+  // The time keeps the same word in the same position of a later round apart.
+  return `${phase}|${mode}|${session.index}|${word}|${Date.now()}`;
 }
 
 function checkSpelling() {
@@ -1287,12 +1299,18 @@ function checkSpelling() {
     updateChallengesForAction('review_complete');
   }
 
+  if (typeof logSessionAnswer === 'function') {
+    logSessionAnswer(current.word, { mode: 'spelling', correct, hinted: currentQuestionHinted });
+  }
+
   // Persist learn/review outcome so review lists and future analytics have data.
   if (typeof saveForReview === 'function') {
     saveForReview(current, correct, {
       mode: 'spelling',
       phase: session.isReview ? 'review' : 'learn',
-      questionKey: currentQuestionKey
+      questionKey: currentQuestionKey,
+      typedAnswer: spellingInput.value.trim(),
+      hinted: currentQuestionHinted
     });
   }
   
@@ -1732,8 +1750,7 @@ async function loadVocab(){
     console.log('  Movers categories:', Object.keys(vocab.movers || {}).length);
     console.log('  Flyers categories:', Object.keys(vocab.flyers || {}).length);
     
-    // Enable start only after auth gate is completed.
-    startBtn.disabled = !appAccessGranted;
+    startBtn.disabled = false;
     loadingMessage.style.display = 'none';
     
     // Populate categories for the initially selected level
@@ -1873,6 +1890,15 @@ function startSession(){
       isReview: false
     };
   }
+  if (typeof startSessionLog === 'function') {
+    startSessionLog({
+      mode: modeSelect.value,
+      isReview: session.isReview,
+      level: session.level,
+      category: session.category,
+      total: session.words.length
+    });
+  }
   exercise.classList.remove('hidden');
   
   // Enhanced iPhone auto-scroll for all browsers (Safari, Edge, Chrome)
@@ -1991,6 +2017,8 @@ function showCurrent(){
   const current = session.words[session.index];
   currentQuestionKey = buildQuestionKey(mode, current);
   hasAnsweredCurrentQuestion = mode === 'phonics';
+  currentQuestionHinted = false;
+  currentQuestionMode = mode;
 
   feedbackEl.textContent = '';
   nextBtn.classList.add('hidden');
@@ -2098,6 +2126,10 @@ function checkMeaning(selected,current){
     feedbackEl.className='feedback bad';
   }
 
+  if (typeof logSessionAnswer === 'function') {
+    logSessionAnswer(current.word, { mode: 'meaning', correct: isCorrect });
+  }
+
   // Persist learn/review outcome for review queue and cycle-based analytics.
   if (typeof saveForReview === 'function') {
     saveForReview(current, isCorrect, {
@@ -2130,15 +2162,32 @@ function checkMeaning(selected,current){
 }
 
 function next(){
-  const mode = modeSelect.value;
+  // The Type menu may have changed since this question was shown.
+  const mode = currentQuestionMode;
   if ((mode === 'spelling' || mode === 'meaning') && !hasAnsweredCurrentQuestion) return;
+
+  if (typeof touchSessionLog === 'function') touchSessionLog();
+  if (mode === 'phonics' && typeof logSessionWordSeen === 'function') logSessionWordSeen();
 
   session.index++;
   updateSessionProgress();
   showCurrent();
 }
 
+function createCelebrationRibbons() {
+  const colors = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#C77DFF'];
+  for (let i = 0; i < 24; i++) {
+    const ribbon = document.createElement('div');
+    ribbon.className = 'celebration-ribbon';
+    ribbon.style.cssText = `top:0;left:${Math.random() * 100}vw;background:${colors[i % colors.length]};animation-delay:${Math.random()}s;pointer-events:none;z-index:1000`;
+    ribbon.addEventListener('animationend', () => ribbon.remove());
+    document.body.appendChild(ribbon);
+  }
+}
+
 function finishSession(){
+  if (typeof finishSessionLog === 'function') finishSessionLog();
+
   promptEl.textContent = 'Session complete!';
   feedbackEl.textContent = `Final score: ${session.score} / ${session.words.length}`;
   feedbackEl.className='feedback';
@@ -2182,6 +2231,10 @@ function finishSession(){
   });
 }
 
+if (typeof touchSessionLog === 'function') {
+  ['click', 'touchend', 'input'].forEach(type => exercise.addEventListener(type, touchSessionLog));
+}
+
 startBtn.addEventListener('click', (e)=>{
   // Avoid double-firing on touch devices that also fire click events
   if (buttonTouchHandled) {
@@ -2194,10 +2247,6 @@ startBtn.addEventListener('click', (e)=>{
     promptEl.textContent = 'Vocabulary not loaded yet.';return
   }
 
-  if (!appAccessGranted) {
-    setIdentityHint('請先完成註冊（名稱+生日+Gmail）。');
-    return;
-  }
   
   // INSTANT visual feedback for desktop/non-touch devices
   const isMobile = window.innerWidth <= 768;
@@ -2258,10 +2307,6 @@ startBtn.addEventListener('touchend', function(e) {
       return;
     }
 
-    if (!appAccessGranted) {
-      setIdentityHint('請先完成註冊（名稱+生日+Gmail）。');
-      return;
-    }
     
     if (!startBtn.disabled) {
       console.log('📱 ⚡ INSTANT SESSION START - NO DELAY');
@@ -2583,25 +2628,13 @@ function normalizeEmail(raw) {
 }
 
 const IDENTITY_PLACEHOLDER_NAME = '2. 暱稱';
-const IDENTITY_PLACEHOLDER_BIRTHDAY = '3. 20220000';
 
 function applyIdentityInputPlaceholders() {
   if (usernameInputField) usernameInputField.placeholder = IDENTITY_PLACEHOLDER_NAME;
-  if (birthdayInputField) birthdayInputField.placeholder = IDENTITY_PLACEHOLDER_BIRTHDAY;
-}
-
-function setBirthdayDigitsVisible(visible) {
-  if (!birthdayInputField) return;
-  const showDigits = !!visible;
-  const current = birthdayInputField.value;
-  birthdayInputField.setAttribute('type', showDigits ? 'text' : 'password');
-  birthdayInputField.value = current;
-  if (birthdayVisibilityToggle) birthdayVisibilityToggle.checked = showDigits;
 }
 
 function resetIdentityInputFields() {
   if (usernameInputField) usernameInputField.value = '';
-  if (birthdayInputField) birthdayInputField.value = '';
   applyIdentityInputPlaceholders();
 }
 
@@ -2642,10 +2675,9 @@ function buildDefaultIdentityStats() {
 
 function upsertLocalIdentityProfile(rawProfile = {}) {
   const nickname = normalizeNickname(rawProfile.nickname || '');
-  const birthday = String(rawProfile.birthday || '').trim();
   const googleEmail = normalizeEmail(rawProfile.googleEmail || '');
 
-  if (!nickname || !birthday || !googleEmail) return null;
+  if (!nickname || !googleEmail) return null;
 
   const key = nickname.toLowerCase();
   const now = Date.now();
@@ -2660,8 +2692,8 @@ function upsertLocalIdentityProfile(rawProfile = {}) {
 
   const existing = store[key];
   store[key] = {
+    ...existing,
     nickname,
-    birthday,
     googleEmail,
     createdAt: existing?.createdAt || now,
     lastLoginAt: now,
@@ -2699,9 +2731,7 @@ async function fetchIdentityProfileFromBackend() {
 function fillIdentityInputs(profile) {
   if (!profile) return;
   const usernameInput = document.getElementById('usernameInput');
-  const birthdayInput = document.getElementById('birthdayInput');
   if (usernameInput) usernameInput.value = profile.nickname || '';
-  if (birthdayInput) birthdayInput.value = profile.birthday || '';
 }
 
 function updateTopUserBar(profile = null, email = '') {
@@ -2721,13 +2751,11 @@ function updateTopUserBar(profile = null, email = '') {
 function updateIdentitySectionVisibility() {
   if (!identitySection) return;
 
-  const canToggle = appAccessGranted;
-  const collapsed = canToggle && identitySectionCollapsed;
+  const collapsed = identitySectionCollapsed;
 
   identitySection.classList.toggle('collapsed', collapsed);
 
   if (!identityToggleBtn) return;
-  identityToggleBtn.classList.toggle('hidden', !canToggle);
   identityToggleBtn.classList.toggle('collapsed', collapsed);
   identityToggleBtn.setAttribute('aria-expanded', String(!collapsed));
   const toggleHint = collapsed ? '展開登入區塊' : '收合登入區塊';
@@ -2735,51 +2763,46 @@ function updateIdentitySectionVisibility() {
   identityToggleBtn.setAttribute('aria-label', toggleHint);
 }
 
-function setLearningAccess(enabled, profile = null, email = '') {
-  const wasGranted = appAccessGranted;
-  appAccessGranted = !!enabled;
+function isRegisteredSession() {
+  return registeredSessionActive;
+}
 
-  if (learningContent) {
-    learningContent.classList.toggle('hidden', !appAccessGranted);
-  }
+function setRegisteredSession(active, profile = null, email = '') {
+  const wasActive = registeredSessionActive;
+  registeredSessionActive = !!active;
+
   if (cloudSyncPanel) {
-    cloudSyncPanel.classList.toggle('hidden', !appAccessGranted);
-  }
-  if (startBtn) {
-    startBtn.disabled = !appAccessGranted || !vocab || Object.keys(vocab).length === 0;
-  }
-  if (!appAccessGranted && exercise) {
-    exercise.classList.add('hidden');
+    cloudSyncPanel.classList.toggle('hidden', !registeredSessionActive);
   }
 
-  if (appAccessGranted && typeof markCalendarLoginUsage === 'function') {
-    markCalendarLoginUsage(new Date());
-    if (typeof updateCalendarDisplay === 'function') updateCalendarDisplay();
+  if (registeredSessionActive) {
+    if (typeof moveGuestCalendarToCurrentUser === 'function') moveGuestCalendarToCurrentUser();
+    if (typeof markCalendarLoginUsage === 'function') markCalendarLoginUsage(new Date());
+  }
+  if (registeredSessionActive !== wasActive) {
+    identitySectionCollapsed = registeredSessionActive;
+    if (typeof resetLeaderboards === 'function') resetLeaderboards();
+  }
+  if ((registeredSessionActive || wasActive) && typeof updateCalendarDisplay === 'function') {
+    updateCalendarDisplay();
   }
 
-  if (appAccessGranted && !wasGranted) {
-    identitySectionCollapsed = true;
-  }
-  if (!appAccessGranted) {
-    identitySectionCollapsed = false;
-  }
-
-  updateTopUserBar(appAccessGranted ? profile : null, appAccessGranted ? email : '');
+  updateTopUserBar(registeredSessionActive ? profile : null, registeredSessionActive ? email : '');
   updateIdentitySectionVisibility();
 }
 
 async function syncAuthGateFromCurrentState({ silent = false } = {}) {
   if (!backendAuthState.signedIn) {
-    setLearningAccess(false);
+    setRegisteredSession(false);
     if (!silent) {
-      setIdentityHint('請先登入 Gmail，再完成註冊。');
+      setIdentityHint('目前是訪客模式，可以直接練習。登入 Gmail 並註冊後，才能使用雲端同步和排行榜。');
     }
     return false;
   }
 
   const email = getSignedInGoogleEmail();
   if (!email) {
-    setLearningAccess(false);
+    setRegisteredSession(false);
     if (!silent) setIdentityHint('目前無法讀取 Gmail 信箱，請重新登入。', true);
     return false;
   }
@@ -2791,7 +2814,7 @@ async function syncAuthGateFromCurrentState({ silent = false } = {}) {
   if (activeProfile && normalizeEmail(activeProfile.googleEmail) === email) {
     resetIdentityInputFields();
     syncUsernameAcrossFeatures(activeProfile.nickname);
-    setLearningAccess(true, activeProfile, email);
+    setRegisteredSession(true, activeProfile, email);
     if (!silent) setIdentityHint(`登入成功：${activeProfile.nickname}（${email}）`);
     return true;
   }
@@ -2801,7 +2824,7 @@ async function syncAuthGateFromCurrentState({ silent = false } = {}) {
     localStorage.setItem(ACTIVE_IDENTITY_KEY, linked.key);
     resetIdentityInputFields();
     syncUsernameAcrossFeatures(linked.profile.nickname);
-    setLearningAccess(true, linked.profile, email);
+    setRegisteredSession(true, linked.profile, email);
     if (!silent) setIdentityHint(`歡迎回來：${linked.profile.nickname}（${email}）`);
     return true;
   }
@@ -2812,15 +2835,15 @@ async function syncAuthGateFromCurrentState({ silent = false } = {}) {
     if (synced?.profile && normalizeEmail(synced.profile.googleEmail) === email) {
       resetIdentityInputFields();
       syncUsernameAcrossFeatures(synced.profile.nickname);
-      setLearningAccess(true, synced.profile, email);
+      setRegisteredSession(true, synced.profile, email);
       if (!silent) setIdentityHint(`歡迎回來：${synced.profile.nickname}（${email}）`);
       return true;
     }
   }
 
-  setLearningAccess(false);
+  setRegisteredSession(false);
   if (!silent) {
-    setIdentityHint('請先完成註冊：填入步驟 2 暱稱與步驟 3 生日後按「完成註冊」。');
+    setIdentityHint('可以直接練習。要使用雲端同步和排行榜，請填入步驟 2 暱稱後按「完成註冊」。');
   }
   return false;
 }
@@ -2847,28 +2870,16 @@ async function signInRegisteredByGoogleOnly() {
   }
 
   if (!linked || !linked.profile) {
-    setIdentityHint('找不到此 Gmail 的註冊資料，請先輸入名稱與生日完成註冊。', true);
+    setIdentityHint('找不到此 Gmail 的註冊資料，請先輸入暱稱完成註冊。', true);
     return false;
   }
 
   localStorage.setItem(ACTIVE_IDENTITY_KEY, linked.key);
   resetIdentityInputFields();
   syncUsernameAcrossFeatures(linked.profile.nickname);
-  setLearningAccess(true, linked.profile, email);
+  setRegisteredSession(true, linked.profile, email);
   setIdentityHint(`已使用 Gmail 登入：${linked.profile.nickname}`);
   return true;
-}
-
-function isValidBirthday(value) {
-  if (!/^\d{8}$/.test(value || '')) return false;
-
-  const yyyy = parseInt(value.slice(0, 4), 10);
-  const mm = parseInt(value.slice(4, 6), 10);
-  const dd = parseInt(value.slice(6, 8), 10);
-  const date = new Date(yyyy, mm - 1, dd);
-
-  if (yyyy < 1900 || yyyy > 2100) return false;
-  return date.getFullYear() === yyyy && date.getMonth() === mm - 1 && date.getDate() === dd;
 }
 
 function setIdentityHint(message, isError = false) {
@@ -2885,18 +2896,13 @@ function syncUsernameAcrossFeatures(name) {
   if (typeof displayLeaderboards === 'function') displayLeaderboards();
 }
 
-async function saveOrSignInIdentityProfile(name, birthday, options = {}) {
+async function saveOrSignInIdentityProfile(name, options = {}) {
   const nickname = normalizeNickname(name);
-  const birth = (birthday || '').trim();
   const googleEmail = normalizeEmail(options.googleEmail || '');
 
   if (!nickname) {
     setIdentityHint('請先輸入名稱。', true);
     return { ok: false, reason: 'missing-nickname' };
-  }
-  if (!isValidBirthday(birth)) {
-    setIdentityHint('生日格式錯誤，請輸入 YYYYMMDD。', true);
-    return { ok: false, reason: 'invalid-birthday' };
   }
   if (!googleEmail) {
     setIdentityHint('請先完成 Gmail 登入，才能註冊。', true);
@@ -2914,19 +2920,17 @@ async function saveOrSignInIdentityProfile(name, birthday, options = {}) {
   if (backendAuthState.backendEnabled && backendAuthState.signedIn) {
     const remote = await fetchBackendJson('/api/auth/session', {
       method: 'POST',
-      body: { action: 'register', nickname, birthday: birth }
+      body: { action: 'register', nickname }
     });
 
     if (!remote.ok) {
       const reason = String(remote.data?.reason || 'identity-conflict');
       const reasonHintMap = {
         'missing-nickname': '請先輸入名稱。',
-        'invalid-birthday': '生日格式錯誤，請輸入 YYYYMMDD。',
         'nickname-taken': '此名稱已被其他人註冊，請更換名稱。',
         'email-taken': '此 Gmail 已綁定其他帳號，請改用原帳號登入。',
         'nickname-mismatch': '此 Gmail 已綁定其他名稱，無法更換。',
-        'email-mismatch': '此名稱已綁定不同 Gmail，請改用原本帳號登入。',
-        'birthday-mismatch': '此名稱已存在，但生日不符。請使用原本生日。'
+        'email-mismatch': '此名稱已綁定不同 Gmail，請改用原本帳號登入。'
       };
       setIdentityHint(reasonHintMap[reason] || (remote.data?.error || '身份資料驗證失敗。'), true);
       return { ok: false, reason };
@@ -2934,7 +2938,6 @@ async function saveOrSignInIdentityProfile(name, birthday, options = {}) {
 
     const synced = upsertLocalIdentityProfile(remote.data?.profile || {
       nickname,
-      birthday: birth,
       googleEmail
     });
 
@@ -2962,14 +2965,9 @@ async function saveOrSignInIdentityProfile(name, birthday, options = {}) {
     localStorage.setItem(ACTIVE_IDENTITY_KEY, linkedByEmail.key);
     resetIdentityInputFields();
     syncUsernameAcrossFeatures(linkedByEmail.profile.nickname);
-    setLearningAccess(true, linkedByEmail.profile, googleEmail);
+    setRegisteredSession(true, linkedByEmail.profile, googleEmail);
     setIdentityHint(`此 Gmail 已綁定 ${linkedByEmail.profile.nickname}，已直接登入。`);
     return { ok: true, key: linkedByEmail.key, profile: linkedByEmail.profile };
-  }
-
-  if (existing && existing.birthday !== birth) {
-    setIdentityHint('此名稱已存在，但生日不符。請使用原本生日。', true);
-    return { ok: false, reason: 'birthday-mismatch' };
   }
 
   if (existing && existing.googleEmail && normalizeEmail(existing.googleEmail) !== googleEmail) {
@@ -2978,8 +2976,8 @@ async function saveOrSignInIdentityProfile(name, birthday, options = {}) {
   }
 
   store[key] = {
+    ...existing,
     nickname,
-    birthday: birth,
     googleEmail,
     createdAt: existing?.createdAt || now,
     lastLoginAt: now,
@@ -2998,73 +2996,6 @@ async function saveOrSignInIdentityProfile(name, birthday, options = {}) {
   return { ok: true, key, profile: store[key] };
 }
 
-async function recoverNicknamesByBirthday(birthday, name) {
-  const nickname = normalizeNickname(name);
-  const birth = (birthday || '').trim();
-
-  if (!nickname) {
-    setIdentityHint('請輸入暱稱與生日（YYYYMMDD）來確認是否註冊。', true);
-    return;
-  }
-
-  if (!isValidBirthday(birth)) {
-    setIdentityHint('請輸入正確生日（YYYYMMDD）以確認註冊。', true);
-    return;
-  }
-
-  if (backendAuthState.backendEnabled && backendAuthState.signedIn) {
-    const remote = await fetchBackendJson('/api/auth/session', {
-      method: 'POST',
-      body: { action: 'check', nickname, birthday: birth }
-    });
-
-    if (remote.status === 401) {
-      setIdentityHint('登入已過期，請先重新登入 Gmail。', true);
-      return;
-    }
-
-    if (!remote.ok) {
-      setIdentityHint(remote.data?.error || '註冊確認失敗，請稍後再試。', true);
-      return;
-    }
-
-    if (!remote.data?.registered) {
-      setIdentityHint('此暱稱 + 生日尚未註冊。', true);
-      return;
-    }
-
-    if (!remote.data?.owner) {
-      setIdentityHint('此暱稱 + 生日已註冊，但不屬於目前 Gmail 帳號。', true);
-      return;
-    }
-
-    const synced = upsertLocalIdentityProfile(remote.data?.profile || {
-      nickname,
-      birthday: birth,
-      googleEmail: getSignedInGoogleEmail()
-    });
-    if (synced?.profile) {
-      const usernameInput = document.getElementById('usernameInput');
-      if (usernameInput) usernameInput.value = synced.profile.nickname || nickname;
-    }
-    setIdentityHint(`已確認註冊：${nickname}（生日驗證成功）。`);
-    return;
-  }
-
-  const store = loadIdentityStore();
-  const profile = store[nickname.toLowerCase()];
-  if (!profile) {
-    setIdentityHint('此暱稱尚未註冊。', true);
-    return;
-  }
-  if ((profile.birthday || '').trim() !== birth) {
-    setIdentityHint('此暱稱存在，但生日不符。', true);
-    return;
-  }
-
-  setIdentityHint(`已確認註冊：${profile.nickname}（生日驗證成功）。`);
-}
-
 function restoreActiveIdentityFromStorage() {
   const activeKey = localStorage.getItem(ACTIVE_IDENTITY_KEY);
   if (!activeKey) return;
@@ -3074,15 +3005,15 @@ function restoreActiveIdentityFromStorage() {
   if (!profile) return;
 
   const usernameInput = document.getElementById('usernameInput');
-  const birthdayInput = document.getElementById('birthdayInput');
   if (usernameInput) usernameInput.value = profile.nickname || '';
-  if (birthdayInput) birthdayInput.value = profile.birthday || '';
 
   syncUsernameAcrossFeatures(profile.nickname);
   setIdentityHint(`歡迎回來：${profile.nickname}。`);
 }
 
 function recordIdentitySessionSummary() {
+  if (!registeredSessionActive) return;
+
   const activeKey = localStorage.getItem(ACTIVE_IDENTITY_KEY);
   if (!activeKey) return;
 
@@ -3131,17 +3062,6 @@ function updateIdentityRegistrationControls() {
     usernameInputField.disabled = !signedIn;
     usernameInputField.readOnly = !signedIn;
     usernameInputField.placeholder = IDENTITY_PLACEHOLDER_NAME;
-  }
-
-  if (birthdayInputField) {
-    birthdayInputField.disabled = !signedIn;
-    birthdayInputField.readOnly = !signedIn;
-    birthdayInputField.placeholder = IDENTITY_PLACEHOLDER_BIRTHDAY;
-  }
-
-  if (birthdayVisibilityToggle) {
-    birthdayVisibilityToggle.disabled = !signedIn;
-    if (!signedIn) setBirthdayDigitsVisible(false);
   }
 
   if (registerProfileBtn) {
@@ -3258,7 +3178,7 @@ async function refreshBackendSessionState({ silent = false } = {}) {
     backendAuthState.signedIn = false;
     backendAuthState.user = null;
     updateCloudSyncControlLabels();
-    setLearningAccess(false);
+    setRegisteredSession(false);
     return false;
   }
 
@@ -3268,7 +3188,7 @@ async function refreshBackendSessionState({ silent = false } = {}) {
     backendAuthState.signedIn = false;
     backendAuthState.user = null;
     updateCloudSyncControlLabels();
-    setLearningAccess(false);
+    setRegisteredSession(false);
     return false;
   }
 
@@ -3393,8 +3313,11 @@ async function signOutBackendAccount() {
   updateCloudSyncControlLabels();
   setAuthStatusHint('已登出 Gmail 帳號。');
   setCloudSyncHint('已登出，請先登入 Gmail 才能上傳或下載雲端資料。');
-  setLearningAccess(false);
-  setIdentityHint('你已登出。請重新登入或註冊。');
+  // Later guest practice on this browser must not be credited to this account.
+  localStorage.removeItem(ACTIVE_IDENTITY_KEY);
+  localStorage.removeItem(USERNAME_KEY_FALLBACK);
+  setRegisteredSession(false);
+  setIdentityHint('你已登出，仍可用訪客模式練習。');
 }
 
 async function pullCloudSnapshotFromBackend() {
@@ -3419,8 +3342,10 @@ async function pullCloudSnapshotFromBackend() {
       return;
     }
 
-    applyCloudPayload(payload);
-    setCloudSyncHint('已從帳號雲端下載資料。');
+    const activeKey = localStorage.getItem(ACTIVE_IDENTITY_KEY) || '';
+    const localPayload = buildCloudPayload(activeKey, getCloudNickname());
+    applyCloudPayload(mergeCloudPayload(localPayload, payload));
+    setCloudSyncHint('已下載雲端資料，並與這個瀏覽器的進度合併。');
     if (typeof showNotification === 'function') {
       showNotification('☁️ 雲端下載完成', '已載入帳號雲端資料。');
     }
@@ -3435,15 +3360,26 @@ async function pushCloudSnapshotToBackend(options = {}) {
   const auto = !!options.auto;
   const activeKey = localStorage.getItem(ACTIVE_IDENTITY_KEY) || '';
   const nickname = getCloudNickname();
-  const payload = buildCloudPayload(activeKey, nickname);
+  const localPayload = buildCloudPayload(activeKey, nickname);
 
   setCloudSyncBusy(true);
   setCloudSyncHint('正在上傳本機資料到帳號雲端...');
   try {
-    const result = await fetchBackendJson('/api/sync/push', {
-      method: 'POST',
-      body: { payload }
-    });
+    // Merge with the cloud copy first. If it cannot be read, stop instead of overwriting it.
+    // 409 means another browser uploaded in between, so read and merge again.
+    let result;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      result = await fetchBackendJson('/api/sync/pull');
+      if (!result.ok) break;
+
+      const remotePayload = result.data?.payload;
+      const payload = fitCloudPayload(remotePayload ? mergeCloudPayload(localPayload, remotePayload) : localPayload);
+      result = await fetchBackendJson('/api/sync/push', {
+        method: 'POST',
+        body: { payload, baseUpdatedAt: result.data?.updatedAt || null }
+      });
+      if (result.status !== 409) break;
+    }
 
     if (result.status === 401) {
       backendAuthState.signedIn = false;
@@ -3457,7 +3393,7 @@ async function pushCloudSnapshotToBackend(options = {}) {
       throw new Error(result.data?.error || '雲端上傳失敗。');
     }
 
-    setCloudSyncHint('已上傳資料到帳號雲端。');
+    setCloudSyncHint('已上傳，並與雲端原有的進度合併。');
     if (!auto && typeof showNotification === 'function') {
       showNotification('☁️ 雲端上傳完成', `已上傳：${nickname}`);
     }
@@ -3515,23 +3451,23 @@ function mergeReviewData(localValue, remoteValue) {
       const mode = evt.mode === 'meaning' ? 'meaning' : 'spelling';
       const correct = !!evt.correct;
       const k = `${ts}|${phase}|${mode}|${correct ? 1 : 0}`;
-      if (!mergedHistoryMap.has(k)) {
-        mergedHistoryMap.set(k, { ts, phase, mode, correct });
-      }
+      // Copies saved by an older app version lack typedAnswer and hinted, so combine both.
+      const combined = { ...evt, ...mergedHistoryMap.get(k), ts, phase, mode, correct };
+      ['selectedAnswer', 'correctAnswer'].forEach((field) => { if (!combined[field]) delete combined[field]; });
+      mergedHistoryMap.set(k, combined);
     });
 
     const history = Array.from(mergedHistoryMap.values())
       .sort((a, b) => a.ts - b.ts)
       .slice(-300);
 
-    const attempts = history.length > 0
-      ? history.length
-      : Math.max(asNumber(l.attempts, 0), asNumber(r.attempts, 0));
-    const correctCount = history.length > 0
-      ? history.filter(evt => evt.correct).length
-      : Math.max(asNumber(l.correct, 0), asNumber(r.correct, 0));
-    const learnAttempts = history.filter(evt => evt.phase === 'learn').length || Math.max(asNumber(l.learnAttempts, 0), asNumber(r.learnAttempts, 0));
-    const reviewAttempts = history.filter(evt => evt.phase === 'review').length || Math.max(asNumber(l.reviewAttempts, 0), asNumber(r.reviewAttempts, 0));
+    // History is capped, so the stored totals can be larger than what it holds.
+    const mergeCount = (field, matches) =>
+      Math.max(asNumber(l[field], 0), asNumber(r[field], 0), history.filter(matches).length);
+    const attempts = mergeCount('attempts', () => true);
+    const correctCount = mergeCount('correct', evt => evt.correct);
+    const learnAttempts = mergeCount('learnAttempts', evt => evt.phase === 'learn');
+    const reviewAttempts = mergeCount('reviewAttempts', evt => evt.phase === 'review');
     const cycleCompleted = learnAttempts > 0 && reviewAttempts > 0;
     const lastSeen = Math.max(lSeen, rSeen, history[history.length - 1]?.ts || 0);
     const firstSeen = Math.min(
@@ -3548,7 +3484,7 @@ function mergeReviewData(localValue, remoteValue) {
       correct: Math.min(attempts, correctCount),
       firstSeen: Number.isFinite(firstSeen) && firstSeen !== Number.MAX_SAFE_INTEGER ? firstSeen : Date.now(),
       lastSeen: lastSeen || Date.now(),
-      needsReview: !attempts || (Math.min(attempts, correctCount) / attempts) < 0.7,
+      needsReview: latest.needsReview === true || !attempts || (Math.min(attempts, correctCount) / attempts) < 0.7,
       learnAttempts,
       reviewAttempts,
       cycleCompleted,
@@ -3622,34 +3558,44 @@ function mergeDailyData(localValue, remoteValue) {
 function mergeDailyStreakData(localValue, remoteValue) {
   const local = isObjectLike(localValue) ? localValue : {};
   const remote = isObjectLike(remoteValue) ? remoteValue : {};
-  const localTime = new Date(local.lastComplete || 0).getTime() || 0;
-  const remoteTime = new Date(remote.lastComplete || 0).getTime() || 0;
+  const completedAt = streak => new Date(streak.lastComplete || 0).getTime() || 0;
+
+  // A running streak is only valid with its own date, so take both from one side.
+  const [source] = [local, remote].sort((a, b) =>
+    (asNumber(b.current, 0) > 0) - (asNumber(a.current, 0) > 0)
+    || completedAt(b) - completedAt(a)
+    || asNumber(b.current, 0) - asNumber(a.current, 0));
 
   return {
-    current: Math.max(asNumber(local.current, 0), asNumber(remote.current, 0)),
+    current: asNumber(source.current, 0),
     best: Math.max(asNumber(local.best, 0), asNumber(remote.best, 0)),
-    lastComplete: localTime >= remoteTime ? (local.lastComplete || '') : (remote.lastComplete || '')
+    lastComplete: source.lastComplete || ''
   };
 }
 
-function mergeCalendarData(localValue, remoteValue) {
-  const local = isObjectLike(localValue) ? localValue : {};
-  const remote = isObjectLike(remoteValue) ? remoteValue : {};
-  const out = {};
+function getCalendarUsers(value) {
+  if (!isObjectLike(value)) return {};
+  if (isObjectLike(value.users)) return value.users;
+  // Old format: a plain date map for one local user.
+  return Object.keys(value).length > 0 ? { local_default: { profile: {}, dates: value } } : {};
+}
 
-  const dayKeys = new Set([...Object.keys(remote), ...Object.keys(local)]);
-  dayKeys.forEach((day) => {
-    const l = isObjectLike(local[day]) ? local[day] : {};
-    const r = isObjectLike(remote[day]) ? remote[day] : {};
-    out[day] = {
-      wordsLearned: Math.max(asNumber(l.wordsLearned, 0), asNumber(r.wordsLearned, 0)),
-      reviewsDone: Math.max(asNumber(l.reviewsDone, 0), asNumber(r.reviewsDone, 0)),
-      score: Math.max(asNumber(l.score, 0), asNumber(r.score, 0)),
-      dailyCompleted: !!l.dailyCompleted || !!r.dailyCompleted
-    };
+function mergeCalendarData(localValue, remoteValue) {
+  const localUsers = getCalendarUsers(localValue);
+  const remoteUsers = getCalendarUsers(remoteValue);
+  const users = {};
+
+  new Set([...Object.keys(remoteUsers), ...Object.keys(localUsers)]).forEach((key) => {
+    const localDates = localUsers[key]?.dates || {};
+    const remoteDates = remoteUsers[key]?.dates || {};
+    const dates = {};
+    new Set([...Object.keys(remoteDates), ...Object.keys(localDates)]).forEach((day) => {
+      dates[day] = combineCalendarDays(localDates[day], remoteDates[day], Math.max);
+    });
+    users[key] = { profile: localUsers[key]?.profile || remoteUsers[key]?.profile || {}, dates };
   });
 
-  return out;
+  return { version: 2, users };
 }
 
 function mergeEventProgressData(localValue, remoteValue) {
@@ -3688,7 +3634,8 @@ function mergeIdentityProfilesData(localValue, remoteValue) {
 
     out[key] = {
       nickname: l.nickname || r.nickname || key,
-      birthday: l.birthday || r.birthday || '',
+      googleEmail: l.googleEmail || r.googleEmail || '',
+      ...(l.birthday || r.birthday ? { birthday: l.birthday || r.birthday } : {}),
       createdAt: Number.isFinite(createdAt) && createdAt !== Number.MAX_SAFE_INTEGER ? createdAt : Date.now(),
       lastLoginAt: Math.max(asNumber(l.lastLoginAt, 0), asNumber(r.lastLoginAt, 0)),
       stats: {
@@ -3740,6 +3687,8 @@ function mergeCloudDataForKey(key, localValue, remoteValue) {
       return mergeProgressData(localValue, remoteValue);
     case 'englishAppReview':
       return mergeReviewData(localValue, remoteValue);
+    case 'englishAppSessions':
+      return mergePracticeSessions(localValue, remoteValue);
     case 'englishAppLeaderboard':
       return mergeLeaderboardData(localValue, remoteValue);
     case 'englishAppDaily':
@@ -3760,7 +3709,8 @@ function mergeCloudDataForKey(key, localValue, remoteValue) {
       return mergeIdentityProfilesData(localValue, remoteValue);
     case 'englishAppActiveIdentity':
     case 'englishAppUsername':
-      return (typeof localValue === 'string' && localValue.trim()) ? localValue : remoteValue;
+      // readStorageValue() turns an all-digit nickname into a number.
+      return String(localValue ?? '').trim() ? localValue : remoteValue;
     default:
       if (Array.isArray(localValue) && Array.isArray(remoteValue)) {
         return Array.from(new Set([...remoteValue, ...localValue]));
@@ -3792,6 +3742,23 @@ function mergeCloudPayload(localPayload, remotePayload) {
     },
     data: mergedData
   };
+}
+
+// api/sync/push.js rejects payloads over 1.5 MB. Leave out the oldest practice
+// sessions if needed, so the log can never block the rest of the progress.
+const CLOUD_PAYLOAD_BUDGET_BYTES = 1_450_000;
+function fitCloudPayload(payload) {
+  const byteLength = value => new TextEncoder().encode(JSON.stringify(value)).length;
+  const sessions = payload?.data?.englishAppSessions;
+  let excess = byteLength(payload) - CLOUD_PAYLOAD_BUDGET_BYTES;
+  if (excess <= 0 || !Array.isArray(sessions)) return payload;
+
+  let dropped = 0;
+  while (excess > 0 && dropped < sessions.length) {
+    excess -= byteLength(sessions[dropped]) + 1;
+    dropped++;
+  }
+  return { ...payload, data: { ...payload.data, englishAppSessions: sessions.slice(dropped) } };
 }
 
 function getCloudNickname() {
@@ -3881,7 +3848,7 @@ function shouldAutoCloudSync() {
 }
 
 async function triggerAutoCloudSync(reason = 'session-complete') {
-  if (!shouldAutoCloudSync()) return;
+  if (!registeredSessionActive || !shouldAutoCloudSync()) return;
 
   if (!ensureSignedInForCloudSync()) return;
 
@@ -3916,11 +3883,9 @@ if (saveUsernameBtn) {
     const profile = store[name.toLowerCase()];
     if (profile) {
       localStorage.setItem(ACTIVE_IDENTITY_KEY, name.toLowerCase());
-      const birthdayInput = document.getElementById('birthdayInput');
-      if (birthdayInput && profile.birthday) birthdayInput.value = profile.birthday;
       setIdentityHint(`已登入：${profile.nickname}。`);
     } else {
-      setIdentityHint(`已暫存名稱：${name}。請再填生日並完成 Gmail 註冊。`);
+      setIdentityHint(`已暫存名稱：${name}。請再完成 Gmail 註冊。`);
     }
 
     if (typeof showNotification === 'function') {
@@ -3932,20 +3897,18 @@ if (saveUsernameBtn) {
 if (registerProfileBtn) {
   registerProfileBtn.addEventListener('click', async () => {
     if (!backendAuthState.signedIn) {
-      setIdentityHint('請先登入 Gmail，並填入暱稱與西元生日後再完成註冊。', true);
+      setIdentityHint('請先登入 Gmail，並填入暱稱後再完成註冊。', true);
       return;
     }
 
     const usernameInput = document.getElementById('usernameInput');
-    const birthdayInput = document.getElementById('birthdayInput');
     const result = await saveOrSignInIdentityProfile(
       usernameInput?.value,
-      birthdayInput?.value,
       { googleEmail: getSignedInGoogleEmail() }
     );
 
     if (!result?.ok) return;
-    setLearningAccess(true, result.profile, getSignedInGoogleEmail());
+    setRegisteredSession(true, result.profile, getSignedInGoogleEmail());
     resetIdentityInputFields();
   });
 }
@@ -3980,18 +3943,6 @@ if (usernameInputField) {
       const hint = document.getElementById('identityHint');
       if (hint) hint.dataset.warningSource = 'nickname-taken';
     }, NICKNAME_CHECK_DEBOUNCE_MS);
-  });
-}
-
-if (birthdayInputField) {
-  birthdayInputField.addEventListener('input', () => {
-    birthdayInputField.value = birthdayInputField.value.replace(/\D/g, '').slice(0, 8);
-  });
-}
-
-if (birthdayVisibilityToggle) {
-  birthdayVisibilityToggle.addEventListener('change', () => {
-    setBirthdayDigitsVisible(birthdayVisibilityToggle.checked);
   });
 }
 
@@ -4066,7 +4017,6 @@ if (openDashboardBtn) {
 
 if (identityToggleBtn) {
   identityToggleBtn.addEventListener('click', () => {
-    if (!appAccessGranted) return;
     identitySectionCollapsed = !identitySectionCollapsed;
     updateIdentitySectionVisibility();
   });
@@ -4085,14 +4035,13 @@ updateCloudSyncControlLabels();
 initVoiceSelector();
 initVoiceHelp();
 applyIdentityInputPlaceholders();
-setBirthdayDigitsVisible(false);
-setLearningAccess(false);
+setRegisteredSession(false);
 
 restoreActiveIdentityFromStorage();
 
 initBackendAccountSync().catch((err) => {
   setAuthStatusHint(err?.message || '後端登入初始化失敗，請重新整理後再試。', true);
-  setLearningAccess(false);
+  setRegisteredSession(false);
 });
 
 // Update leaderboard on session completion
@@ -4103,18 +4052,25 @@ function updateLeaderboardsOnFinish() {
             sum + Object.values(level)
                 .reduce((s, cat) => s + cat.correct, 0), 0);
 
-  if (typeof updateLeaderboards === 'function') {
-    updateLeaderboards('words', { total: totalWords });
-
-    const streak = (typeof getDailyStreak === 'function') ? getDailyStreak() : { current: 0 };
-    updateLeaderboards('streak', { current: streak.current });
-
-    if (session.score === session.words.length && session.words.length >= 5) {
-      const perfectScores = parseInt(localStorage.getItem('perfectScores') || '0') + 1;
-      localStorage.setItem('perfectScores', perfectScores.toString());
-      updateLeaderboards('perfect', { count: perfectScores });
-    }
+  if (session.score === session.words.length && session.words.length >= 5) {
+    const perfectScores = parseInt(localStorage.getItem('perfectScores') || '0') + 1;
+    localStorage.setItem('perfectScores', perfectScores.toString());
   }
+
+  submitCumulativeLeaderboards(totalWords);
+}
+
+// Totals are cumulative, so guest practice counts once the user has registered.
+function submitCumulativeLeaderboards(totalWords) {
+  if (!registeredSessionActive || typeof updateLeaderboards !== 'function') return;
+
+  updateLeaderboards('words', { total: totalWords });
+
+  const streak = (typeof getDailyStreak === 'function') ? getDailyStreak() : { current: 0 };
+  updateLeaderboards('streak', { current: streak.current });
+
+  const perfectScores = parseInt(localStorage.getItem('perfectScores') || '0');
+  if (perfectScores > 0) updateLeaderboards('perfect', { count: perfectScores });
 }
 
 // Update event leaderboard
@@ -4122,7 +4078,7 @@ function updateEventLeaderboard(eventId) {
   if (typeof EVENTS !== 'undefined' && EVENTS[eventId]) {
     const event = EVENTS[eventId];
     const progress = (typeof getEventProgress === 'function') ? getEventProgress(eventId) : null;
-    if (typeof updateLeaderboards === 'function') {
+    if (registeredSessionActive && typeof updateLeaderboards === 'function') {
       updateLeaderboards('event', {
         eventName: event.name,
         progress: progress

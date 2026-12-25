@@ -5339,7 +5339,7 @@ footer.notes{margin-top:12px;color:#657786;font-size:0.9rem}
 
 .username-area {
   display: grid;
-  grid-template-columns: minmax(180px, 1.4fr) minmax(170px, 1.1fr) auto auto;
+  grid-template-columns: minmax(180px, 1fr) auto;
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
@@ -5356,30 +5356,8 @@ footer.notes{margin-top:12px;color:#657786;font-size:0.9rem}
   width: 100%;
 }
 
-#birthdayInput {
-  padding: 8px;
-  border: 1px solid #d6e6fb;
-  border-radius: 6px;
-  width: 100%;
-}
-
-#usernameInput::placeholder,
-#birthdayInput::placeholder {
+#usernameInput::placeholder {
   color: #9aa9bc;
-}
-
-.birthday-visibility-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 0 10px;
-  color: #506380;
-  font-size: 0.9rem;
-}
-
-.birthday-visibility-toggle input {
-  width: 16px;
-  height: 16px;
 }
 
 #registerProfileBtn,
@@ -5720,11 +5698,6 @@ footer.notes{margin-top:12px;color:#657786;font-size:0.9rem}
     box-sizing: border-box; /* Ensures padding is included in the width */
   }
 
-  #birthdayInput {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
   .cloud-sync-actions {
     flex-direction: column;
     align-items: stretch;
@@ -5934,7 +5907,7 @@ footer.notes{margin-top:12px;color:#657786;font-size:0.9rem}
   }
 
   .username-area {
-    grid-template-columns: minmax(180px, 1.4fr) minmax(170px, 1.1fr) auto auto;
+    grid-template-columns: minmax(180px, 1fr) auto;
   }
   
   .progress-grid {

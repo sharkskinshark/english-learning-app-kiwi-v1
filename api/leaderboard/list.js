@@ -1,11 +1,17 @@
 const { sendJson, methodNotAllowed } = require('../_lib/http.js');
-const { requireUser } = require('../_lib/auth-required.js');
+const { requireUser, isRegistered } = require('../_lib/auth-required.js');
 const { ALLOWED_LEADERBOARD_TYPES, isValidLeaderboardType, listLeaderboardByType } = require('../_lib/db.js');
 
 const ADMIN_EMAIL = 'sharkskinshark@gmail.com';
 
 function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
+}
+
+// Never fall back to the email: every signed-in user can read this response.
+function getPublicName(row) {
+  const name = String(row.name || '').trim();
+  return name && normalizeEmail(name) !== normalizeEmail(row.email) ? name : 'Anonymous';
 }
 
 function getQueryValue(req, key) {
@@ -27,6 +33,7 @@ module.exports = async function handler(req, res) {
   try {
     const user = await requireUser(req);
     if (!user) return sendJson(res, 401, { error: 'Unauthorized.' });
+    if (!(await isRegistered(user))) return sendJson(res, 403, { error: 'Registration required.' });
 
     const viewerEmail = normalizeEmail(user.email);
     const isAdminViewer = viewerEmail === ADMIN_EMAIL;
@@ -53,9 +60,8 @@ module.exports = async function handler(req, res) {
 
       types[type] = visibleRows.slice(0, limit).map((row, index) => ({
         rank: index + 1,
-        userId: Number(row.user_id),
-        username: row.name || row.email || 'Anonymous',
-        email: row.email || '',
+        username: getPublicName(row),
+        isCurrentUser: Number(row.user_id) === Number(user.id),
         bestScore: Number(row.best_score || 0),
         lastScore: Number(row.last_score || 0),
         details: row.details_json || {},

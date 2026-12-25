@@ -75,9 +75,12 @@ function updateDailyStreak() {
     const streak = getDailyStreak();
     streak.current++;
     streak.best = Math.max(streak.current, streak.best);
+    streak.lastComplete = new Date().toDateString();
     localStorage.setItem(DAILY_STREAK_KEY, JSON.stringify(streak));
 }
 
+// Read-only: lastComplete is the last day all challenges were completed, so
+// only updateDailyStreak() may change it. Opening the app must not.
 function getDailyStreak() {
     const saved = localStorage.getItem(DAILY_STREAK_KEY);
     if (!saved) {
@@ -86,13 +89,13 @@ function getDailyStreak() {
 
     const streak = JSON.parse(saved);
     const today = new Date().toDateString();
-    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterday = yesterdayDate.toDateString();
 
     if (streak.lastComplete !== yesterday && streak.lastComplete !== today) {
         streak.current = 0;
     }
-    streak.lastComplete = today;
-    localStorage.setItem(DAILY_STREAK_KEY, JSON.stringify(streak));
     return streak;
 }
 

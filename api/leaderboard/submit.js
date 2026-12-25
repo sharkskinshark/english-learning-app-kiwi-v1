@@ -1,5 +1,5 @@
 const { sendJson, methodNotAllowed, readJsonBody } = require('../_lib/http.js');
-const { requireUser } = require('../_lib/auth-required.js');
+const { requireUser, isRegistered } = require('../_lib/auth-required.js');
 const { isValidLeaderboardType, upsertLeaderboardBest } = require('../_lib/db.js');
 
 module.exports = async function handler(req, res) {
@@ -8,6 +8,7 @@ module.exports = async function handler(req, res) {
   try {
     const user = await requireUser(req);
     if (!user) return sendJson(res, 401, { error: 'Unauthorized.' });
+    if (!(await isRegistered(user))) return sendJson(res, 403, { error: 'Registration required.' });
 
     const body = await readJsonBody(req);
     const boardType = String(body?.boardType || '').trim();

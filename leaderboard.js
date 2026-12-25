@@ -22,7 +22,8 @@ const leaderboardState = {
     cache: { types: {}, currentUser: null },
     inFlight: null,
     lastFetchedAt: 0,
-    refreshTimer: null
+    refreshTimer: null,
+    generation: 0
 };
 
 function getUsername() {
@@ -31,26 +32,6 @@ function getUsername() {
 
 function setUsername(name) {
     localStorage.setItem(USERNAME_KEY, name);
-}
-
-function getCurrentLeaderboardUser() {
-    const activeKey = localStorage.getItem('englishAppActiveIdentity') || '';
-    let profile = null;
-
-    try {
-        const store = JSON.parse(localStorage.getItem('englishAppIdentityProfiles') || '{}');
-        if (activeKey && store && typeof store === 'object') {
-            profile = store[activeKey] || null;
-        }
-    } catch {
-        profile = null;
-    }
-
-    const username = profile?.nickname || getUsername();
-    const email = (profile?.googleEmail || '').trim().toLowerCase();
-    const userKey = email || activeKey || `name:${String(username).trim().toLowerCase() || 'anonymous'}`;
-
-    return { userKey, username, email };
 }
 
 function calculateEventPoints(eventProgress) {
@@ -76,6 +57,7 @@ async function fetchLeaderboardSnapshot({ force = false, limit = 20 } = {}) {
         return leaderboardState.inFlight;
     }
 
+    const generation = leaderboardState.generation;
     const query = `?boardType=all&limit=${Math.min(Math.max(Number(limit) || 20, 1), 100)}`;
     leaderboardState.inFlight = fetch(`${LEADERBOARD_API_BASE}/list${query}`, {
         method: 'GET',
@@ -93,6 +75,9 @@ async function fetchLeaderboardSnapshot({ force = false, limit = 20 } = {}) {
             throw new Error(data?.error || 'Failed to fetch leaderboard.');
         }
 
+        // The user signed in or out while this request was pending.
+        if (generation !== leaderboardState.generation) return null;
+
         leaderboardState.cache = {
             types: data?.types || {},
             currentUser: data?.currentUser || null
@@ -103,7 +88,7 @@ async function fetchLeaderboardSnapshot({ force = false, limit = 20 } = {}) {
         console.warn('Leaderboard fetch failed:', error?.message || error);
         return null;
     }).finally(() => {
-        leaderboardState.inFlight = null;
+        if (generation === leaderboardState.generation) leaderboardState.inFlight = null;
     });
 
     return leaderboardState.inFlight;
@@ -150,19 +135,14 @@ function scheduleLeaderboardRefresh(delay = 120) {
 }
 
 function formatEntryName(entry) {
-    return entry?.username || entry?.email || 'Anonymous';
+    return entry?.username || 'Anonymous';
 }
 
-function isCurrentEntry(entry, current) {
-    const entryEmail = String(entry?.email || '').trim().toLowerCase();
-    const currentEmail = String(current?.email || '').trim().toLowerCase();
-    if (entryEmail && currentEmail) return entryEmail === currentEmail;
-
-    const currentUser = getCurrentLeaderboardUser();
-    return String(formatEntryName(entry)).trim().toLowerCase() === String(currentUser.username || '').trim().toLowerCase();
+function isCurrentEntry(entry) {
+    return entry?.isCurrentUser === true;
 }
 
-function generateLeaderboardHTML(type, leaderboard = [], current = null, limit = 10) {
+function generateLeaderboardHTML(type, leaderboard = [], limit = 10) {
     const rows = (Array.isArray(leaderboard) ? leaderboard : []).slice(0, limit);
     const title = LEADERBOARD_TITLES[type] || 'Leaderboard';
 
@@ -189,7 +169,7 @@ function generateLeaderboardHTML(type, leaderboard = [], current = null, limit =
             <h3>${title}</h3>
             <div class="leaderboard-list">
                 ${rows.map((entry, index) => `
-                    <div class="leaderboard-entry ${isCurrentEntry(entry, current) ? 'current-user' : ''}">
+                    <div class="leaderboard-entry ${isCurrentEntry(entry) ? 'current-user' : ''}">
                         <span class="rank">${entry.rank || index + 1}</span>
                         <span class="username">${formatEntryName(entry)}</span>
                         <span class="score">${formatScore(type, Number(entry.bestScore || 0))}</span>
@@ -250,22 +230,37 @@ async function displayLeaderboards(options = {}) {
     const container = document.getElementById('leaderboardsContent');
     if (!container) return;
 
+    if (typeof isRegisteredSession === 'function' && !isRegisteredSession()) {
+        container.innerHTML = '<div class="leaderboard-empty-hint">登入 Gmail 並完成註冊後，才能查看排行榜。</div>';
+        return;
+    }
+
     const force = !!options.force;
     const snapshot = await fetchLeaderboardSnapshot({ force, limit: 20 });
     if (!snapshot) {
         // If backend is unavailable, keep previous content and avoid blanking out UI.
         if (!container.innerHTML.trim()) {
             container.innerHTML = Object.values(LEADERBOARD_TYPES)
-                .map(type => generateLeaderboardHTML(type, [], null))
+                .map(type => generateLeaderboardHTML(type, []))
                 .join('');
         }
         return;
     }
 
-    const current = snapshot.currentUser || null;
     container.innerHTML = Object.values(LEADERBOARD_TYPES)
-        .map(type => generateLeaderboardHTML(type, snapshot.types?.[type] || [], current))
+        .map(type => generateLeaderboardHTML(type, snapshot.types?.[type] || []))
         .join('');
+}
+
+// Call when the user signs in or out, so nothing loaded for the previous state is shown.
+function resetLeaderboards() {
+    leaderboardState.generation++;
+    leaderboardState.inFlight = null;
+    leaderboardState.cache = { types: {}, currentUser: null };
+    leaderboardState.lastFetchedAt = 0;
+    const container = document.getElementById('leaderboardsContent');
+    if (container) container.innerHTML = '';
+    displayLeaderboards({ force: true });
 }
 
 if (document.readyState === 'loading') {

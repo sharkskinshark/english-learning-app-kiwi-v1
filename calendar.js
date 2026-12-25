@@ -1,6 +1,7 @@
 // Practice calendar functionality
 const CALENDAR_KEY = 'englishAppCalendar';
 const CALENDAR_VERSION = 2;
+const CALENDAR_GUEST_KEY = 'guest';
 let currentCalendarView = null;
 
 function readCalendarStore() {
@@ -39,6 +40,10 @@ function saveCalendarStore(store) {
 }
 
 function getCalendarUserContext() {
+    if (typeof isRegisteredSession === 'function' && !isRegisteredSession()) {
+        return { key: CALENDAR_GUEST_KEY, username: 'Guest', email: '' };
+    }
+
     const activeKey = localStorage.getItem('englishAppActiveIdentity') || '';
     let profile = null;
 
@@ -91,8 +96,36 @@ function writeCurrentUserCalendarData(dates) {
     saveCalendarStore(store);
 }
 
+function combineCalendarDays(a = {}, b = {}, combineCount) {
+    const day = {};
+    ['wordsLearned', 'reviewsDone', 'score', 'loginCount'].forEach((field) => {
+        day[field] = combineCount(Number(a?.[field]) || 0, Number(b?.[field]) || 0);
+    });
+    ['dailyCompleted', 'used', 'loginMarked'].forEach((field) => {
+        day[field] = !!a?.[field] || !!b?.[field];
+    });
+    return day;
+}
+
+// Guest days are separate sessions, so they are added to the account's own days.
+function moveGuestCalendarToCurrentUser() {
+    const store = readCalendarStore();
+    const guest = store.users[CALENDAR_GUEST_KEY];
+    const user = getCalendarUserContext();
+    if (!guest || user.key === CALENDAR_GUEST_KEY) return;
+
+    const dates = { ...(store.users[user.key]?.dates || {}) };
+    Object.entries(guest.dates || {}).forEach(([day, data]) => {
+        dates[day] = combineCalendarDays(dates[day], data, (x, y) => x + y);
+    });
+
+    store.users[user.key] = { profile: { username: user.username, email: user.email }, dates };
+    delete store.users[CALENDAR_GUEST_KEY];
+    saveCalendarStore(store);
+}
+
 function updateCalendarData(date = new Date(), changes = {}) {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = getLocalDateKey(date);
     const calendarData = getCalendarData();
 
     if (!calendarData[dateStr]) {
@@ -166,7 +199,7 @@ function generateCalendarHTML(year, month) {
         const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const dayData = calendarData[dateStr];
         
-        const isToday = currentDate.toISOString().split('T')[0] === dateStr;
+        const isToday = getLocalDateKey(currentDate) === dateStr;
         const hasActivity = dayData && (dayData.used || dayData.wordsLearned > 0 || dayData.reviewsDone > 0 || (dayData.loginCount || 0) > 0);
         const isComplete = dayData?.dailyCompleted;
         
