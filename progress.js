@@ -1,9 +1,11 @@
-// Compares the learner with their own past: weekly recall and a ranking of rounds.
+// The learner's statistics: recall, a ranking of own rounds, the practice calendar,
+// and where words go wrong. 紀錄 and the pages for the parent both use these.
 
 // The first spelling of a word on a day counts when the word was practised on an
 // earlier day and no hint was shown. That tells what was still known a day later.
-function getWeeklyRecall(reviews = getReviewWords()) {
-    const weeks = {};
+// toPeriod turns a day into the week or month it is counted for.
+function getRecall(toPeriod, reviews = getReviewWords()) {
+    const periods = {};
     Object.values(reviews).forEach((entry) => {
         let firstDay = '';
         const spelledDays = new Set();
@@ -13,21 +15,20 @@ function getWeeklyRecall(reviews = getReviewWords()) {
             if (evt.mode !== 'spelling' || spelledDays.has(day)) return;
             spelledDays.add(day);
             if (day === firstDay || evt.hinted) return;
-            const week = weeks[getWeekStart(day)] ||= { total: 0, correct: 0 };
-            week.total++;
-            if (evt.correct) week.correct++;
+            const period = periods[toPeriod(day)] ||= { total: 0, correct: 0 };
+            period.total++;
+            if (evt.correct) period.correct++;
         });
     });
-    return weeks;
+    return periods;
 }
 
-function getWeekReport(weekStart, sessions = getPracticeSessions(), recall = getWeeklyRecall()) {
+function getWeekReport(weekStart, sessions = getPracticeSessions(), recall = getRecall(getWeekStart)) {
     const inWeek = sessions.filter(entry => entry.seen > 0 && getWeekStart(entry.date) === weekStart);
     const sum = pick => inWeek.reduce((total, entry) => total + (Number(pick(entry)) || 0), 0);
+    const { days, minutes } = sumPractice(date => getWeekStart(date) === weekStart);
     return {
-        weekStart,
-        days: new Set(inWeek.map(entry => entry.date)).size,
-        minutes: Math.round(sum(entry => entry.activeMs) / 60000),
+        weekStart, days, minutes,
         fixed: sum(entry => entry.fixedWords?.length),
         repeated: sum(entry => entry.repeatedWords?.length),
         recall: recall[weekStart] || { total: 0, correct: 0 }
@@ -43,6 +44,13 @@ const ROUND_ORDERS = {
     longest: { label: '練最久', compare: (a, b) => b.activeMs - a.activeMs || b.startedAt - a.startedAt }
 };
 
+// What was practised in a round. Rounds of the older practice page are named the same way.
+function describeRoundSource({ category, level, phase }) {
+    if (category === 'today') return '今天的練習';
+    if (phase === 'review') return '還沒記牢的字';
+    return [LEVEL_LABELS[level], category && getTopicLabel(category)].filter(Boolean).join(' ') || '自己選主題';
+}
+
 // Finished rounds only: a round left after one right answer would rank as 100%.
 // Phonics words have no answers, so they count neither as right nor as wrong.
 function rankRounds(order, sessions = getPracticeSessions()) {
@@ -57,6 +65,49 @@ function rankRounds(order, sessions = getPracticeSessions()) {
         fixed: (entry.fixedWords || []).length,
         repeated: (entry.repeatedWords || []).length,
         repeatedWords: entry.repeatedWords || [],
-        isToday: entry.category === 'today'
+        source: describeRoundSource(entry)
     })).sort(ROUND_ORDERS[order].compare);
+}
+
+/* ---------- Calendar and levels ---------- */
+
+const formatMonth = month => `${Number(month.slice(0, 4))} 年 ${Number(month.slice(5))} 月`;
+
+function addMonths(month, count) {
+    const [year, number] = month.split('-').map(Number);
+    return getLocalDateKey(new Date(year, number - 1 + count, 1)).slice(0, 7);
+}
+
+function getLevelProgress(vocabulary) {
+    const reviews = getReviewWords();
+    return Object.entries(vocabulary).map(([level, categories]) => {
+        const words = [...new Set(Object.values(categories).flat().map(item => item.word))];
+        const practised = words.filter(word => reviews[word]);
+        return {
+            level, total: words.length, practised: practised.length,
+            mastered: practised.filter(word => getWordSchedule(reviews[word].history).mastered).length
+        };
+    });
+}
+
+/* ---------- Where words go wrong ---------- */
+
+function getSpellingAnalysis() {
+    const entries = getNotebookEntries();
+    const causes = {};
+    const chunks = {};
+    entries.forEach((entry) => {
+        causes[entry.cause] = (causes[entry.cause] || 0) + 1;
+        if (entry.cause === 'meaning') return;
+        entry.typedAnswers.forEach(typed => getTellingChunks(entry.word, typed).forEach(({ letters, sound }) => {
+            const chunk = chunks[`${letters}:${sound}`.toLowerCase()] ||= { letters: letters.toLowerCase(), sound, count: 0, words: [] };
+            chunk.count++;
+            if (!chunk.words.includes(entry.word)) chunk.words.push(entry.word);
+        }));
+    });
+    return {
+        causes,
+        chunks: Object.values(chunks).sort((a, b) => b.words.length - a.words.length || b.count - a.count),
+        words: entries.slice().sort((a, b) => b.misses - a.misses)
+    };
 }

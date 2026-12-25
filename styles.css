@@ -7303,11 +7303,8 @@ body.goal-animation-active .goal-stage-inner {
   }
 }
 
-/* 今天 and 筆記 (today.js) replace the page; the 更多 tab shows the page above the tab bar. */
-body.learner-view #mainContent,
-body.learner-view:not(.kiwi-lane) #kiwi-container,
-body.learner-view #kiwiToggleBtn,
-body.learner-view .daily-notification {
+/* The kiwis only show where a screen of today.js leaves a lane for them. */
+body.learner-view:not(.kiwi-lane) #kiwi-container {
   display: none !important;
 }
 
@@ -7345,12 +7342,4 @@ body {
 
 body.learner-view {
   padding: 0 !important;
-}
-
-body:not(.learner-view) #mainContent {
-  padding-bottom: calc(76px + env(safe-area-inset-bottom));
-}
-
-body:not(.learner-view) #kiwiToggleBtn {
-  bottom: calc(84px + env(safe-area-inset-bottom)) !important;
 }

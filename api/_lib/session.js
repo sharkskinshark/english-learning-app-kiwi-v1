@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 
 const SESSION_COOKIE_NAME = 'ela_session';
 const ONE_DAY_SECONDS = 24 * 60 * 60;
-const DEFAULT_SESSION_DAYS = 7;
+const SESSION_DAYS = 30; // counted from the last time the app was opened
 
 function base64UrlEncode(input) {
   return Buffer.from(input)
@@ -83,7 +83,7 @@ function verifySessionToken(token) {
 }
 
 function issueSessionCookie(res, user) {
-  const expiresAt = Date.now() + DEFAULT_SESSION_DAYS * ONE_DAY_SECONDS * 1000;
+  const expiresAt = Date.now() + SESSION_DAYS * ONE_DAY_SECONDS * 1000;
   const payload = {
     uid: Number(user.id),
     sub: String(user.google_sub || ''),
@@ -99,7 +99,7 @@ function issueSessionCookie(res, user) {
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
-    `Max-Age=${DEFAULT_SESSION_DAYS * ONE_DAY_SECONDS}`,
+    `Max-Age=${SESSION_DAYS * ONE_DAY_SECONDS}`,
     secure
   ].join('; ');
 

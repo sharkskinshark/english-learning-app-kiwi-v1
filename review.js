@@ -159,6 +159,19 @@ function saveForReview(word, correct, meta = {}) {
     saveReviewStore(reviews);
 }
 
+// While a mistake can still be taken back as a slip, it must not reach the cloud: a
+// later sync would bring it back. account.js waits for answerSettled() before it reads.
+let settleAnswer = null;
+let answerOpen = null;
+const answerSettled = () => answerOpen || Promise.resolve();
+
+function holdSyncForAnswer(isOpen) {
+    if (isOpen && !answerOpen) answerOpen = new Promise((resolve) => { settleAnswer = resolve; });
+    if (isOpen || !answerOpen) return;
+    answerOpen = null;
+    settleAnswer();
+}
+
 // Puts a word back as it was before an answer. `previous` is its earlier entry, if any.
 function restoreReviewEntry(word, previous) {
     const reviews = getReviewWords();
@@ -169,84 +182,4 @@ function restoreReviewEntry(word, previous) {
 
 function getReviewWords() {
     return loadReviewStore();
-}
-
-function getWordsForReview(count = 10) {
-    const reviews = getReviewWords();
-    const wordsToReview = Object.values(reviews)
-        .filter(w => w.needsReview)
-        .sort((a, b) => a.lastSeen - b.lastSeen)
-        .slice(0, count);
-    
-    return wordsToReview.map(w => ({
-        word: w.word,
-        meaning: w.meaning,
-        emoji: w.emoji
-    }));
-}
-
-function getReviewStats() {
-    const reviews = getReviewWords();
-    const words = Object.values(reviews);
-    const totalAttempts = words.reduce((sum, w) => sum + toSafeNumber(w.attempts, 0), 0);
-    const totalCorrect = words.reduce((sum, w) => sum + toSafeNumber(w.correct, 0), 0);
-    return {
-        total: words.length,
-        needsReview: words.filter(w => w.needsReview).length,
-        mastered: words.filter(w => !w.needsReview).length,
-        cycleCompleted: words.filter(w => w.cycleCompleted).length,
-        totalAttempts,
-        totalCorrect,
-        accuracy: totalAttempts ? (totalCorrect / totalAttempts) : 0
-    };
-}
-
-function getCompletedCycleWords(count = 50) {
-    const reviews = getReviewWords();
-    return Object.values(reviews)
-        .filter(w => w.cycleCompleted)
-        .sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0))
-        .slice(0, count);
-}
-
-function getMonthlyReviewSummary(yearMonth) {
-    const now = new Date();
-    const fallback = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const target = yearMonth || fallback;
-
-    const reviews = Object.values(getReviewWords());
-    let attempts = 0;
-    let correct = 0;
-    const wordsSet = new Set();
-    const completedCycleSet = new Set();
-
-    reviews.forEach((entry) => {
-        const history = Array.isArray(entry.history) ? entry.history : [];
-        history.forEach((evt) => {
-            const month = getLocalDateKey(new Date(evt.ts)).slice(0, 7);
-            if (month !== target) return;
-            attempts++;
-            if (evt.correct) correct++;
-            wordsSet.add(entry.word);
-            if (entry.cycleCompleted) completedCycleSet.add(entry.word);
-        });
-    });
-
-    return {
-        month: target,
-        attempts,
-        correct,
-        accuracy: attempts ? (correct / attempts) : 0,
-        uniqueWords: wordsSet.size,
-        completedCycles: completedCycleSet.size
-    };
-}
-
-function updateReviewStats() {
-    const stats = getReviewStats();
-    const reviewBtn = document.getElementById('reviewBtn');
-    if (reviewBtn && stats.needsReview > 0) {
-        reviewBtn.textContent = `📝 Review (${stats.needsReview})`;
-        reviewBtn.style.display = 'inline-block';
-    }
 }

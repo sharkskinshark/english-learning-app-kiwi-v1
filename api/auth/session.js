@@ -1,5 +1,5 @@
 const { sendJson, methodNotAllowed, readJsonBody } = require('../_lib/http.js');
-const { getSessionFromRequest } = require('../_lib/session.js');
+const { getSessionFromRequest, issueSessionCookie } = require('../_lib/session.js');
 const {
   ensureSchema,
   getUserById,
@@ -40,6 +40,7 @@ module.exports = async function handler(req, res) {
 
     if (req.method === 'GET') {
       const identityProfile = await getIdentityProfileByUserId(user.id);
+      issueSessionCookie(res, user);
       return sendJson(res, 200, {
         authenticated: true,
         user: {
