@@ -263,7 +263,9 @@ function planTodayRound(vocabulary, today = getLocalDateKey()) {
     const all = listVocabWords(vocabulary);
     const byWord = new Map(all.map(item => [item.word, item]));
     const reviews = getReviewWords();
-    const scheduled = Object.values(reviews).map((entry) => {
+    // Seen in Spelling Buds a moment ago, so spelling them today would prove nothing.
+    const seenToday = new Set(getBudsWordsOn(today));
+    const scheduled = Object.values(reviews).filter(entry => !seenToday.has(entry.word)).map((entry) => {
         const { word, meaning, emoji } = entry;
         return { ...(byWord.get(word) || { word, meaning, emoji }), ...getWordSchedule(entry.history), lastSeen: entry.lastSeen };
     });
@@ -272,13 +274,13 @@ function planTodayRound(vocabulary, today = getLocalDateKey()) {
 
     const mistakes = scheduled.filter(item => item.misses > 0 && isDue(item)).sort(byDue);
     const learned = scheduled.filter(item => item.misses === 0 && item.level === NEW_WORD_LEVEL && isDue(item)).sort(byDue);
-    const unseen = spreadTopics(all.filter(item => item.level === NEW_WORD_LEVEL)).filter(item => !reviews[item.word]);
+    const unseen = spreadTopics(all.filter(item => item.level === NEW_WORD_LEVEL)).filter(item => !reviews[item.word] && !seenToday.has(item.word));
     const isUnresolved = (word) => {
         const { misses, mastered } = getWordSchedule(reviews[word]?.history);
         return misses > 0 && !mastered;
     };
     // Movers words not practised for the longest time come first; unseen ones count as oldest.
-    const warmUps = shuffled(all.filter(item => item.level === WARM_UP_LEVEL && !isUnresolved(item.word)))
+    const warmUps = shuffled(all.filter(item => item.level === WARM_UP_LEVEL && !seenToday.has(item.word) && !isUnresolved(item.word)))
         .sort((a, b) => (reviews[a.word]?.lastSeen || 0) - (reviews[b.word]?.lastSeen || 0));
 
     const pick = (list, kind, count) => list.splice(0, Math.max(count, 0))

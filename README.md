@@ -10,6 +10,8 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 - **One set of records per Google account** — Mistakes, progress and points sync by themselves: they are downloaded at sign-in and uploaded after every round. Each Google account registers one nickname, and nicknames are unique
 - **Practice without an account** — Still possible while `SIGN_IN_REQUIRED` in `account.js` is `false`. At the first sign-in the app asks once whether to add those records to the account
 - **今天 (Today)** — One daily round of 9 words: earlier mistakes that are due, Movers warm-up, and new Flyers words. A Flyers word that was spelled from its sound comes back with only its English meaning. The top of the screen shows the total days and time practised. More practice starts here too: only the words not mastered yet, or a level and topic of your own choice
+- **每日 Spelling Buds** — Eight words a day with some letters missing. The learner fills one letter at a time and guesses until it is right; every wrong guess is counted. The score of a word is blanks / (blanks + wrong guesses), averaged over its last three plays. A play under 50 goes to the notebook, and a right one never counts towards mastering a word. A separate Win Win area opens once `vocab.json` has a `winwin` level
+- **每週六總統計 and 本週字卡** — Every Saturday the seven days before it are summed up, and up to 15 words that are not known yet become flashcards
 - **節日 (Holiday words)** — Words for ten holidays and seasons, with the same recordings, KK symbols and question screens as every other word. During a holiday they are on 今天, and all year under 節日 next to the three levels. Missed ones go to the notebook. Every holiday has its own marquee and two or three challenges. The dates, words and challenges are in `events.js`
 - **徽章 (Badges)** — Twelve badges and what is still missing for each, worked out from the practice records by `awards.js`. The result of a round shows the badges and holiday challenges it completed. Holiday words and challenges also give a score for the 節日冠軍 leaderboard
 - **筆記 (Notebook)** — Every missed word with its cause (sound, spelling, letter order), KK symbols, letter-to-sound groups, and next review date. A word is mastered once it was spelled right on three different days
@@ -44,6 +46,8 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 ├── account.js              # Google sign-in, automatic sync, sign-out, records made before signing in
 ├── app.js                  # Word audio, vocabulary, identities, merging of cloud records
 ├── awards.js               # Badges, holiday challenges and the holiday score
+├── buds.js                 # Spelling Buds: records, scores, Saturday report, flashcard words
+├── budsviews.js            # Spelling Buds: the screens
 ├── calendar.js             # Practice days recorded before sessions.js existed
 ├── environment.js          # Roaming kiwi family
 ├── events.js               # Holidays: their dates, words and challenges

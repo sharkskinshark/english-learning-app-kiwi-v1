@@ -1,6 +1,6 @@
 // 設定 and the pages for the parent that open from it. today.js draws them and
 // passes in its helpers.
-function createSettingsViews({ el, button, menuButton, row, say, openTab, render, refresh, openRewards }) {
+function createSettingsViews({ el, button, menuButton, row, say, openTab, render, refresh, openRewards, budsCard }) {
     const SAMPLE_WORD = 'kiwi';
     const SHOWN = 10;
     let reportMonth = '';
@@ -58,6 +58,7 @@ function createSettingsViews({ el, button, menuButton, row, say, openTab, render
         return [
             pageTitle('拼字分析'),
             words.length === 0 && el('.card', {}, el('p', {}, '還沒有拼錯的字。')),
+            budsCard(),
             words.length > 0 && el('.grid.cols', {},
                 el('section.card', {}, el('h2', {}, '錯的原因'),
                     [...Object.entries(MISTAKE_CAUSES).map(([cause, { label }]) => [cause, label]), ['', '還沒記原因']]
