@@ -50,6 +50,8 @@
       label { font-weight: 700; }
       .emoji { font-size: 56px; line-height: 1.15; }
       .meaning { font-size: 22px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+      .clue { display: grid; gap: 12px; }
+      .answer { display: grid; gap: 12px; }
       .word { font-size: 32px; line-height: 1.3; font-weight: 700; letter-spacing: 1px; overflow-wrap: anywhere; }
       .typed { font-size: 26px; line-height: 1.3; letter-spacing: 2px; overflow-wrap: anywhere; }
       .kk { font-size: 21px; line-height: 1.4; }
@@ -103,6 +105,18 @@
       nav button { padding: 0; border: 0; min-height: 52px; font-weight: 700; }
       nav [aria-current] { background: #d4e6b8; }
       svg { display: block; margin: 0 auto; width: 100%; height: 120px; }
+      /* On a phone the keyboard takes about half the screen: keep the question, the
+         box and the main button together above it. */
+      @media (max-width: 699px) {
+        .typing main, .typing .grid { gap: 8px; }
+        .typing .card { padding: 12px 14px; gap: 8px; }
+        .typing .clue { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+        .typing .clue > :only-child { grid-column: 1 / -1; }
+        .typing .emoji { font-size: 40px; }
+        .typing .meaning { font-size: 19px; }
+        .typing .answer { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+        .typing .answer input { font-size: 24px; letter-spacing: 1px; height: 52px; padding: 0 10px; }
+      }
       @media (min-width: 700px) {
         .cols { grid-template-columns: 1fr 1fr; align-items: start; }
         .word { font-size: 38px; }
@@ -150,8 +164,10 @@
         speechNoteTimer = setTimeout(() => { note.textContent = ''; }, 5000);
     });
 
+    const listenPair = word => el('.pair', {}, button('聽發音', () => say(word)), button('慢慢聽', () => say(word, true)));
+
     const listenButtons = word => [
-        el('.pair', {}, button('聽發音', () => say(word)), button('慢慢聽', () => say(word, true))),
+        listenPair(word),
         el('p', { 'data-speech': true, role: 'status' })
     ];
 
@@ -252,14 +268,14 @@
     function startRound(words) {
         const now = Date.now();
         endPracticeSession();
-        round = { id: now, words, pointsBefore: getPointsSummary().byReason, index: 0, step: '', results: [], corrected: [], typed: '', cause: '' };
+        round = { id: now, words, pointsBefore: getPointsSummary().byReason, index: 0, step: '', results: [], retyped: [], corrected: [], typed: '', cause: '' };
         startSessionLog({ mode: 'spelling', isReview: false, level: 'mixed', category: 'today', total: words.length });
         openQuestion();
     }
 
     function openQuestion() {
         const item = round.words[round.index];
-        Object.assign(round, { step: item.kind === 'new' ? 'learn' : 'spell', typed: '', cause: '' });
+        Object.assign(round, { step: item.kind === 'new' ? 'learn' : 'spell', typed: '', cause: '', slipped: false });
         render();
         say(item.word);
     }
@@ -270,12 +286,14 @@
         const item = round.words[round.index];
         const correct = normalizeAnswer(typed) === normalizeAnswer(item.word);
         // A new word was on screen a moment ago, so it does not count as recalled yet.
-        const hinted = item.kind === 'new';
+        // After a slip the right spelling has been on screen too.
+        const hinted = item.kind === 'new' || round.slipped;
         const phase = item.kind === 'new' ? 'learn' : 'review';
         const wasMastered = isWordMastered(item.word);
+        round.entryBefore = getReviewWords()[item.word];
         logSessionAnswer(item.word, { mode: 'spelling', correct, hinted });
         saveForReview(item, correct, {
-            mode: 'spelling', phase, hinted, typedAnswer: typed.trim(), questionKey: `today-${round.id}-${round.index}`
+            mode: 'spelling', phase, hinted, typedAnswer: typed.trim(), questionKey: `today-${round.id}-${round.index}${round.slipped ? '-retyped' : ''}`
         });
         // Known Movers words are only warm-up. Points are for new words and past mistakes.
         const wasLearned = item.level === NEW_WORD_LEVEL || getWordSchedule(getReviewWords()[item.word]?.history).misses > 0;
@@ -284,10 +302,22 @@
             updateChallengesForAction('word_complete');
             updateChallengesForAction(phase === 'review' ? 'review_complete' : 'perfect_spell');
         }
+        if (correct && round.slipped) logSessionRetyped();
         round.results[round.index] = correct;
+        round.retyped[round.index] = correct && round.slipped;
         Object.assign(round, { typed: typed.trim(), step: correct ? 'right' : 'why' });
         render();
         say(item.word);
+    }
+
+    // A slip of the finger is not a mistake: the answer is taken back and typed again, once per question.
+    function retypeAfterSlip() {
+        const { word } = round.words[round.index];
+        undoSessionAnswer();
+        restoreReviewEntry(word, round.entryBefore);
+        delete round.results[round.index];
+        Object.assign(round, { step: 'spell', typed: '', slipped: true });
+        render();
     }
 
     function nextQuestion() {
@@ -301,19 +331,20 @@
         recordCompletedRound(round.words.map((item, i) => ({ ...item, correct: !!round.results[i] })));
         round.step = 'done';
         render();
-        celebrateWeekGoal();
+        if (!celebrateWeekGoal()) window.playConfetti?.();
     }
 
     function celebrateWeekGoal() {
         const week = getWeek();
-        if (week.filter(day => day.reachedGoal).length < WEEK_GOAL_DAYS) return;
+        if (week.filter(day => day.reachedGoal).length < WEEK_GOAL_DAYS) return false;
         try {
-            if (localStorage.getItem(WEEK_GOAL_KEY) === week[0].date) return;
+            if (localStorage.getItem(WEEK_GOAL_KEY) === week[0].date) return false;
             localStorage.setItem(WEEK_GOAL_KEY, week[0].date);
         } catch {
-            return; // Without storage it would play after every round.
+            return false; // Without storage it would play after every round.
         }
         window.playGoalCelebration?.('本週目標達成', `這週有 ${WEEK_GOAL_DAYS} 天練完一回。`);
+        return true;
     }
 
     function leaveRound() {
@@ -324,8 +355,8 @@
 
     const clueCard = item => el('section.card', {},
         el('p.soft', {}, KIND_LABELS[item.kind]),
-        item.emoji && el('.emoji', { 'aria-hidden': 'true' }, item.emoji),
-        el('p.meaning', { lang: 'en' }, item.meaning),
+        el('.clue', {}, item.emoji && el('.emoji', { 'aria-hidden': 'true' }, item.emoji),
+            el('p.meaning', { lang: 'en' }, item.meaning)),
         listenButtons(item.word));
 
     const wordCard = (item, missed, ...extra) => el('section.card', {},
@@ -344,8 +375,8 @@
             const submit = () => { if (input.value.trim()) answer(input.value); else input.focus(); };
             const input = wordInput('spell', submit);
             return [el('.grid.cols', {}, clueCard(item),
-                el('section.card', {}, el('label', { for: 'spell' }, '把這個字拼出來'), input,
-                    button('檢查', submit, 'primary'), button('我不會，看答案', () => answer(''))))];
+                el('section.card', {}, el('label', { for: 'spell' }, round.slipped ? '沒關係，再打一次' : '把這個字拼出來'),
+                    el('.answer', {}, input, button('檢查', submit, 'primary')), button('我不會，看答案', () => answer(''))))];
         },
         right: item => [
             el('h1', {}, item.kind === 'mistake' ? '你想起來了' : '答對了'),
@@ -356,6 +387,7 @@
             const marks = compareSpelling(round.typed, item.word);
             const suggested = suggestMistakeCause(item.word, round.typed);
             const choose = (cause) => {
+                if (cause === 'slip') { retypeAfterSlip(); return; }
                 saveMistakeCause(item.word, cause, suggested);
                 Object.assign(round, { cause, step: 'tip' });
                 render();
@@ -366,7 +398,7 @@
                     el('p.soft', {}, '正確拼法'),
                     el('p.word', { lang: 'en' }, round.typed ? markedLetters(marks.word) : item.word)),
                 el('section.card', {}, el('h2', {}, '剛才是哪裡卡住？'),
-                    Object.entries(MISTAKE_CAUSES).filter(([cause]) => round.typed || cause === 'sound' || cause === 'spelling').map(([cause, { choice }]) =>
+                    Object.entries(MISTAKE_CAUSES).filter(([cause]) => (cause === 'slip' ? round.typed && !round.slipped : round.typed || cause === 'sound' || cause === 'spelling')).map(([cause, { choice }]) =>
                         button([choice, cause === suggested && el('span.soft', {}, '（可能是這個）')], () => choose(cause), 'left'))))];
         },
         tip: (item) => {
@@ -394,8 +426,8 @@
             };
             const input = wordInput('again', submit);
             return [el('.grid.cols', {}, clueCard(item),
-                el('section.card', {}, el('label', { for: 'again' }, '再拼一次'), input, hint,
-                    button('完成訂正', submit, 'primary'), button('回去看一次', () => { round.step = 'tip'; render(); })))];
+                el('section.card', {}, el('label', { for: 'again' }, '再拼一次'),
+                    el('.answer', {}, input, button('完成訂正', submit, 'primary')), hint, button('回去看一次', () => { round.step = 'tip'; render(); })))];
         },
         fixed: item => [
             el('h1', {}, '訂正好了'),
@@ -404,11 +436,14 @@
         ],
         done: () => {
             const { log } = round;
+            const firstTry = round.results.filter((correct, i) => correct && !round.retyped[i]).length;
+            const retyped = round.retyped.filter(Boolean).length;
             const missed = round.words.filter((item, i) => !round.results[i]).map(item => item.word);
             return [
-                el('h1', {}, '這一回練完了'),
+                el('h1', {}, firstTry === round.words.length ? '全部第一次就拼對' : '這一回練完了'),
                 el('section.card', {},
-                    row('第一次就拼對', `${round.results.filter(Boolean).length} / ${round.words.length}`),
+                    row('第一次就拼對', `${firstTry} / ${round.words.length}`),
+                    retyped > 0 && row('按錯後重打', `${retyped} 個`),
                     round.corrected.length > 0 && row('當場訂正', `${round.corrected.length} 個`),
                     log.fixedWords.length > 0 && row('克服以前的錯誤', `${log.fixedWords.length} 個`),
                     log.repeatedWords.length > 0 && row('以前錯過，這次又錯', `${log.repeatedWords.length} 個`),
@@ -436,18 +471,23 @@
 
     /* ---------- 筆記 ---------- */
 
-    function noteCard(entry) {
+    const getVocabByWord = () => new Map(listVocabWords(vocab).map(item => [item.word, item]));
+
+    function noteCard(entry, vocabWord) {
         const typed = entry.typedAnswers[0] || '';
+        // The saved copy can still hold a picture that the word list no longer has.
+        const { emoji, meaning } = vocabWord || entry;
         const causeText = entry.cause === 'meaning' ? '意思' : MISTAKE_CAUSES[entry.cause]?.label;
         const tip = getMemoryTip(entry.word, typed, entry.cause);
         return el('article.card', {},
-            el('.row', {}, el('p.word', { lang: 'en' }, entry.word), button('聽', () => say(entry.word))),
+            el('.row', {}, el('p.word', { lang: 'en' }, entry.word), emoji && el('span.emoji', { 'aria-hidden': 'true' }, emoji)),
             kkText(entry.word),
-            entry.meaning && el('p', { lang: 'en' }, entry.emoji, ' ', entry.meaning),
+            meaning && el('p', { lang: 'en' }, meaning),
             chunkRow(entry.word, getMissedChunks(entry.word, typed)),
             el('p', {}, `錯 ${entry.misses} 次`, entry.typedAnswers.length > 0 && `，寫成 ${entry.typedAnswers.join('、')}`,
                 `。${causeText ? `原因：${causeText}。` : '還沒記原因。'}`),
             tip && el('p.tip', {}, tip),
+            listenPair(entry.word),
             entry.mastered
                 ? el('p.soft', {}, '記牢了，在三個不同的日子都拼對。')
                 : el('.row.soft', {}, el('span', {}, `隔天以後拼對 ${entry.recalls} / ${RECALLS_TO_MASTER}`), el('span', {}, `下次複習：${describeDay(entry.due)}`)));
@@ -455,6 +495,7 @@
 
     function notesView() {
         const entries = getNotebookEntries();
+        const byWord = getVocabByWord();
         const shown = entries.filter(entry => !filter || entry.cause === filter);
         return [
             el('h1', {}, '我的學習筆記'),
@@ -463,7 +504,7 @@
             entries.length === 0 && el('.card', {}, el('p', {}, '還沒有拼錯的字。練習時拼錯的字，會自動記到這裡。'), button('開始今天的練習', () => openTab('today'), 'primary')),
             entries.length > 0 && shown.length === 0 && el('.card', {}, el('p', {}, '這個原因目前沒有字。')),
             el('p', { 'data-speech': true, role: 'status' }),
-            el('.grid.cols', {}, shown.map(noteCard)),
+            el('.grid.cols', {}, shown.map(entry => noteCard(entry, byWord.get(entry.word)))),
             entries.length > 0 && el('p.soft', {}, '上面是字母，下面是它在這個字裡的 KK 音標。KK 和 App 預設的錄音都是美式發音。')
         ];
     }
@@ -520,7 +561,7 @@
 
     /* ---------- 點數 ---------- */
 
-    const REASON_LABELS = { rounds: '完成一回練習', corrected: '當場訂正', fixed: '克服以前的錯誤', mastered: '把字記牢', week: `一週有 ${WEEK_GOAL_DAYS} 天練完一回` };
+    const REASON_LABELS = { rounds: '完成一回練習', first: '第一次就拼對', corrected: '當場訂正', fixed: '克服以前的錯誤', mastered: '把字記牢', week: `一週有 ${WEEK_GOAL_DAYS} 天練完一回` };
     const REQUEST_LABELS = { pending: '等家長確認', approved: '已兌換', declined: '沒有兌換，點數已退回' };
 
     function pointsEarnedCard(before) {
@@ -536,7 +577,7 @@
         const balance = getPointsBalance();
         const rewards = listRewards();
         const requests = listRewardRequests();
-        const { rounds, corrected, fixed, mastered, week } = POINT_RULES;
+        const { rounds, first, corrected, fixed, mastered, week } = POINT_RULES;
         return [
             el('h1', {}, '我的點數'),
             el('section.card.balance', {}, el('span', {}, '現在可以用'), el('strong', {}, String(balance.available)),
@@ -554,9 +595,9 @@
                             : el('span.soft', {}, `還差 ${reward.cost - balance.available} 點`)))),
                 el('section.card', {}, el('h2', {}, '怎麼得到點數'),
                     row('當天第一回練完', `${rounds[0]} 點`), row('當天第二回練完', `${rounds[1]} 點`),
-                    row('當場訂正一個字', `${corrected.each} 點`), row('克服一個舊錯誤', `${fixed.each} 點`),
+                    row('第一次就拼對一個字', `${first.each} 點`), row('當場訂正一個字', `${corrected.each} 點`), row('克服一個舊錯誤', `${fixed.each} 點`),
                     row('把一個字記牢', `${mastered.each} 點`), row(REASON_LABELS.week, `${week.points} 點`),
-                    el('p.soft', {}, `答錯不會扣點。每天最多：訂正 ${corrected.dailyMax} 點、克服 ${fixed.dailyMax} 點、記牢 ${mastered.dailyMax} 點。只算「今天」的練習。`))),
+                    el('p.soft', {}, `答錯不會扣點。每天最多：第一次拼對 ${first.dailyMax} 點、訂正 ${corrected.dailyMax} 點、克服 ${fixed.dailyMax} 點、記牢 ${mastered.dailyMax} 點。只算「今天」的練習。`))),
             requests.length > 0 && el('section.card', {}, el('h2', {}, '兌換紀錄'), requests.slice(0, 10).map(request =>
                 el('.row.reward', {}, el('span', {}, request.title, el('br'), el('span.soft', {}, `${shortDate(getLocalDateKey(new Date(request.askedAt)))}　${REQUEST_LABELS[request.status]}`)),
                     el('strong', {}, `${request.cost} 點`)))),
@@ -632,6 +673,7 @@
 
     function openTab(next) {
         tab = next;
+        window.stopConfetti?.();
         if (next !== 'parent') parentOpen = false;
         if (next !== 'points') notice = '';
         render();
@@ -642,7 +684,8 @@
         const view = round ? 'round' : tab;
         document.body.classList.toggle('learner-view', view !== 'more');
         const content = { round: roundView, today: todayView, notes: notesView, progress: progressView, points: pointsView, parent: parentView, more: () => [] }[view]();
-        const app = el(`.app.${view}`, { lang: 'zh-Hant' },
+        const typing = round && ['spell', 'again'].includes(round.step) ? '.typing' : '';
+        const app = el(`.app.${view}${typing}`, { lang: 'zh-Hant' },
             view !== 'more' && el('main', {}, content),
             !round && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
                 el('button', { type: 'button', 'aria-current': (tab === 'parent' ? 'points' : tab) === key ? 'page' : null, onclick: () => openTab(key) }, label))));
@@ -654,6 +697,16 @@
         }
     }
 
+    // Safari lays its keyboard over the page without making the page smaller. When the
+    // button under the answer box is hidden, scroll just far enough to show it.
+    window.visualViewport?.addEventListener('resize', () => {
+        const app = root.querySelector('.typing');
+        if (!app) return;
+        const { height, offsetTop } = window.visualViewport;
+        app.style.paddingBottom = `${Math.max(24, window.innerHeight - height + 24)}px`;
+        const hidden = app.querySelector('.primary').getBoundingClientRect().bottom + 8 - (offsetTop + height);
+        if (hidden > 0) window.scrollBy(0, hidden);
+    });
     root.host.addEventListener('click', touchSessionLog);
     root.host.addEventListener('input', touchSessionLog);
     window.addEventListener('vocab:loaded', () => { if (!round) render(); });

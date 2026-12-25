@@ -211,12 +211,6 @@
             element.classList.remove('action-hug', 'action-lift', 'action-soccer', 'action-run');
             updateKiwiTooltip();
             
-            // Fade out confetti if it exists
-            const confettiLayer = document.getElementById('confetti-layer');
-            if (confettiLayer) {
-                confettiLayer.classList.remove('active');
-            }
-            
             // Random Scale for depth
             const scale = 0.5 + Math.random() * 0.7;
             element.style.setProperty('--family-scale', scale);
@@ -263,7 +257,6 @@
                     
                     if (rand > 0.66) {
                         actionClass = 'action-soccer';
-                        triggerConfetti(); // Fire celebration ribbons!
                     }
                     else if (rand > 0.33) {
                         actionClass = 'action-lift';
@@ -284,8 +277,11 @@
         setTimeout(roam, 500);
     }
 
-    // Helper: Trigger falling confetti celebration
+    // Confetti means that something was achieved, so only the practice screens start it.
+    window.playConfetti = triggerConfetti;
+    window.stopConfetti = () => document.getElementById('confetti-layer')?.classList.remove('active');
     function triggerConfetti() {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         let layer = document.getElementById('confetti-layer');
         if (!layer) {
             layer = document.createElement('div');

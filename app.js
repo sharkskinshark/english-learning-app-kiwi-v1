@@ -2243,7 +2243,8 @@ function endPracticeSession() {
   exercise.classList.add('hidden');
 }
 
-// Adds a finished 今天 round to the same totals as finishSession().
+// Adds a finished 今天 round to the same totals as finishSession(). The badges stay
+// out: they pop up over the result, and some are given for words that were missed.
 function recordCompletedRound(words) {
   const previousSession = session;
   session = {
@@ -2257,7 +2258,6 @@ function recordCompletedRound(words) {
     words.filter(item => item.kind !== 'mistake' && item.level).forEach((item) => {
       updateProgress(item.level, item.category, item.correct ? 1 : 0, 1);
     });
-    awardAchievements();
     recordIdentitySessionSummary();
     updatePracticeRecord();
     updateLeaderboardsOnFinish();

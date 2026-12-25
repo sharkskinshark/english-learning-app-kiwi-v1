@@ -159,6 +159,14 @@ function saveForReview(word, correct, meta = {}) {
     saveReviewStore(reviews);
 }
 
+// Puts a word back as it was before an answer. `previous` is its earlier entry, if any.
+function restoreReviewEntry(word, previous) {
+    const reviews = getReviewWords();
+    if (previous) reviews[word] = previous;
+    else delete reviews[word];
+    saveReviewStore(reviews);
+}
+
 function getReviewWords() {
     return loadReviewStore();
 }

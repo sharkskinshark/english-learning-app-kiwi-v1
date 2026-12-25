@@ -1,12 +1,13 @@
 // Encouragement points for 今天 rounds, and the rewards they can be traded for.
 // Each round is kept as one short entry and all totals are worked out from the
 // entries, so merging two devices can never count a round twice.
-const POINTS_KEY = 'englishAppPoints'; // { sessionId: { date, start, done, corrected, fixed, mastered: [] } }
+const POINTS_KEY = 'englishAppPoints'; // { sessionId: { date, start, done, first, corrected, fixed, mastered: [] } }
 const REWARDS_KEY = 'englishAppRewards'; // { rewards: { id: {...} }, requests: { id: {...} } }
 const PARENT_PIN_KEY = 'englishAppParentPin'; // stays on this device, never synced
 
 const POINT_RULES = {
     rounds: [10, 5], // first and second finished round of a day, later ones earn nothing
+    first: { each: 1, dailyMax: 10 }, // spelled right the first time, so that a round without mistakes earns the most
     corrected: { each: 1, dailyMax: 5 },
     fixed: { each: 3, dailyMax: 15 },
     mastered: { each: 5, dailyMax: 15 },
@@ -38,6 +39,7 @@ function toPointsEntry(session) {
         date: session.date,
         start: Number(session.startedAt) || 0,
         done: !!session.completed,
+        first: Math.max(0, (Number(session.correct) || 0) - (Number(session.retyped) || 0)),
         corrected: (session.correctedWords || []).length,
         fixed: (session.fixedWords || []).length,
         mastered: session.masteredWords || []
@@ -49,8 +51,8 @@ function mergePointsData(localValue, remoteValue) {
     Object.entries(localValue || {}).forEach(([id, entry]) => {
         const other = merged[id];
         // The same round can only have grown since the other copy was made.
-        const isOlder = other && ((other.done && !entry.done) || (other.done === entry.done &&
-            other.corrected + other.fixed + other.mastered.length > entry.corrected + entry.fixed + entry.mastered.length));
+        const size = item => (item.first || 0) + item.corrected + item.fixed + item.mastered.length;
+        const isOlder = other && ((other.done && !entry.done) || (other.done === entry.done && size(other) > size(entry)));
         if (!isOlder) merged[id] = entry;
     });
     return merged;
@@ -81,11 +83,12 @@ function getPointsSummary(entries = getPointsEntries()) {
     const weekDays = {};
     const masteredBefore = new Set();
     Object.values(entries).sort((a, b) => a.start - b.start).forEach((entry) => {
-        const day = days[entry.date] ||= { rounds: 0, corrected: 0, fixed: 0, mastered: 0 };
+        const day = days[entry.date] ||= { rounds: 0, first: 0, corrected: 0, fixed: 0, mastered: 0 };
         if (entry.done) {
             day.rounds++;
             (weekDays[getWeekStart(entry.date)] ||= new Set()).add(entry.date);
         }
+        day.first += entry.first || 0; // entries from before this rule have none
         day.corrected += entry.corrected;
         day.fixed += entry.fixed;
         entry.mastered.forEach((word) => {
@@ -96,11 +99,12 @@ function getPointsSummary(entries = getPointsEntries()) {
     });
 
     const capped = (rule, count) => Math.min(rule.each * count, rule.dailyMax);
-    const byReason = { rounds: 0, corrected: 0, fixed: 0, mastered: 0, week: 0 };
+    const byReason = { rounds: 0, first: 0, corrected: 0, fixed: 0, mastered: 0, week: 0 };
     const byDay = {};
     Object.entries(days).forEach(([date, day]) => {
         const points = {
             rounds: POINT_RULES.rounds.slice(0, day.rounds).reduce((sum, value) => sum + value, 0),
+            first: capped(POINT_RULES.first, day.first),
             corrected: capped(POINT_RULES.corrected, day.corrected),
             fixed: capped(POINT_RULES.fixed, day.fixed),
             mastered: capped(POINT_RULES.mastered, day.mastered)

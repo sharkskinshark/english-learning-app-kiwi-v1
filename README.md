@@ -17,7 +17,7 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 - **今天 (Today)** — One daily round of 9 words: earlier mistakes that are due, Movers warm-up, and new Flyers words
 - **筆記 (Notebook)** — Every missed word with its cause (sound, spelling, letter order), KK symbols, letter-to-sound groups, and next review date
 - **紀錄 (Progress)** — Weekly recall and own rounds, ranked against each other
-- **點數 (Points)** — Points for finished rounds and overcome mistakes, traded for rewards the parent sets and approves
+- **點數 (Points)** — Points for finished rounds, words spelled right the first time and overcome mistakes, traded for rewards the parent sets and approves
 - **Full Shields animation** — Plays when the weekly practice goal is reached
 - **Text-to-speech** — Recorded American pronunciation for every vocabulary word, with the browser's Web Speech API as fallback
 - **Mobile-friendly** — Responsive layout for phone, tablet, desktop

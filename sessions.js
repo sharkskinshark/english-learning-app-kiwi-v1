@@ -5,6 +5,7 @@ const SESSION_LOG_LIMIT = 500;
 const SESSION_IDLE_LIMIT_MS = 60 * 1000;
 
 let activeSessionLog = null;
+let logBeforeLastAnswer = null;
 let lastSessionActivityAt = 0;
 
 function getLocalDateKey(date = new Date()) {
@@ -81,6 +82,7 @@ function startSessionLog({ mode, isReview, level, category, total }) {
         seen: 0,
         correct: 0,
         hinted: 0,
+        retyped: 0,
         wrongWords: [],
         fixedWords: [],
         repeatedWords: [],
@@ -123,6 +125,7 @@ function logSessionAnswer(word, { mode, correct, hinted = false }) {
     touchSessionLog();
 
     const log = activeSessionLog;
+    logBeforeLastAnswer = structuredClone(log);
     if (log.mode !== mode) log.mode = 'mixed';
     log.seen++;
     if (correct) log.correct++;
@@ -133,6 +136,22 @@ function logSessionAnswer(word, { mode, correct, hinted = false }) {
     const change = classifyPastMistake(history, { mode, correct, hinted });
     if (change === 'fixed') log.fixedWords.push(word);
     if (change === 'repeated') log.repeatedWords.push(word);
+    saveActiveSessionLog();
+}
+
+// Takes the last answer out again, for a slip of the finger. The time stays.
+function undoSessionAnswer() {
+    if (!activeSessionLog || activeSessionLog.completed || logBeforeLastAnswer?.id !== activeSessionLog.id) return;
+    const { activeMs, endedAt } = activeSessionLog;
+    activeSessionLog = { ...logBeforeLastAnswer, activeMs, endedAt };
+    logBeforeLastAnswer = null;
+    saveActiveSessionLog();
+}
+
+// A right answer after a slip. The correct spelling had been on screen by then.
+function logSessionRetyped() {
+    if (!activeSessionLog || activeSessionLog.completed) return;
+    activeSessionLog.retyped++;
     saveActiveSessionLog();
 }
 
