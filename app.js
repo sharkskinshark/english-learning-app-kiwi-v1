@@ -1002,7 +1002,7 @@ function playRemoteWordAudio(text, attemptId, onFallback = null) {
   tryNext();
 }
 
-function speakWord(word) {
+function speakWord(word, { rateScale = 1, onDone = null } = {}) {
   const text = String(word || '').trim();
   if (!text) {
     console.warn('No word available to speak');
@@ -1043,6 +1043,7 @@ function speakWord(word) {
       utterance.pitch = 1.0;
       utterance.volume = 1.0;
     }
+    utterance.rate *= rateScale;
     return utterance;
   };
 
@@ -1082,6 +1083,10 @@ function speakWord(word) {
       if (speechAttemptId === attemptId) setWordPlaybackFeedback(text);
     };
     utterance.onend = () => {
+      if (onDone && speechAttemptId === attemptId) {
+        onDone(attemptId);
+        return;
+      }
       if (speechAttemptId === attemptId && !hasAnsweredCurrentQuestion) {
         setTimeout(() => {
           if (speechAttemptId === attemptId && !hasAnsweredCurrentQuestion) clearWordPlaybackFeedback(text);
@@ -1192,86 +1197,24 @@ function detectPhonicsRule(word, pattern){
   return 'Sound it out: read the consonant(s), then the vowel, then the ending.';
 }
 
-function chunkForSounding(word){
-  const letters = word.toLowerCase();
-  // Split by vowel groups to approximate onset-rime chunks
-  const chunks = [];
-  let i = 0;
-  while (i < letters.length) {
-    // onset (consonants)
-    let onset = '';
-    while (i < letters.length && !/[aeiouy]/.test(letters[i])) { onset += letters[i]; i++; }
-    // nucleus (vowel group)
-    let nucleus = '';
-    while (i < letters.length && /[aeiouy]/.test(letters[i])) { nucleus += letters[i]; i++; }
-    // coda (following consonants but stop before next vowel)
-    let coda = '';
-    while (i < letters.length && !/[aeiouy]/.test(letters[i])) {
-      // keep final 'e' out of chunk if magic-e
-      if (i === letters.length - 1 && letters[i] === 'e' && /[aeiou]/.test(nucleus)) break;
-      coda += letters[i]; i++;
-    }
-    const chunk = (onset + nucleus + coda).trim();
-    if (chunk) chunks.push(chunk);
-  }
-  // Add final silent e as note
-  if (/[^aeiou]e$/i.test(letters)) {
-    chunks.push('(silent e)');
-  }
-  return chunks.length ? chunks : [word];
-}
-
+// Play the whole word slowly, then at the normal pace. The word is never cut into
+// letter chunks: fragments such as "cak" + "e" are not the sounds in "cake".
 function speakSoundOut(word){
-  const chunks = chunkForSounding(word);
-  let i = 0;
-  
-  // Enhanced settings for steady, gentle phonics pronunciation on iPad/iPhone
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-  const isMobile = /Mobile|Android|iPhone|iPad/.test(navigator.userAgent);
-  
-  const speakNext = () => {
-    if (i >= chunks.length) { setTimeout(() => speakWord(word), 400); return; }
-    
-    const u = new SpeechSynthesisUtterance(chunks[i].replace(/[()]/g,''));
-    u.lang = 'en-GB';
-    
-    // Optimized phonics settings for human-like, steady pronunciation
-    if (isIOS) {
-      u.rate = 0.65;      // Very steady and deliberate for iOS phonics
-      u.pitch = 0.95;     // Slightly lower, more natural pitch for phonics
-      u.volume = 0.85;    // Gentle volume for iOS
-    } else if (isMobile) {
-      u.rate = 0.7;       // Steady pace for Android phonics
-      u.pitch = 1.0;      // Natural pitch for phonics
-      u.volume = 0.9;     // Clear but gentle volume
-    } else {
-      u.rate = 0.75;      // Desktop phonics pace
-      u.pitch = 1.05;     // Desktop phonics pitch
-      u.volume = 0.95;    // Desktop phonics volume
+  speakWord(word, {
+    rateScale: 0.65,
+    onDone: (attemptId) => {
+      setTimeout(() => {
+        // Skip the repeat if the learner has started another playback meanwhile.
+        if (speechAttemptId === attemptId) speakWord(word);
+      }, 400);
     }
-    
-    const v = pickBritishFemaleVoice();
-    if (v) u.voice = v;
-    
-    u.onend = () => { 
-      i++; 
-      // Longer pause between phonics chunks for better learning
-      const pauseTime = isIOS ? 150 : (isMobile ? 120 : 100);
-      setTimeout(speakNext, pauseTime); 
-    };
-    
-    try { synth.speak(u); } catch { /* ignore */ }
-  };
-  
-  try { synth.cancel(); } catch {}
-  speakNext();
+  });
 }
 
 function analyzePhonics(word){
   const pattern = buildCVPattern(word);
   const tip = detectPhonicsRule(word, pattern);
-  const chunks = chunkForSounding(word);
-  return { pattern, tip, chunks };
+  return { pattern, tip };
 }
 
 function ensurePhonicsHelper(wordObj, container){
@@ -1288,15 +1231,13 @@ function ensurePhonicsHelper(wordObj, container){
   }
   const word = wordObj.word;
   const emoji = wordObj.emoji;
-  const { pattern, tip, chunks } = analyzePhonics(word);
-  const chunkText = chunks.join(' · ');
+  const { pattern, tip } = analyzePhonics(word);
   panel.innerHTML = `
     <div style="font-weight:600; margin-bottom:6px;">Phonics helper</div>
     <div style="margin:2px 0; font-size:24px;">${emoji}</div>
     <div style="margin:2px 0;">Pattern: <code>${pattern}</code></div>
-    <div style="margin:2px 0;">How to read: ${chunkText}</div>
     <div style="margin:2px 0; color:#555;">Tip: ${tip}</div>
-    <button id="soundItOutBtn" class="btn" style="margin-top:6px;">🔊 Sound it out</button>
+    <button id="soundItOutBtn" class="btn" style="margin-top:6px;">🐢 Listen slowly</button>
   `;
   const btn = panel.querySelector('#soundItOutBtn');
   btn.onclick = () => speakSoundOut(word);
