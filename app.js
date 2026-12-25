@@ -3684,16 +3684,8 @@ function mergeDailyStreakData(localValue, remoteValue) {
   const localTime = new Date(local.lastComplete || 0).getTime() || 0;
   const remoteTime = new Date(remote.lastComplete || 0).getTime() || 0;
 
-  // The most recent completion decides the current streak; otherwise an older
-  // cloud copy would bring back a streak that has since been broken.
-  const localCurrent = asNumber(local.current, 0);
-  const remoteCurrent = asNumber(remote.current, 0);
-  const current = localTime === remoteTime
-    ? Math.max(localCurrent, remoteCurrent)
-    : (localTime > remoteTime ? localCurrent : remoteCurrent);
-
   return {
-    current,
+    current: Math.max(asNumber(local.current, 0), asNumber(remote.current, 0)),
     best: Math.max(asNumber(local.best, 0), asNumber(remote.best, 0)),
     lastComplete: localTime >= remoteTime ? (local.lastComplete || '') : (remote.lastComplete || '')
   };
