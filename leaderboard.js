@@ -268,6 +268,15 @@ async function displayLeaderboards(options = {}) {
         .join('');
 }
 
+// Guests cannot read the leaderboard, so drop what was loaded before sign-out.
+function clearLeaderboardSnapshot() {
+    leaderboardState.cache = { types: {}, currentUser: null };
+    leaderboardState.lastFetchedAt = 0;
+    const container = document.getElementById('leaderboardsContent');
+    if (container) container.innerHTML = '';
+    displayLeaderboards({ force: true });
+}
+
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         displayLeaderboards({ force: true });

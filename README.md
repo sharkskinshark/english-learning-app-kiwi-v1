@@ -10,8 +10,9 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 - **Three exercise types** — Spelling, Meaning, Phonics Helper
 - **Two practice modes** — Learn New Words, or Review Mode for missed words
 - **Progress tracking** — Streaks, mastered words, achievements, calendar view, leaderboard
-- **Google account sign-in (required)** — Practice unlocks after signing in and registering a nickname and birthday
-- **Cloud sync** — Upload and download progress across devices via Vercel Functions backend
+- **Practice without an account** — Guests can use every practice mode. Their progress stays in the browser
+- **Google account sign-in (optional)** — Sign in and register a nickname to use cloud sync and the leaderboard. Each Google account can register once, and nicknames are unique
+- **Cloud sync** — Upload and download progress across devices via Vercel Functions backend. Both directions merge with the existing progress
 - **Seasonal events** — Themed animations and vocabulary for major holidays
 - **Full Shields Goal intro** — Animated entry experience that maps progress to a 3 × 5 shield board
 - **Text-to-speech** — English pronunciation via the browser's Web Speech API
@@ -26,7 +27,7 @@ npm run dev
 
 Then open `http://localhost:3000`.
 
-> This serves the static files only, without the `api/` backend. Sign-in is unavailable, so the practice screens stay locked. Use the deployed Vercel URL to test sign-in, registration, practice, and cloud sync end to end.
+> This serves the static files only, without the `api/` backend. Practice works in guest mode, but sign-in is unavailable. Use the deployed Vercel URL to test sign-in, registration, and cloud sync end to end.
 
 ## 🚢 Deployment
 
@@ -60,10 +61,11 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 
 ## 🔒 Privacy
 
-- Signing in with a Google account and registering a nickname and birthday are required before practicing
-- The backend stores your Google account ID, email, name, and profile picture URL, plus your nickname and birthday
+- Signing in is optional. Guest practice progress is not sent to this app's backend
+- If you sign in and register, the backend stores your Google account ID, email, name, and profile picture URL, plus your nickname. Birthdays are no longer collected, but accounts registered earlier still have the one they entered
+- Practice progress in a browser is shared by everyone who uses that browser, including guest progress made before signing in
 - Practice progress is kept in browser `localStorage`. It is copied to the cloud only when you press upload or turn on automatic upload after each session. That copy also includes the registration profiles saved in the browser
-- Leaderboard scores are sent to the backend automatically when you finish a session, and other signed-in users can see them together with your Google account name (not your email)
+- Leaderboard scores are sent to the backend automatically when a registered user finishes a session, and other signed-in users can see them together with your Google account name (not your email)
 - Pronunciation uses the browser's Web Speech API, and the app does not record audio. Depending on the browser and the selected voice, the word may be sent to the voice provider's online service (for example, Microsoft "Online" voices in Edge)
 - The page loads resources from Google (sign-in and fonts) and jsDelivr (Chart.js)
 - No third-party analytics beyond Vercel Speed Insights

@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20260501-register-cleanup-v1">
+  <link rel="stylesheet" href="styles.css?v=20261225-guest-v1">
   <script src="goal-intro.js?v=20260430-goal-intro-v1" defer></script>
   <script>
     // Safety fallback: if goal-intro.js fails to load entirely, never leave
@@ -298,7 +298,7 @@
       <section id="identitySection" class="identity-section">
         <div class="identity-section-header">
           <h2>登入 / 註冊 👤</h2>
-          <button id="identityToggleBtn" type="button" class="identity-toggle-btn hidden" aria-expanded="true" aria-label="收合登入區塊" title="收合登入區塊">
+          <button id="identityToggleBtn" type="button" class="identity-toggle-btn" aria-expanded="true" aria-label="收合登入區塊" title="收合登入區塊">
             <span class="identity-toggle-icon" aria-hidden="true">▾</span>
           </button>
         </div>
@@ -314,15 +314,10 @@
 
         <div class="username-area">
           <input type="text" id="usernameInput" placeholder="2. 暱稱" maxlength="20">
-          <input type="password" id="birthdayInput" placeholder="3. 20220000" maxlength="8" inputmode="numeric" pattern="[0-9]*">
           <button id="registerProfileBtn">完成註冊</button>
         </div>
-        <label class="birthday-visibility-toggle">
-          <input type="checkbox" id="birthdayVisibilityToggle">
-          <span>顯示生日數字</span>
-        </label>
-        <div id="identityHint" class="identity-hint">請先登入 Gmail，再設定暱稱與生日完成註冊。暱稱不可重複。</div>
-        <div class="identity-hint identity-hint-static">登入 Gmail 可以記錄最新練習成果，並上傳/下載最新的練習結果。</div>
+        <div id="identityHint" class="identity-hint">不登入也可以直接練習。要使用雲端同步和排行榜，請登入 Gmail 並設定暱稱完成註冊。暱稱不可重複。</div>
+        <div class="identity-hint identity-hint-static">訪客的練習紀錄只存在這個瀏覽器。在同一個瀏覽器註冊後，進度會保留。</div>
 
         <div class="cloud-sync-panel">
           <h3>雲端同步（使用 Gmail 登入識別）☁️</h3>
@@ -356,7 +351,7 @@
         </div>
       </section>
 
-      <div id="learningContent" class="hidden">
+      <div id="learningContent">
       <section class="controls">
         <label>Type:
           <select id="modeSelect">
@@ -552,9 +547,9 @@
   <script src="review.js?v=20260406-2"></script>
   <script src="daily.js?v=20260406-2"></script>
   <script src="events.js?v=20260406-2"></script>
-  <script src="app.js?v=20260501-register-cleanup-v1"></script>
-  <script src="calendar.js?v=20260406-4"></script>
-  <script src="leaderboard.js?v=20260430-leaderboard-hint-v1"></script>
+  <script src="app.js?v=20261225-guest-v1"></script>
+  <script src="calendar.js?v=20261225-guest-v1"></script>
+  <script src="leaderboard.js?v=20261225-guest-v1"></script>
 
   <!-- Achievement notification template -->
   <div id="achievementNotif" class="achievement-unlock hidden">

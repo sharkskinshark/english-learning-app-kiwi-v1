@@ -97,14 +97,13 @@ async function findIdentityProfileByGoogleEmail(googleEmail) {
   return rows.rows[0] || null;
 }
 
-async function registerOrValidateIdentityProfile({ userId, nickname, birthday, googleEmail }) {
+async function registerOrValidateIdentityProfile({ userId, nickname, googleEmail }) {
   const uid = Number(userId);
   const safeNickname = String(nickname || '').trim();
   const nicknameKey = safeNickname.toLowerCase();
-  const safeBirthday = String(birthday || '').trim();
   const safeEmail = String(googleEmail || '').trim().toLowerCase();
 
-  if (!uid || !safeNickname || !nicknameKey || !safeBirthday || !safeEmail) {
+  if (!uid || !safeNickname || !nicknameKey || !safeEmail) {
     throw new Error('Missing required identity fields.');
   }
 
@@ -127,9 +126,6 @@ async function registerOrValidateIdentityProfile({ userId, nickname, birthday, g
     if (current.google_email !== safeEmail) {
       return { ok: false, reason: 'email-mismatch', profile: current };
     }
-    if (current.birthday !== safeBirthday) {
-      return { ok: false, reason: 'birthday-mismatch', profile: current };
-    }
 
     const rows = await sql`
       UPDATE identity_profiles
@@ -141,9 +137,10 @@ async function registerOrValidateIdentityProfile({ userId, nickname, birthday, g
   }
 
   try {
+    // Birthdays are no longer collected. The column is NOT NULL, so store an empty string.
     const rows = await sql`
       INSERT INTO identity_profiles (user_id, nickname, nickname_key, birthday, google_email, created_at, updated_at)
-      VALUES (${uid}, ${safeNickname}, ${nicknameKey}, ${safeBirthday}, ${safeEmail}, NOW(), NOW())
+      VALUES (${uid}, ${safeNickname}, ${nicknameKey}, '', ${safeEmail}, NOW(), NOW())
       RETURNING user_id, nickname, nickname_key, birthday, google_email, created_at, updated_at;
     `;
     return { ok: true, created: true, profile: rows.rows[0] || null };
