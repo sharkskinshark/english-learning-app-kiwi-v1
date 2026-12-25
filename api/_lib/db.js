@@ -204,6 +204,26 @@ async function pushUserState(userId, payload) {
   return rows.rows[0] || null;
 }
 
+// Saves only if the stored copy is still the one the caller read (null: no copy yet).
+// Returns null when another upload got in first. JS dates carry milliseconds only.
+async function pushUserStateIfUnchanged(userId, payload, baseUpdatedAt) {
+  const rows = baseUpdatedAt
+    ? await sql`
+      UPDATE user_state
+      SET state_json = ${JSON.stringify(payload)}, updated_at = NOW()
+      WHERE user_id = ${Number(userId)}
+        AND date_trunc('milliseconds', updated_at) = ${baseUpdatedAt}::timestamptz
+      RETURNING updated_at;
+    `
+    : await sql`
+      INSERT INTO user_state (user_id, state_json, updated_at)
+      VALUES (${Number(userId)}, ${JSON.stringify(payload)}, NOW())
+      ON CONFLICT (user_id) DO NOTHING
+      RETURNING updated_at;
+    `;
+  return rows.rows[0] || null;
+}
+
 async function upsertLeaderboardBest(userId, boardType, score, details = {}) {
   if (!isValidLeaderboardType(boardType)) {
     throw new Error('Invalid leaderboard type.');
@@ -270,6 +290,7 @@ module.exports = {
   registerOrValidateIdentityProfile,
   pullUserState,
   pushUserState,
+  pushUserStateIfUnchanged,
   ALLOWED_LEADERBOARD_TYPES,
   isValidLeaderboardType,
   upsertLeaderboardBest,

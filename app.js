@@ -2795,6 +2795,7 @@ function setRegisteredSession(active, profile = null, email = '') {
   }
   if (registeredSessionActive !== wasActive) {
     identitySectionCollapsed = registeredSessionActive;
+    if (typeof resetLeaderboards === 'function') resetLeaderboards();
   }
   if ((registeredSessionActive || wasActive) && typeof updateCalendarDisplay === 'function') {
     updateCalendarDisplay();
@@ -3330,7 +3331,6 @@ async function signOutBackendAccount() {
   localStorage.removeItem(ACTIVE_IDENTITY_KEY);
   localStorage.removeItem(USERNAME_KEY_FALLBACK);
   setRegisteredSession(false);
-  if (typeof clearLeaderboardSnapshot === 'function') clearLeaderboardSnapshot();
   setIdentityHint('你已登出，仍可用訪客模式練習。');
 }
 
@@ -3380,14 +3380,19 @@ async function pushCloudSnapshotToBackend(options = {}) {
   setCloudSyncHint('正在上傳本機資料到帳號雲端...');
   try {
     // Merge with the cloud copy first. If it cannot be read, stop instead of overwriting it.
-    let result = await fetchBackendJson('/api/sync/pull');
-    if (result.ok) {
+    // 409 means another browser uploaded in between, so read and merge again.
+    let result;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      result = await fetchBackendJson('/api/sync/pull');
+      if (!result.ok) break;
+
       const remotePayload = result.data?.payload;
       const payload = remotePayload ? mergeCloudPayload(localPayload, remotePayload) : localPayload;
       result = await fetchBackendJson('/api/sync/push', {
         method: 'POST',
-        body: { payload }
+        body: { payload, baseUpdatedAt: result.data?.updatedAt || null }
       });
+      if (result.status !== 409) break;
     }
 
     if (result.status === 401) {
@@ -3461,7 +3466,7 @@ function mergeReviewData(localValue, remoteValue) {
       const correct = !!evt.correct;
       const k = `${ts}|${phase}|${mode}|${correct ? 1 : 0}`;
       if (!mergedHistoryMap.has(k)) {
-        mergedHistoryMap.set(k, { ts, phase, mode, correct });
+        mergedHistoryMap.set(k, { ...evt, ts, phase, mode, correct });
       }
     });
 
@@ -3469,14 +3474,13 @@ function mergeReviewData(localValue, remoteValue) {
       .sort((a, b) => a.ts - b.ts)
       .slice(-300);
 
-    const attempts = history.length > 0
-      ? history.length
-      : Math.max(asNumber(l.attempts, 0), asNumber(r.attempts, 0));
-    const correctCount = history.length > 0
-      ? history.filter(evt => evt.correct).length
-      : Math.max(asNumber(l.correct, 0), asNumber(r.correct, 0));
-    const learnAttempts = history.filter(evt => evt.phase === 'learn').length || Math.max(asNumber(l.learnAttempts, 0), asNumber(r.learnAttempts, 0));
-    const reviewAttempts = history.filter(evt => evt.phase === 'review').length || Math.max(asNumber(l.reviewAttempts, 0), asNumber(r.reviewAttempts, 0));
+    // History is capped, so the stored totals can be larger than what it holds.
+    const mergeCount = (field, matches) =>
+      Math.max(asNumber(l[field], 0), asNumber(r[field], 0), history.filter(matches).length);
+    const attempts = mergeCount('attempts', () => true);
+    const correctCount = mergeCount('correct', evt => evt.correct);
+    const learnAttempts = mergeCount('learnAttempts', evt => evt.phase === 'learn');
+    const reviewAttempts = mergeCount('reviewAttempts', evt => evt.phase === 'review');
     const cycleCompleted = learnAttempts > 0 && reviewAttempts > 0;
     const lastSeen = Math.max(lSeen, rSeen, history[history.length - 1]?.ts || 0);
     const firstSeen = Math.min(
@@ -3493,7 +3497,7 @@ function mergeReviewData(localValue, remoteValue) {
       correct: Math.min(attempts, correctCount),
       firstSeen: Number.isFinite(firstSeen) && firstSeen !== Number.MAX_SAFE_INTEGER ? firstSeen : Date.now(),
       lastSeen: lastSeen || Date.now(),
-      needsReview: !attempts || (Math.min(attempts, correctCount) / attempts) < 0.7,
+      needsReview: latest.needsReview === true || !attempts || (Math.min(attempts, correctCount) / attempts) < 0.7,
       learnAttempts,
       reviewAttempts,
       cycleCompleted,
