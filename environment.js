@@ -129,6 +129,7 @@
             
             const familyGroup = document.createElement('div');
             familyGroup.className = 'kiwi-family';
+            familyGroup.style.left = '4vw'; // in view from the start, not walking in from outside
             familyGroup.tabIndex = 0;
             familyGroup.setAttribute('role', 'img');
             familyGroup.setAttribute('aria-label', '我是 Kiwi, jogging');

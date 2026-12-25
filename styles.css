@@ -7318,10 +7318,12 @@ body.learner-view.kiwi-lane #kiwi-container {
   bottom: auto;
   height: 104px;
   overflow: hidden;
+  overflow: clip visible; /* a jump or a lift may rise above the lane */
 }
 
 body.learner-view.kiwi-lane .kiwi-family {
-  zoom: 0.72;
+  zoom: 0.6;
+  pointer-events: none; /* never in the way of a tap */
 }
 
 /* A phone on its side has no room for the lane. */
