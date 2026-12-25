@@ -49,6 +49,7 @@
         font: 400 28px 'Andika', sans-serif; letter-spacing: 2px; -webkit-appearance: none; appearance: none; }
       label { font-weight: 700; }
       .emoji { font-size: 56px; line-height: 1.15; }
+      .blanks { font-family: 'Andika', monospace; font-size: 26px; overflow-wrap: anywhere; }
       .meaning { font-size: 22px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
       .word { font-size: 32px; line-height: 1.3; font-weight: 700; letter-spacing: 1px; overflow-wrap: anywhere; }
       .typed { font-size: 26px; line-height: 1.3; letter-spacing: 2px; overflow-wrap: anywhere; }
@@ -252,16 +253,16 @@
     function startRound(words) {
         const now = Date.now();
         endPracticeSession();
-        round = { id: now, words, pointsBefore: getPointsSummary().byReason, index: 0, step: '', results: [], corrected: [], typed: '', cause: '' };
+        round = { id: now, words, pointsBefore: getPointsSummary().byReason, index: 0, step: '', results: [], corrected: [], typed: '', cause: '', heard: false };
         startSessionLog({ mode: 'spelling', isReview: false, level: 'mixed', category: 'today', total: words.length });
         openQuestion();
     }
 
     function openQuestion() {
         const item = round.words[round.index];
-        Object.assign(round, { step: item.kind === 'new' ? 'learn' : 'spell', typed: '', cause: '' });
+        Object.assign(round, { step: item.kind === 'new' ? 'learn' : 'spell', typed: '', cause: '', heard: !item.fromMeaning });
         render();
-        say(item.word);
+        if (round.heard) say(item.word);
     }
 
     const isWordMastered = word => getWordSchedule(getReviewWords()[word]?.history).mastered;
@@ -328,6 +329,24 @@
         el('p.meaning', { lang: 'en' }, item.meaning),
         listenButtons(item.word));
 
+    // Only the English meaning, as in the Flyers reading paper. Other words can fit
+    // the meaning too, so the first letter and the length are given.
+    const meaningCard = (item) => {
+        const letters = [...item.word];
+        const blanks = letters.map((letter, i) => (i > 0 && /[a-z]/i.test(letter) ? '_' : letter));
+        return el('section.card', {},
+            el('p.soft', {}, `${KIND_LABELS[item.kind]}，看英文解釋拼字`),
+            el('p.meaning', { lang: 'en' }, item.meaning),
+            el('p.blanks', { role: 'img', 'aria-label': `第一個字母是 ${letters[0]}，共 ${letters.filter(letter => /[a-z]/i.test(letter)).length} 個字母` }, blanks.join(' ')),
+            button('想不到，聽發音', () => {
+                const typed = root.querySelector('#spell').value;
+                round.heard = true;
+                render();
+                root.querySelector('#spell').value = typed;
+                say(item.word);
+            }));
+    };
+
     const wordCard = (item, missed, ...extra) => el('section.card', {},
         el('.row', {}, el('p.word', { lang: 'en' }, item.word), item.emoji && el('span.emoji', { 'aria-hidden': 'true' }, item.emoji)),
         kkText(item.word), chunkRow(item.word, missed), ...extra, listenButtons(item.word));
@@ -343,7 +362,7 @@
         spell: (item) => {
             const submit = () => { if (input.value.trim()) answer(input.value); else input.focus(); };
             const input = wordInput('spell', submit);
-            return [el('.grid.cols', {}, clueCard(item),
+            return [el('.grid.cols', {}, round.heard ? clueCard(item) : meaningCard(item),
                 el('section.card', {}, el('label', { for: 'spell' }, '把這個字拼出來'), input,
                     button('檢查', submit, 'primary'), button('我不會，看答案', () => answer(''))))];
         },
@@ -354,7 +373,12 @@
         ],
         why: (item) => {
             const marks = compareSpelling(round.typed, item.word);
-            const suggested = suggestMistakeCause(item.word, round.typed);
+            // A word that was never heard cannot be missed because of its sound.
+            const guess = suggestMistakeCause(item.word, round.typed);
+            const suggested = round.heard || ['order', 'spelling'].includes(guess) ? guess : 'meaning';
+            const isPossible = cause => (cause === 'meaning' ? item.fromMeaning
+                : cause === 'sound' ? round.heard
+                : cause === 'spelling' || round.typed);
             const choose = (cause) => {
                 saveMistakeCause(item.word, cause, suggested);
                 Object.assign(round, { cause, step: 'tip' });
@@ -366,15 +390,16 @@
                     el('p.soft', {}, '正確拼法'),
                     el('p.word', { lang: 'en' }, round.typed ? markedLetters(marks.word) : item.word)),
                 el('section.card', {}, el('h2', {}, '剛才是哪裡卡住？'),
-                    Object.entries(MISTAKE_CAUSES).filter(([cause]) => round.typed || cause === 'sound' || cause === 'spelling').map(([cause, { choice }]) =>
+                    Object.entries(MISTAKE_CAUSES).filter(([cause]) => isPossible(cause)).map(([cause, { choice }]) =>
                         button([choice, cause === suggested && el('span.soft', {}, '（可能是這個）')], () => choose(cause), 'left'))))];
         },
         tip: (item) => {
-            const missed = getMissedChunks(item.word, round.typed);
+            const byMeaning = round.cause === 'meaning';
+            const missed = byMeaning ? [] : getMissedChunks(item.word, round.typed);
             const tip = getMemoryTip(item.word, round.typed, round.cause);
             return [
                 el('p', {}, `這次的原因：${MISTAKE_CAUSES[round.cause].choice}`),
-                wordCard(item, missed, tip && el('p.tip', {}, tip)),
+                wordCard(item, missed, byMeaning && el('p.meaning', { lang: 'en' }, item.meaning), tip && el('p.tip', {}, tip)),
                 button('蓋起來，再拼一次', () => { round.step = 'again'; render(); }, 'primary')
             ];
         },
@@ -438,13 +463,13 @@
 
     function noteCard(entry) {
         const typed = entry.typedAnswers[0] || '';
-        const causeText = entry.cause === 'meaning' ? '意思' : MISTAKE_CAUSES[entry.cause]?.label;
+        const causeText = MISTAKE_CAUSES[entry.cause]?.label;
         const tip = getMemoryTip(entry.word, typed, entry.cause);
         return el('article.card', {},
             el('.row', {}, el('p.word', { lang: 'en' }, entry.word), button('聽', () => say(entry.word))),
             kkText(entry.word),
             entry.meaning && el('p', { lang: 'en' }, entry.emoji, ' ', entry.meaning),
-            chunkRow(entry.word, getMissedChunks(entry.word, typed)),
+            chunkRow(entry.word, entry.cause === 'meaning' ? [] : getMissedChunks(entry.word, typed)),
             el('p', {}, `錯 ${entry.misses} 次`, entry.typedAnswers.length > 0 && `，寫成 ${entry.typedAnswers.join('、')}`,
                 `。${causeText ? `原因：${causeText}。` : '還沒記原因。'}`),
             tip && el('p.tip', {}, tip),

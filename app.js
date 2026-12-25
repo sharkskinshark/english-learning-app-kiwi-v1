@@ -1724,7 +1724,8 @@ function getCategoryEmoji(category) {
     // Legacy/custom categories used elsewhere in the UI
     nouns: '📚',
     actions: '🏃',
-    descriptions: '✨'
+    descriptions: '✨',
+    little_words: '🔤'
   };
   return emojis[category] || '🔖';
 }
@@ -4193,7 +4194,8 @@ function prettyCategoryLabel(key) {
     jobs: '💼 Jobs',
     emotions: '😊 Emotions',
     travel: '✈️ Travel',
-    communication: '💬 Communication'
+    communication: '💬 Communication',
+    little_words: '🔤 Little Words'
   };
   if (MAP[key]) return MAP[key];
   // Title-case and replace underscores as a fallback

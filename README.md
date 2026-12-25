@@ -14,7 +14,7 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 - **Google account sign-in (optional)** — Sign in and register a nickname to use cloud sync and the leaderboard. Each Google account can register once, and nicknames are unique
 - **Cloud sync** — Upload and download progress across devices via Vercel Functions backend. Both directions merge with the existing progress
 - **Seasonal events** — Themed animations and vocabulary for major holidays
-- **今天 (Today)** — One daily round of 9 words: earlier mistakes that are due, Movers warm-up, and new Flyers words
+- **今天 (Today)** — One daily round of 9 words: earlier mistakes that are due, Movers warm-up, and new Flyers words. A Flyers word that was spelled from its sound comes back with only its English meaning
 - **筆記 (Notebook)** — Every missed word with its cause (sound, spelling, letter order), KK symbols, letter-to-sound groups, and next review date
 - **紀錄 (Progress)** — Weekly recall and own rounds, ranked against each other
 - **點數 (Points)** — Points for finished rounds and overcome mistakes, traded for rewards the parent sets and approves
