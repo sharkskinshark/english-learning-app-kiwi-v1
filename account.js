@@ -22,6 +22,17 @@ const NICKNAME_ERRORS = {
     'email-mismatch': '這個暱稱已經綁定另一個 Gmail。'
 };
 
+// For the reloads that the app does itself, such as signing out: nobody has just opened
+// it, so goal-intro.js leaves the opening screen out. The reload matters more than that.
+function reloadWithoutIntro() {
+    try {
+        sessionStorage.setItem('englishAppSkipIntro', '1');
+    } catch (error) {
+        console.warn('The opening screen will show again:', error);
+    }
+    location.reload();
+}
+
 // null: nothing to ask, the learner can practise. Otherwise what today.js shows instead:
 // { kind: 'sign-in', message, trial, optional }, { kind: 'first', profile, records }
 // or { kind: 'loading', message }

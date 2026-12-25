@@ -58,6 +58,7 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 ├── today.js                # The app's screens: 今天, 筆記, 紀錄, 點數 and the practice rounds
 ├── tools/                  # Builds phonetics.js from the CMU Pronouncing Dictionary
 ├── vocab.json              # Words of the three Cambridge levels, and holiday words that are in none of them
+├── pictures/               # Drawings for words that no emoji fits, named by "picture" in vocab.json
 ├── api/                    # Vercel serverless functions
 │   ├── auth/               #   Gmail OAuth + session
 │   ├── leaderboard/        #   Leaderboard read/write

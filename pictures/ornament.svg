@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="ball" cx=".35" cy=".3" r=".8">
+      <stop offset="0" stop-color="#ff6b5e"/>
+      <stop offset=".55" stop-color="#dc2430"/>
+      <stop offset="1" stop-color="#9c1220"/>
+    </radialGradient>
+    <clipPath id="round"><circle cx="64" cy="82" r="43"/></clipPath>
+  </defs>
+  <path fill="none" stroke="#7b5230" stroke-width="5" stroke-linecap="round" d="M4 12c36-6 78-4 120 6"/>
+  <g fill="none" stroke="#2f7d32" stroke-width="4" stroke-linecap="round">
+    <path d="M12 11 4 24M22 10l-8 15M32 9l-7 16M42 9l-6 16M52 9l-4 15M78 11l4 15M88 12l5 15M98 13l6 15M108 15l7 14M118 16l7 12"/>
+    <path stroke="#58a83c" d="m14 10-8-8M26 9l-7-7M38 8l-6-7M50 8l-5-7M62 9l-4-8M74 10l-2-8M86 11l0-9M98 13l1-9M110 15l3-8"/>
+  </g>
+  <path fill="none" stroke="#c98a12" stroke-width="3.5" d="M64 34c-8-6-9-16-1-22 7 5 8 15 1 22"/>
+  <circle cx="64" cy="82" r="43" fill="url(#ball)"/>
+  <g clip-path="url(#round)">
+    <path fill="#ffd34d" d="M16 68c30 10 66 10 96 0v6c-30 10-66 10-96 0zM16 94c30 10 66 10 96 0v6c-30 10-66 10-96 0z"/>
+    <path fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" d="m18 82 11 9 11-7 12 9 12-7 12 7 12-9 11 7 11-9"/>
+  </g>
+  <rect x="53" y="32" width="22" height="13" rx="3" fill="#e8b02a"/>
+  <path fill="#c98a12" d="M53 40h22v2a3 3 0 0 1-3 3H56a3 3 0 0 1-3-3z"/>
+  <ellipse cx="44" cy="58" rx="9" ry="5.5" transform="rotate(-38 44 58)" fill="#fff" opacity=".75"/>
+</svg>

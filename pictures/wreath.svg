@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <g id="leaves">
+      <path fill="#2f7d32" d="M58 32C52 18 58 8 70 4c4 12 0 22-12 28z"/>
+      <path fill="#58a83c" d="M58 32c-4-8 2-14 16-14 0 9-6 14-16 14z"/>
+      <path fill="#1f5f2a" d="M58 30c2 10 9 16 20 16 0-10-8-16-20-16z"/>
+    </g>
+    <g id="berries">
+      <circle cx="59" cy="22" r="5" fill="#d92b2b"/>
+      <circle cx="68" cy="26" r="5" fill="#c01f26"/>
+      <circle cx="57.5" cy="20.5" r="1.5" fill="#fff"/>
+      <circle cx="66.5" cy="24.5" r="1.5" fill="#fff"/>
+    </g>
+  </defs>
+  <circle cx="64" cy="64" r="39" fill="none" stroke="#2f7d32" stroke-width="16"/>
+  <use href="#leaves"/>
+  <use href="#leaves" transform="rotate(24 64 64)"/>
+  <use href="#leaves" transform="rotate(48 64 64)"/>
+  <use href="#leaves" transform="rotate(72 64 64)"/>
+  <use href="#leaves" transform="rotate(96 64 64)"/>
+  <use href="#leaves" transform="rotate(120 64 64)"/>
+  <use href="#leaves" transform="rotate(144 64 64)"/>
+  <use href="#leaves" transform="rotate(168 64 64)"/>
+  <use href="#leaves" transform="rotate(192 64 64)"/>
+  <use href="#leaves" transform="rotate(216 64 64)"/>
+  <use href="#leaves" transform="rotate(240 64 64)"/>
+  <use href="#leaves" transform="rotate(264 64 64)"/>
+  <use href="#leaves" transform="rotate(288 64 64)"/>
+  <use href="#leaves" transform="rotate(312 64 64)"/>
+  <use href="#leaves" transform="rotate(336 64 64)"/>
+  <use href="#berries"/>
+  <use href="#berries" transform="rotate(60 64 64)"/>
+  <use href="#berries" transform="rotate(118 64 64)"/>
+  <use href="#berries" transform="rotate(236 64 64)"/>
+  <use href="#berries" transform="rotate(296 64 64)"/>
+  <path fill="#b3161f" d="M60 104 46 126l10-2 4 4 8-22zM68 104l14 22-10-2-4 4-8-22z"/>
+  <path fill="#e23535" d="M64 102C52 88 38 86 34 92c-4 8 0 20 6 22 8 2 18-4 24-12zM64 102c12-14 26-16 30-10 4 8 0 20-6 22-8 2-18-4-24-12z"/>
+  <path fill="#b3161f" d="M60 101c-8-5-14-6-18-4 5 4 11 5 18 4zM68 101c8-5 14-6 18-4-5 4-11 5-18 4z"/>
+  <rect x="57" y="94" width="14" height="15" rx="5" fill="#c81e28"/>
+</svg>

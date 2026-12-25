@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <path id="leaf" d="M0 0C-12-8-15-30-6-46 6-36 10-14 0 0z"/>
+    <g id="berry">
+      <circle r="8.5" fill="#fdfdf3" stroke="#a9b88a" stroke-width="2"/>
+      <circle cx="2" cy="3" r="1.5" fill="#7d8a5c"/>
+    </g>
+  </defs>
+  <path fill="none" stroke="#7a9a3a" stroke-width="5" stroke-linecap="round" d="M64 20v34M64 52 40 78M64 52l24 26M64 52v32"/>
+  <g fill="#5f9e35">
+    <use href="#leaf" transform="translate(60 46) rotate(-78)"/>
+    <use href="#leaf" transform="translate(68 46) rotate(78) scale(-1 1)"/>
+    <use href="#leaf" transform="translate(41 77) rotate(-100)"/>
+    <use href="#leaf" transform="translate(87 77) rotate(100) scale(-1 1)"/>
+  </g>
+  <g fill="#7fbf4a">
+    <use href="#leaf" transform="translate(41 77) rotate(-164)"/>
+    <use href="#leaf" transform="translate(87 77) rotate(164) scale(-1 1)"/>
+    <use href="#leaf" transform="translate(62 82) rotate(-168) scale(.95)"/>
+    <use href="#leaf" transform="translate(66 82) rotate(168) scale(-.95 .95)"/>
+  </g>
+  <use href="#berry" transform="translate(55 60)"/>
+  <use href="#berry" transform="translate(73 60)"/>
+  <use href="#berry" transform="translate(64 71)"/>
+  <use href="#berry" transform="translate(38 80)"/>
+  <use href="#berry" transform="translate(90 80)"/>
+  <path fill="#b3161f" d="M61 20 46 42l9-1 4 6 7-24zM67 20l15 22-9-1-4 6-7-24z"/>
+  <path fill="#e23535" d="M64 20C52 6 38 4 34 10c-4 8 0 18 6 20 8 2 18-3 24-10zM64 20C76 6 90 4 94 10c4 8 0 18-6 20-8 2-18-3-24-10z"/>
+  <rect x="57" y="12" width="14" height="15" rx="5" fill="#c81e28"/>
+</svg>

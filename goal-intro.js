@@ -19,7 +19,7 @@
   const SUBTITLE = 'Collect 5 shields in Reading & Writing, Listening, and Speaking.';
 
   const INTRO_KEY = 'shield_intro_enabled'; // 'false': the app opens without the shields
-  const SKIP_ONCE_KEY = 'englishAppSkipIntro'; // sessionStorage, see reloadWithoutIntro
+  const SKIP_ONCE_KEY = 'englishAppSkipIntro'; // sessionStorage, see reloadWithoutIntro in account.js
 
   const SHIELD_INTERVAL_MS = 310;
   const SHIELD_START_DELAY_MS = 520;
@@ -183,12 +183,6 @@
   const isIntroEnabled = () => localStorage.getItem(INTRO_KEY) !== 'false';
   const setIntroEnabled = enabled => localStorage.setItem(INTRO_KEY, String(enabled));
 
-  // For the reloads that the app does itself, such as signing out: nobody has just opened it.
-  function reloadWithoutIntro() {
-    sessionStorage.setItem(SKIP_ONCE_KEY, '1');
-    window.location.reload();
-  }
-
   function openIntro() {
     const skipOnce = sessionStorage.getItem(SKIP_ONCE_KEY);
     sessionStorage.removeItem(SKIP_ONCE_KEY);
@@ -222,7 +216,6 @@
 
   window.playGoalCelebration = playGoalCelebration;
   window.shieldIntro = { isEnabled: isIntroEnabled, setEnabled: setIntroEnabled };
-  window.reloadWithoutIntro = reloadWithoutIntro;
 
   openIntro();
 })();

@@ -139,7 +139,7 @@
 </head>
 <body class="learner-view">
 
-  <!-- Opening screen. goal-intro.js runs right here, so that the app does not flash up before it. -->
+  <!-- Opening screen. goal-intro.js runs right after it and the animation, so that the app does not flash up first. -->
   <section class="goal-intro-screen" id="goalIntroScreen" aria-label="Full shields entry" hidden>
     <div class="goal-intro-content">
       <button class="goal-crest-button" id="goalCrestButton" type="button" aria-label="Start full shields goal animation">
@@ -158,13 +158,9 @@
     </div>
     <button class="goal-skip-button" type="button">直接開始</button>
   </section>
-  <script src="goal-intro.js?v=20261225-shields-v1"></script>
-
-  <!-- The learner's screens and the account screens, drawn by today.js and settings.js. -->
-  <div id="kiwiApp"><div id="accountGoogleButton" slot="google"></div></div>
 
   <!-- The shields, played by goal-intro.js after the opening screen and by today.js when the weekly goal is reached -->
-  <section class="goal-stage" id="goalAnimationStage" aria-hidden="true" hidden>
+  <section class="goal-stage" id="goalAnimationStage" aria-label="Full shields animation" hidden>
     <div class="goal-stage-inner">
       <header class="goal-hero">
         <div>
@@ -275,6 +271,10 @@
     </div>
     <button class="goal-skip-button" type="button">略過</button>
   </section>
+  <script src="goal-intro.js?v=20261225-shields-v1"></script>
+
+  <!-- The learner's screens and the account screens, drawn by today.js and settings.js. -->
+  <div id="kiwiApp"><div id="accountGoogleButton" slot="google"></div></div>
 
   <!-- Holiday animations will be injected here by JavaScript -->
 
@@ -291,7 +291,7 @@
   <script src="leaderboard.js?v=20261225-one-app-v1"></script>
   <script src="app.js?v=20261225-one-app-v1"></script>
   <script src="settings.js?v=20261225-shields-v1"></script>
-  <script src="today.js?v=20261225-holidays-v1"></script>
+  <script src="today.js?v=20261225-shields-v1"></script>
 
   <!-- Test Buttons for Seasonal Animations and Events -->
   <!-- Test buttons removed - use test-buttons.html for testing -->
