@@ -84,6 +84,7 @@ function startSessionLog({ mode, isReview, level, category, total }) {
         wrongWords: [],
         fixedWords: [],
         repeatedWords: [],
+        correctedWords: [],
         completed: false
     };
 }
@@ -131,6 +132,14 @@ function logSessionAnswer(word, { mode, correct, hinted = false }) {
     const change = classifyPastMistake(history, { mode, correct, hinted });
     if (change === 'fixed') log.fixedWords.push(word);
     if (change === 'repeated') log.repeatedWords.push(word);
+    saveActiveSessionLog();
+}
+
+// A missed word that was spelled right after looking at it again.
+function logSessionCorrection(word) {
+    if (!activeSessionLog || activeSessionLog.completed || !word) return;
+    touchSessionLog();
+    if (!activeSessionLog.correctedWords.includes(word)) activeSessionLog.correctedWords.push(word);
     saveActiveSessionLog();
 }
 

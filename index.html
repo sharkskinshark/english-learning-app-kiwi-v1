@@ -18,18 +18,9 @@
   <!-- Google Fonts: Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261225-guest-v1">
-  <script src="goal-intro.js?v=20261225-1" defer></script>
-  <script>
-    // Safety fallback: if goal-intro.js fails to load entirely, never leave
-    // the main app permanently hidden by the goal-flow-active body class.
-    setTimeout(function () {
-      if (document.body) {
-        document.body.classList.remove('goal-flow-active', 'goal-animation-active', 'goal-flow-fading');
-      }
-    }, 25000);
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261225-today-v1">
+  <script src="goal-intro.js?v=20261225-today-v1" defer></script>
   <!-- Vercel Speed Insights - Simplified working implementation -->
   <script defer src="/_vercel/speed-insights/script.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -147,33 +138,18 @@
   
 
 </head>
-<body class="goal-flow-active">
+<body class="learner-view">
 
-  <!-- Goal intro overlay (shown before main app; faded out by goal-intro.js) -->
-  <section class="goal-intro-screen" id="goalIntroScreen" aria-label="Full shields entry">
-    <div class="goal-intro-content">
-      <button class="goal-crest-button" id="goalCrestButton" type="button" aria-label="Start full shields goal animation">
-        <span class="goal-tap-tooltip">Tap here</span>
-        <svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
-          <circle cx="80" cy="80" r="72" fill="#fffdf5" stroke="#dfe6ef" stroke-width="4"></circle>
-          <path d="M44 32 H116 V78 C116 106 99 126 80 138 C61 126 44 106 44 78 Z" fill="#f7f9fc" stroke="#273142" stroke-width="5" stroke-linejoin="round"></path>
-          <path d="M50 38 H110 V77 C110 100 96 116 80 127 C64 116 50 100 50 77 Z" fill="#f7c948"></path>
-          <path d="M80 39 V127 M51 76 H109" stroke="#ffffff" stroke-width="5" stroke-linecap="round"></path>
-          <path d="M61 52 C68 58 69 68 60 75 M99 52 C92 58 91 68 100 75 M62 88 C70 94 70 105 62 112 M98 88 C90 94 90 105 98 112" fill="none" stroke="#273142" stroke-width="3" stroke-linecap="round"></path>
-          <path d="M64 83 L76 95 L99 66" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path>
-        </svg>
-      </button>
-      <h1 class="goal-intro-title">Full Shields Goal</h1>
-      <p class="goal-intro-subtitle">Tap the exam shield to see the encouragement animation before the main page appears.</p>
-    </div>
-  </section>
+  <!-- 今天 and 筆記, drawn by today.js. #mainContent below is the 更多 tab. -->
+  <div id="kiwiApp"></div>
 
-  <section class="goal-stage" id="goalAnimationStage" aria-hidden="true">
+  <!-- Goal celebration, played by today.js when the weekly goal is reached -->
+  <section class="goal-stage" id="goalAnimationStage" aria-hidden="true" hidden>
     <div class="goal-stage-inner">
       <header class="goal-hero">
         <div>
-          <h1>Full Shields Goal</h1>
-          <p class="goal-subtitle">Collect 5 shields in Reading &amp; Writing, Listening, and Speaking.</p>
+          <h1 id="goalTitle">Full Shields Goal</h1>
+          <p class="goal-subtitle" id="goalSubtitle">Collect 5 shields in Reading &amp; Writing, Listening, and Speaking.</p>
         </div>
         <div class="goal-score-ring" aria-live="polite">
           <div>
@@ -544,13 +520,16 @@
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="achievements.js?v=20260406-2"></script>
-  <script src="sessions.js?v=20261225-sessions-v1"></script>
+  <script src="sessions.js?v=20261225-today-v1"></script>
   <script src="review.js?v=20261225-sessions-v1"></script>
+  <script src="phonetics.js?v=20261225-today-v1"></script>
+  <script src="notebook.js?v=20261225-today-v1"></script>
   <script src="daily.js?v=20261225-streak-v1"></script>
   <script src="events.js?v=20261225-newyear-v1"></script>
-  <script src="app.js?v=20261225-listen-slowly-v1"></script>
+  <script src="app.js?v=20261225-today-v1"></script>
   <script src="calendar.js?v=20261225-sessions-v1"></script>
   <script src="leaderboard.js?v=20261225-guest-v1"></script>
+  <script src="today.js?v=20261225-today-v1"></script>
 
   <!-- Achievement notification template -->
   <div id="achievementNotif" class="achievement-unlock hidden">

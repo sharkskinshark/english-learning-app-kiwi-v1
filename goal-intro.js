@@ -22,7 +22,6 @@
   const SAFETY_FALLBACK_MS = 20000;
 
   let timers = [];
-  let started = false;
   let safetyTimer = null;
   let resizeFrame = null;
   let resizeObserver = null;
@@ -53,7 +52,6 @@
   }
 
   function fitToViewport() {
-    fitOne(document.querySelector('.goal-intro-content'), 16);
     fitOne(document.querySelector('.goal-stage-inner'), 16);
   }
 
@@ -125,9 +123,7 @@
     document.body.classList.add('goal-flow-fading');
     timers.push(window.setTimeout(() => {
       document.body.classList.remove('goal-flow-active', 'goal-flow-fading');
-      const intro = $('goalIntroScreen');
       const stage = $('goalAnimationStage');
-      if (intro) intro.hidden = true;
       if (stage) stage.hidden = true;
       window.dispatchEvent(new CustomEvent('goalIntro:done'));
     }, FADE_MS));
@@ -160,70 +156,45 @@
     });
   }
 
-  function startFlow() {
-    if (started) return;
-    started = true;
-    const intro = $('goalIntroScreen');
-    if (intro) intro.classList.add('is-exiting');
-    timers.push(window.setTimeout(() => {
-      if (intro) intro.hidden = true;
-      scheduleFit();
-      playAnimation();
-    }, FADE_MS));
-  }
-
   function abortToMainApp() {
     clearTimers();
     disposeFitWatchers();
     document.body.classList.remove('goal-flow-active', 'goal-animation-active', 'goal-flow-fading');
-    const intro = $('goalIntroScreen');
     const stage = $('goalAnimationStage');
-    if (intro) intro.hidden = true;
     if (stage) stage.hidden = true;
   }
 
-  function init() {
+  // Played when a goal is reached, not on every visit.
+  function playGoalCelebration(title, subtitle) {
+    const stage = $('goalAnimationStage');
+    if (!stage || document.body.classList.contains('goal-flow-active')) return;
     try {
+      stage.hidden = false;
+      $('goalTitle').textContent = title;
+      $('goalSubtitle').textContent = subtitle;
+      document.body.classList.add('goal-flow-active');
       buildShields();
-      const crest = $('goalCrestButton');
-      if (!crest) {
-        abortToMainApp();
-        return;
-      }
-      crest.addEventListener('click', startFlow);
-      crest.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          startFlow();
-        }
-      });
-      try { crest.focus({ preventScroll: true }); } catch (e) {}
-
-      fitToViewport();
-      window.requestAnimationFrame(fitToViewport);
-      window.addEventListener('resize', scheduleFit);
-      window.addEventListener('orientationchange', scheduleFit);
-      if (window.ResizeObserver) {
-        resizeObserver = new ResizeObserver(scheduleFit);
-        const introContent = document.querySelector('.goal-intro-content');
-        const stageInner = document.querySelector('.goal-stage-inner');
-        if (introContent) resizeObserver.observe(introContent);
-        if (stageInner) resizeObserver.observe(stageInner);
-      }
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(scheduleFit).catch(() => {});
-      }
-
+      watchFit();
+      // Start one frame later, so that the stage fades in.
+      window.requestAnimationFrame(playAnimation);
       safetyTimer = window.setTimeout(abortToMainApp, SAFETY_FALLBACK_MS);
     } catch (err) {
-      console.error('[goal-intro] init failed', err);
+      console.error('[goal-intro] celebration failed', err);
       abortToMainApp();
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
-  } else {
-    init();
+  function watchFit() {
+    fitToViewport();
+    window.requestAnimationFrame(fitToViewport);
+    window.addEventListener('resize', scheduleFit);
+    window.addEventListener('orientationchange', scheduleFit);
+    if (window.ResizeObserver) {
+      resizeObserver = new ResizeObserver(scheduleFit);
+      const stageInner = document.querySelector('.goal-stage-inner');
+      if (stageInner) resizeObserver.observe(stageInner);
+    }
   }
+
+  window.playGoalCelebration = playGoalCelebration;
 })();
