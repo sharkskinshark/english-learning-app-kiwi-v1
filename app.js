@@ -857,7 +857,8 @@ function selectReliableSpeechVoice() {
 
 // Listen and spell functionality
 let speechAttemptId = 0;
-let currentWordAudio = null;
+let recordedWordAudio = null;
+let recordedWordPlayId = 0;
 const failedSpeechVoiceKeys = new Map();
 const FAILED_VOICE_COOLDOWN_MS = 5 * 60 * 1000;
 
@@ -948,37 +949,43 @@ function getRecordedWordUrl(text) {
   return slug ? `audio/words/${slug}.mp3` : null;
 }
 
+// One element plays every recording: Safari allows playback without a tap per
+// element, so the timed repeat in speakSoundOut must reuse the tapped one.
 function stopRecordedWord() {
-  if (!currentWordAudio) return;
-  const audio = currentWordAudio;
-  currentWordAudio = null;
-  audio.pause();
+  recordedWordPlayId++;
+  recordedWordAudio?.pause();
 }
 
 // Play the recording of a word. onUnavailable runs once if it cannot be played.
 function playRecordedWord(url, { rateScale, onStart, onEnd, onUnavailable }) {
-  const audio = new Audio(url);
-  currentWordAudio = audio;
-  audio.preservesPitch = true;
-  audio.defaultPlaybackRate = rateScale;
-  audio.playbackRate = rateScale;
-
-  const isCurrent = () => currentWordAudio === audio;
+  recordedWordAudio ||= new Audio();
+  const audio = recordedWordAudio;
+  const playId = ++recordedWordPlayId;
+  const isCurrent = () => recordedWordPlayId === playId;
   const fail = (reason) => {
     if (!isCurrent()) return;
     console.warn('Word recording unavailable, using browser speech:', url, reason);
-    currentWordAudio = null;
+    recordedWordPlayId++;
     onUnavailable();
   };
 
   audio.onplaying = () => { if (isCurrent()) onStart(); };
-  audio.onended = () => {
-    if (!isCurrent()) return;
-    currentWordAudio = null;
-    onEnd();
-  };
+  audio.onended = () => { if (isCurrent()) onEnd(); };
   audio.onerror = () => fail(audio.error?.message || 'load error');
+
+  audio.src = url;
+  audio.preservesPitch = true;
+  audio.defaultPlaybackRate = rateScale;
+  audio.playbackRate = rateScale;
   audio.play().catch(fail);
+}
+
+// Recordings are the default. A voice picked in the Voice menu wins, also while
+// the browser is still loading its voice list.
+function shouldUseRecordings() {
+  if ((localStorage.getItem(SELECTED_VOICE_KEY) || 'auto') === 'auto') return true;
+  const voices = (typeof synth?.getVoices === 'function') ? synth.getVoices() : [];
+  return voices.length > 0 && !getSelectedSpeechVoice(voices);
 }
 
 function speakWord(word, { rateScale = 1, onDone = null } = {}) {
@@ -1011,8 +1018,7 @@ function speakWord(word, { rateScale = 1, onDone = null } = {}) {
   stopRecordedWord();
   try { window.speechSynthesis?.cancel(); } catch {}
 
-  // A voice picked in the Voice menu wins over the recordings.
-  const recordingUrl = getSelectedSpeechVoice() ? null : getRecordedWordUrl(text);
+  const recordingUrl = shouldUseRecordings() ? getRecordedWordUrl(text) : null;
   if (!recordingUrl) {
     speakWithBrowser();
     return;
