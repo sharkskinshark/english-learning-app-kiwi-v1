@@ -71,11 +71,24 @@ function getPracticeTime(sessions = getPracticeSessions()) {
     return mergePracticeTime(Object.fromEntries(logged), readStoredObject(PRACTICE_TIME_KEY));
 }
 
-function getPracticeTotals() {
-    const rounds = Object.values(getPracticeTime());
-    const dates = rounds.map(([date]) => date).sort();
-    const ms = rounds.reduce((sum, [, roundMs]) => sum + roundMs, 0);
-    return { days: new Set(dates).size, minutes: rounds.length ? Math.max(1, Math.round(ms / 60000)) : 0, since: dates[0] || '' };
+// Minutes by day. 0: practised in the older version, which did not record the time.
+// Every screen counts days and minutes from this, so their numbers agree.
+function getPracticeDays() {
+    const ms = {};
+    Object.values(getPracticeTime()).forEach(([date, roundMs]) => { ms[date] = (ms[date] || 0) + roundMs; });
+    const minutes = Object.fromEntries(getOldPracticeDays().map(date => [date, 0]));
+    Object.entries(ms).forEach(([date, total]) => { minutes[date] = Math.max(1, Math.round(total / 60000)); });
+    return minutes;
+}
+
+function sumPractice(isIncluded = () => true) {
+    const days = Object.entries(getPracticeDays()).filter(([date]) => isIncluded(date));
+    return {
+        days: days.length,
+        minutes: days.reduce((sum, [, minutes]) => sum + minutes, 0),
+        untimedDays: days.filter(([, minutes]) => minutes === 0).length,
+        since: days.map(([date]) => date).sort()[0] || ''
+    };
 }
 
 function saveActiveSessionLog() {

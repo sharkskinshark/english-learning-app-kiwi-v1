@@ -1,5 +1,5 @@
-// The learner's screens: 今天 (one daily round), 筆記 (mistake notebook),
-// 紀錄 (own progress) and 點數 (points and rewards).
+// The learner's screens: 今天 (the daily round and extra practice), 筆記 (mistake
+// notebook), 紀錄 (own progress) and 點數 (points and rewards). settings.js has 設定.
 // They live in a shadow root, because styles.css forces its own look on every
 // button and input of the page with !important rules.
 (function () {
@@ -9,9 +9,12 @@
     const RANKED_ROUNDS_SHOWN = 10;
     const WEEK_GOAL_KEY = 'englishAppWeekGoalCelebrated';
     const SLOW_SPEECH = 0.6;
-    const KIND_LABELS = { mistake: '以前錯過的字', learned: '複習學過的 Flyers 字', warmup: 'Movers 保溫', new: 'Flyers 新字' };
-    const TABS = [['today', '今天'], ['notes', '筆記'], ['progress', '紀錄'], ['points', '點數'], ['more', '更多']];
+    const KIND_LABELS = { mistake: '以前錯過的字', learned: '複習學過的 Flyers 字', warmup: 'Movers 保溫', new: 'Flyers 新字', topic: '這個主題的字' };
+    const TABS = [['today', '今天'], ['notes', '筆記'], ['progress', '紀錄'], ['points', '點數'], ['settings', '設定']];
+    // Pages that open from a tab, and the tab that stays marked.
+    const SUB_PAGES = { topics: 'today', analysis: 'settings', reports: 'settings', ranking: 'settings' };
     const FILTERS = [['', '全部'], ['sound', '發音'], ['spelling', '拼法'], ['order', '順序'], ['meaning', '意思']];
+    const MODES = [['spelling', '聽發音拼字'], ['meaning', '看字選意思']];
 
     const CSS = `
       :host { all: initial; display: block; }
@@ -20,7 +23,6 @@
         min-height: 100vh; min-height: 100dvh; background: #e9f2dc; color: var(--ink);
         font: 400 16px/1.5 'Andika', 'Noto Sans TC', sans-serif; -webkit-text-size-adjust: 100%;
         padding: calc(20px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
-      .app.more { min-height: 0; padding: 0; background: none; }
       .app.round { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
       main { max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
       h1, h2, p { margin: 0; }
@@ -37,12 +39,14 @@
       .soft { font-size: 14px; color: var(--soft); }
       button { font: 600 16px/1.4 'Andika', 'Noto Sans TC', sans-serif; color: var(--ink); background: #fff; border: 2px solid var(--line);
         border-radius: 14px; min-height: 48px; padding: 8px 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-      button:focus-visible, input:focus-visible { outline: 3px solid #1f2d12; outline-offset: 2px; }
+      button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #1f2d12; outline-offset: 2px; }
       button:active { background: #eef5e2; }
       button:disabled { opacity: .55; cursor: default; }
       .primary { background: var(--green); border-color: var(--green); color: #fff; font-size: 18px; font-weight: 700; min-height: 52px; border-radius: 16px; }
       .primary:active { background: #335710; }
       .left { text-align: left; }
+      .menu { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
+      .menu span:last-child { font-weight: 400; font-size: 15px; color: var(--soft); white-space: nowrap; }
       .plain { border: 0; background: none; padding: 0 4px; min-height: 44px; }
       .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       input { width: 100%; height: 60px; border: 2px solid #6f9a35; border-radius: 14px; padding: 0 14px; color: var(--ink); background: #fbfdf6;
@@ -72,12 +76,19 @@
       .filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
       .filters button { min-height: 44px; padding: 0; font-size: 15px; }
       .filters [aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+      .filters.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filters.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .filters.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .pill { background: #ffd84d; border: 0; border-radius: 999px; padding: 4px 16px; min-height: 44px; font-weight: 700; }
       .balance { background: #ffd84d; gap: 4px; }
       .balance strong { font-size: 48px; line-height: 1.1; }
-      .number { width: 120px; }
-      .field { height: 52px; font-size: 18px; letter-spacing: 0; font-family: 'Andika', 'Noto Sans TC', sans-serif; }
+      .field { width: 100%; height: 52px; border: 2px solid #6f9a35; border-radius: 14px; padding: 0 14px; color: var(--ink); background: #fbfdf6; font-size: 18px; letter-spacing: 0; font-family: 'Andika', 'Noto Sans TC', sans-serif; }
+      .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; font-size: 13px; line-height: 1.3; }
+      .date { display: grid; align-content: center; min-height: 44px; border-radius: 10px; background: #eef5e2; }
+      .date strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+      .date.done { background: var(--green); color: #fff; }
+      .date.now { box-shadow: 0 0 0 2px #1f2d12; }
+      .field.number { width: 120px; }
       .chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
       .week { display: grid; justify-items: center; text-align: center; font-size: 14px; line-height: 1.4; }
       .week strong { font-size: 18px; }
@@ -95,12 +106,14 @@
       .reward { border-top: 1px solid #dbe8c8; padding-top: 10px; }
       .reward span { overflow-wrap: anywhere; min-width: 0; }
       .grid { display: grid; gap: 14px; }
+      .topic-list { display: grid; gap: 8px; }
+      a { color: var(--green); }
       .lane { height: 104px; }
       .account main { max-width: 480px; }
       .account h1 { text-align: center; }
       .google { min-height: 44px; display: grid; justify-items: center; }
       @media (max-height: 500px) { .lane { display: none; } }
-      .bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+      .bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
       .bar i { height: 8px; border-radius: 4px; background: #cfdfb8; }
       .bar i.good { background: var(--green); } .bar i.bad { background: #d9a400; } .bar i.now { background: #1f2d12; }
       nav { position: fixed; z-index: 10001; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #dbe8c8;
@@ -113,13 +126,20 @@
       .figures b { font-size: 40px; line-height: 1.2; font-variant-numeric: tabular-nums; }
       @media (min-width: 700px) {
         .cols { grid-template-columns: 1fr 1fr; align-items: start; }
+        .topic-list { grid-template-columns: 1fr 1fr; }
+        .cols > .tall { grid-row: span 2; }
         .word { font-size: 38px; }
       }`;
 
     const root = document.getElementById('kiwiApp').attachShadow({ mode: 'open' });
     let tab = 'today';
+    let topicLevel = NEW_WORD_LEVEL;
+    let topicMode = 'spelling';
+    let showMastered = false;
     let filter = '';
+    let shownMonth = '';
     let order = 'recent';
+    let parentFrom = 'points';
     let parentOpen = false;
     let notice = '';
     let round = null;
@@ -142,6 +162,9 @@
     }
 
     const button = (label, onclick, kind = '') => el(`button${kind ? '.' + kind : ''}`, { type: 'button', onclick }, label);
+    const menuButton = (label, value, onclick) => el('button.menu', { type: 'button', onclick }, el('span', {}, label), el('span', {}, value));
+    const choices = (kind, label, options, selected, choose) => el(`.filters${kind}`, { role: 'group', 'aria-label': label }, options.map(([key, text]) =>
+        el('button', { type: 'button', 'aria-pressed': String(key === selected), onclick: () => { choose(key); render(); } }, text)));
     const row = (label, value) => el('.row', {}, el('span', {}, label), el('strong', {}, value));
 
     function say(word, slow = false) {
@@ -153,7 +176,7 @@
     window.addEventListener('speech:feedback', (event) => {
         const note = root.querySelector('[data-speech]');
         if (!note) return;
-        note.textContent = event.detail.isError ? '聲音沒有播出來，請再按一次，或到「更多」換一個英文聲音。' : '';
+        note.textContent = event.detail.isError ? '聲音沒有播出來，請再按一次，或到「設定」換一個英文聲音。' : '';
         clearTimeout(speechNoteTimer);
         speechNoteTimer = setTimeout(() => { note.textContent = ''; }, 5000);
     });
@@ -198,7 +221,7 @@
     /* ---------- 今天 ---------- */
 
     function totalsPanel() {
-        const { days, minutes, since } = getPracticeTotals();
+        const { days, minutes, untimedDays, since } = sumPractice();
         const hours = Math.floor(minutes / 60);
         const figure = (value, unit) => [el('b', {}, String(value)), ` ${unit} `];
         return el('.totals', {},
@@ -206,7 +229,7 @@
             el('.figures', {},
                 el('span', {}, figure(days, '天')),
                 el('span', {}, hours > 0 && figure(hours, '小時'), figure(minutes % 60, hours > 0 ? '分' : '分鐘'))),
-            el('p.soft', {}, since ? `從 ${since.replaceAll('-', '/')} 開始記錄` : '練完第一題就開始累積'));
+            el('p.soft', {}, since ? `從 ${since.replaceAll('-', '/')} 開始記錄${untimedDays ? `，其中 ${untimedDays} 天沒有記時間` : ''}` : '練完第一題就開始累積'));
     }
 
     // An empty strip: environment.js animates the kiwis outside this shadow root,
@@ -216,28 +239,29 @@
         return kiwis && kiwis.style.display !== 'none' && el('.lane', { 'aria-hidden': 'true' });
     };
 
+    const describePractice = (isDone, minutes) => (!isDone ? '沒有練習' : minutes ? `練了 ${minutes} 分鐘` : '有練習，沒有記時間');
+
     function getWeek() {
         const now = new Date();
         const today = getLocalDateKey(now);
         const monday = addDays(today, -((now.getDay() + 6) % 7));
-        const sessions = getPracticeSessions();
+        const practised = getPracticeDays();
         const finished = new Set(Object.values(getPointsEntries()).filter(entry => entry.done).map(entry => entry.date));
         return ['一', '二', '三', '四', '五', '六', '日'].map((name, i) => {
             const date = addDays(monday, i);
-            const ms = sessions.filter(entry => entry.date === date && entry.seen > 0).map(entry => Number(entry.activeMs) || 0);
-            return { name, date, isToday: date === today, reachedGoal: finished.has(date), minutes: ms.length ? Math.max(1, Math.round(ms.reduce((a, b) => a + b, 0) / 60000)) : 0 };
+            return { name, isToday: date === today, reachedGoal: finished.has(date), isDone: date in practised, minutes: practised[date] };
         });
     }
 
     function weekCard() {
         const week = getWeek();
-        const practised = week.filter(day => day.minutes).length;
+        const practised = week.filter(day => day.isDone).length;
         const missing = WEEK_GOAL_DAYS - week.filter(day => day.reachedGoal).length;
         return el('section.card', {},
             el('h2', {}, `這週練了 ${practised} 天`),
-            el('.days', {}, week.map(day => el(`.day${day.minutes ? '.done' : ''}${day.isToday ? '.now' : ''}`,
-                { role: 'img', 'aria-label': `星期${day.name}，${day.minutes ? `練了 ${day.minutes} 分鐘` : '沒有練習'}` },
-                el('span', {}, day.name), el('i', {}, day.minutes || '')))),
+            el('.days', {}, week.map(day => el(`.day${day.isDone ? '.done' : ''}${day.isToday ? '.now' : ''}`,
+                { role: 'img', 'aria-label': `星期${day.name}，${describePractice(day.isDone, day.minutes)}` },
+                el('span', {}, day.name), el('i', {}, day.isDone && (day.minutes || '✓'))))),
             el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再有 ${missing} 天練完一回，就達到本週目標。` : '本週目標達成了。'));
     }
 
@@ -254,27 +278,69 @@
                     totalsPanel(),
                     ['mistake', 'learned', 'warmup', 'new'].filter(count).map(kind => row(KIND_LABELS[kind], `${count(kind)} 個`)),
                     plan.words.length > 0
-                        ? button('開始練習', () => startRound(plan.words), 'primary')
-                        : el('p', {}, '今天沒有要練的字，明天再來。想多練可以到「更多」。'),
+                        ? button('開始今天的練習', () => startRound(plan.words, TODAY), 'primary')
+                        : el('p', {}, '今天沒有要練的字，明天再來。'),
                     plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`)),
-                el('.grid', {}, weekCard(),
-                    // No spellings here: these words may come up as soon as the round starts.
-                    waiting.length > 0 && button(`還有 ${waiting.length} 個字沒記牢，看筆記`, () => openTab('notes'), 'left')))
+                // No spellings here: these words may come up as soon as a round starts.
+                el('.grid', {}, extraCard(waiting.length), weekCard()))
+        ];
+    }
+
+    const extraCard = waiting => el('section.card', {},
+        el('h2', {}, '想多練一點'),
+        waiting > 0 && menuButton('只練還沒記牢的字', `${waiting} 個`, () => startWeakRound()),
+        menuButton('自己選級別和主題', '›', () => openTab('topics')),
+        el('p.soft', {}, '多練的部分也會記進筆記和紀錄，但不加點數。'));
+
+    function topicsView() {
+        return [
+            el('.row', {}, el('h1', {}, '自己選主題'), button('回今天', () => openTab('today'), 'plain')),
+            el('section.card', {},
+                el('h2', {}, '級別'), choices('.three', '級別', Object.entries(LEVEL_LABELS), topicLevel, (key) => { topicLevel = key; }),
+                el('h2', {}, '怎麼練'), choices('.two', '怎麼練', MODES, topicMode, (key) => { topicMode = key; })),
+            el('section.card', {}, el('h2', {}, '主題'),
+                el('.topic-list', {}, listTopics(vocab, topicLevel).map(({ category, label, practised, total }) =>
+                    menuButton(label, `練過 ${practised} / ${total}`, () => startTopicRound(topicLevel, category, topicMode)))),
+                el('p.soft', {}, `一回最多 ${EXTRA_ROUND_SIZE} 個字，先出最久沒練的。`))
         ];
     }
 
     /* ---------- One round ---------- */
 
-    function startRound(words) {
+    const TODAY = { name: '今天的練習', level: 'mixed', category: 'today' };
+
+    // source: name, level and category for the session log, mode, and again for another round of the same kind.
+    function startRound(words, source) {
+        const { level, category, mode = 'spelling', isReview = false } = source;
         const now = Date.now();
-        endPracticeSession();
-        round = { id: now, words, pointsBefore: getPointsSummary().byReason, index: 0, step: '', results: [], corrected: [], typed: '', cause: '', heard: false };
-        startSessionLog({ mode: 'spelling', isReview: false, level: 'mixed', category: 'today', total: words.length });
+        round = { id: now, words, source, pointsBefore: getPointsSummary().byReason, index: 0, step: '', results: [], corrected: [], typed: '', cause: '', heard: false };
+        startSessionLog({ mode, isReview, level, category, total: words.length });
         openQuestion();
     }
 
+    // Without a list: the words that need it most from the whole notebook.
+    function startWeakRound(entries = getNotebookEntries()) {
+        const words = planWeakRound(vocab, entries);
+        if (words.length) startRound(words, { name: '還沒記牢的字', level: 'mixed', category: 'weak', isReview: true, again: () => startWeakRound() });
+        else openTab('notes');
+    }
+
+    function startTopicRound(level, category, mode) {
+        startRound(planTopicRound(vocab, level, category, mode), {
+            name: `${LEVEL_LABELS[level]} ${getTopicLabel(category)}`, level, category, mode, again: () => startTopicRound(level, category, mode)
+        });
+    }
+
+    const asksMeaning = () => round.source.mode === 'meaning';
+
     function openQuestion() {
         const item = round.words[round.index];
+        if (asksMeaning()) {
+            Object.assign(round, { step: 'choose', options: pickMeanings(vocab, item), chosen: '' });
+            render();
+            say(item.word);
+            return;
+        }
         Object.assign(round, { step: item.kind === 'new' ? 'learn' : 'spell', typed: '', cause: '', heard: !item.fromMeaning });
         render();
         if (round.heard) say(item.word);
@@ -296,12 +362,23 @@
         // Known Movers words are only warm-up. Points are for new words and past mistakes.
         const wasLearned = item.level === NEW_WORD_LEVEL || getWordSchedule(getReviewWords()[item.word]?.history).misses > 0;
         if (wasLearned && !wasMastered && isWordMastered(item.word)) logSessionMastered(item.word);
-        if (correct) {
-            updateChallengesForAction('word_complete');
-            updateChallengesForAction(phase === 'review' ? 'review_complete' : 'perfect_spell');
-        }
         round.results[round.index] = correct;
         Object.assign(round, { typed: typed.trim(), step: correct ? 'right' : 'why' });
+        render();
+        say(item.word);
+    }
+
+    // The word was in front of the child, so a wrong choice means that its meaning is not known yet.
+    function answerMeaning(chosen) {
+        const item = round.words[round.index];
+        const correct = chosen === item.meaning;
+        logSessionAnswer(item.word, { mode: 'meaning', correct });
+        saveForReview(item, correct, {
+            mode: 'meaning', phase: 'learn', selectedAnswer: chosen, correctAnswer: item.meaning, questionKey: `meaning-${round.id}-${round.index}`
+        });
+        if (!correct) saveMistakeCause(item.word, 'meaning', 'meaning');
+        round.results[round.index] = correct;
+        Object.assign(round, { chosen, step: correct ? 'right' : 'meaningTip' });
         render();
         say(item.word);
     }
@@ -335,7 +412,7 @@
     function leaveRound() {
         closeSessionLog();
         round = null;
-        openTab('today');
+        openTab(tab);
     }
 
     const clueCard = item => el('section.card', {},
@@ -362,6 +439,9 @@
             }));
     };
 
+    const meaningChoices = (label, choose, note = null) => el('section.card', {},
+        el('h2', {}, label), round.options.map(meaning => button(el('span', { lang: 'en' }, meaning), () => choose(meaning), 'left')), note);
+
     const wordCard = (item, missed, ...extra) => el('section.card', {},
         el('.row', {}, el('p.word', { lang: 'en' }, item.word), item.emoji && el('span.emoji', { 'aria-hidden': 'true' }, item.emoji)),
         kkText(item.word), chunkRow(item.word, missed), ...extra, listenButtons(item.word));
@@ -370,7 +450,7 @@
         learn: item => [
             el('.grid.cols', {},
                 wordCard(item, []),
-                el('section.card', {}, el('p.soft', {}, `Flyers 新字，主題是 ${prettyCategoryLabel(item.category)}`), el('p.meaning', { lang: 'en' }, item.meaning),
+                el('section.card', {}, el('p.soft', {}, `Flyers 新字，主題是 ${getTopicLabel(item.category)}`), el('p.meaning', { lang: 'en' }, item.meaning),
                     el('p', {}, '聽一次，看每段字母唸什麼音，再蓋起來拼。'),
                     button('蓋起來，我來拼', () => { round.step = 'spell'; render(); }, 'primary')))
         ],
@@ -437,6 +517,30 @@
                 el('section.card', {}, el('label', { for: 'again' }, '再拼一次'), input, hint,
                     button('完成訂正', submit, 'primary'), button('回去看一次', () => { round.step = 'tip'; render(); })))];
         },
+        choose: item => [
+            el('.grid.cols', {},
+                el('section.card', {}, el('p.soft', {}, KIND_LABELS[item.kind]), el('p.word', { lang: 'en' }, item.word), kkText(item.word), listenButtons(item.word)),
+                meaningChoices('這個字是什麼意思？', answerMeaning))
+        ],
+        meaningTip: item => [
+            el('.grid.cols', {},
+                el('section.card', {}, el('p.soft', {}, '你選的'), el('p', { lang: 'en' }, round.chosen),
+                    el('p.soft', {}, '正確的意思'), el('p.meaning', { lang: 'en' }, item.meaning), el('p.tip', {}, getMemoryTip(item.word, '', 'meaning'))),
+                wordCard(item, [])),
+            button('蓋起來，再選一次', () => { round.options = pickMeanings(vocab, item); round.step = 'meaningAgain'; render(); }, 'primary')
+        ],
+        meaningAgain: (item) => {
+            const hint = el('p', { role: 'status' });
+            return [el('.grid.cols', {},
+                el('section.card', {}, el('p.word', { lang: 'en' }, item.word), kkText(item.word), listenButtons(item.word)),
+                meaningChoices('再選一次', (meaning) => {
+                    if (meaning !== item.meaning) { hint.textContent = '不是這個，再想一想。'; return; }
+                    logSessionCorrection(item.word);
+                    round.corrected.push(item.word);
+                    round.step = 'fixed';
+                    render();
+                }, hint))];
+        },
         fixed: item => [
             el('h1', {}, '訂正好了'),
             el('section.card', {}, el('p.word', { lang: 'en' }, item.word), el('p', {}, '這個字已經排進明天的複習。')),
@@ -449,14 +553,15 @@
                 el('h1', {}, '這一回練完了'),
                 kiwiLane(),
                 el('section.card', {},
-                    row('第一次就拼對', `${round.results.filter(Boolean).length} / ${round.words.length}`),
+                    row(asksMeaning() ? '第一次就選對' : '第一次就拼對', `${round.results.filter(Boolean).length} / ${round.words.length}`),
                     round.corrected.length > 0 && row('當場訂正', `${round.corrected.length} 個`),
                     log.fixedWords.length > 0 && row('克服以前的錯誤', `${log.fixedWords.length} 個`),
                     log.repeatedWords.length > 0 && row('以前錯過，這次又錯', `${log.repeatedWords.length} 個`),
                     row('練習時間', `${Math.max(1, Math.round(log.activeMs / 60000))} 分鐘`)),
-                pointsEarnedCard(round.pointsBefore),
+                round.source === TODAY ? pointsEarnedCard(round.pointsBefore) : el('p.soft', {}, '這一回是多練的，不加點數，但已經記進筆記和紀錄。'),
                 missed.length > 0 && el('section.card', {}, el('h2', {}, '明天會再複習'), el('p', { lang: 'en' }, missed.join('、'))),
                 button('回到今天', () => { round = null; openTab('today'); }, 'primary'),
+                round.source.again && button('再練一回', round.source.again),
                 button('看我的筆記', () => { round = null; openTab('notes'); })
             ];
         }
@@ -466,7 +571,7 @@
         const { index, words, step, results } = round;
         if (step === 'done') return STEPS.done();
         return [
-            el('.row', {}, button('離開', leaveRound, 'plain'), el('span', {}, `第 ${index + 1} 題，共 ${words.length} 題`)),
+            el('.row', {}, button('離開', leaveRound, 'plain'), el('span', {}, `${round.source === TODAY ? '' : `${round.source.name}，`}第 ${index + 1} 題，共 ${words.length} 題`)),
             el('.bar', { 'aria-hidden': 'true' }, words.map((_, i) => {
                 const state = i in results ? (results[i] ? '.good' : '.bad') : (i === index ? '.now' : '');
                 return el(`i${state}`);
@@ -496,16 +601,18 @@
 
     function notesView() {
         const entries = getNotebookEntries();
-        const shown = entries.filter(entry => !filter || entry.cause === filter);
+        const count = mastered => entries.filter(entry => entry.mastered === mastered).length;
+        const shown = entries.filter(entry => entry.mastered === showMastered && (!filter || entry.cause === filter));
         return [
             el('h1', {}, '我的學習筆記'),
-            entries.length > 0 && el('.filters', { role: 'group', 'aria-label': '依錯誤原因篩選' }, FILTERS.map(([key, label]) =>
-                el('button', { type: 'button', 'aria-pressed': String(filter === key), onclick: () => { filter = key; render(); } }, label))),
+            entries.length > 0 && choices('.two', '記牢了沒有', [[false, `還沒記牢 ${count(false)}`], [true, `記牢了 ${count(true)}`]], showMastered, (key) => { showMastered = key; }),
+            entries.length > 0 && choices('', '依錯誤原因篩選', FILTERS, filter, (key) => { filter = key; }),
+            !showMastered && shown.length > 0 && button(shown.length > EXTRA_ROUND_SIZE ? `練其中 ${EXTRA_ROUND_SIZE} 個字` : `練這 ${shown.length} 個字`, () => startWeakRound(shown), 'primary'),
             entries.length === 0 && el('.card', {}, el('p', {}, '還沒有拼錯的字。練習時拼錯的字，會自動記到這裡。'), button('開始今天的練習', () => openTab('today'), 'primary')),
-            entries.length > 0 && shown.length === 0 && el('.card', {}, el('p', {}, '這個原因目前沒有字。')),
+            entries.length > 0 && shown.length === 0 && el('.card', {}, el('p', {}, filter ? '這個原因目前沒有字。' : showMastered ? '還沒有記牢的字。在三個不同的日子都拼對，就會移到這裡。' : '錯過的字都記牢了。')),
             el('p', { 'data-speech': true, role: 'status' }),
             el('.grid.cols', {}, shown.map(noteCard)),
-            entries.length > 0 && el('p.soft', {}, '上面是字母，下面是它在這個字裡的 KK 音標。KK 和 App 預設的錄音都是美式發音。')
+            entries.length > 0 && el('p.soft', {}, '在三個不同的日子都拼對，才算記牢。綠色格子上面是字母，下面是它在這個字裡的 KK 音標。KK 和 App 預設的錄音都是美式發音。')
         ];
     }
 
@@ -513,6 +620,32 @@
 
     const recallText = ({ total, correct }) => (total ? `${Math.round((correct / total) * 100)}%` : '沒有資料');
     const shortDate = dateKey => dateKey.split('-').slice(1).map(Number).join('/');
+
+    function calendarCard() {
+        const today = getLocalDateKey();
+        const thisMonth = today.slice(0, 7);
+        const month = shownMonth || thisMonth;
+        const minutes = getPracticeDays();
+        const { days, minutes: total, untimedDays } = sumPractice(date => date.startsWith(month));
+        const [year, number] = month.split('-').map(Number);
+        const blanks = (new Date(year, number - 1, 1).getDay() + 6) % 7;
+        const move = (count, label, sign, isDisabled) => el('button', {
+            type: 'button', 'aria-label': label, disabled: isDisabled, onclick: () => { shownMonth = addMonths(month, count); render(); }
+        }, sign);
+        return el('section.card', {},
+            el('.row', {}, move(-1, '上個月', '‹', false), el('h2', {}, formatMonth(month)), move(1, '下個月', '›', month >= thisMonth)),
+            el('p', {}, `練了 ${days} 天，${total >= 60 ? `${Math.floor(total / 60)} 小時 ` : ''}${total % 60} 分鐘`),
+            el('.month', {},
+                ['一', '二', '三', '四', '五', '六', '日'].map(name => el('span', { 'aria-hidden': 'true' }, name)),
+                Array.from({ length: blanks }, () => el('span')),
+                Array.from({ length: new Date(year, number, 0).getDate() }, (_, i) => {
+                    const date = `${month}-${String(i + 1).padStart(2, '0')}`;
+                    const isDone = date in minutes;
+                    return el(`.date${isDone ? '.done' : ''}${date === today ? '.now' : ''}`, { role: 'img', 'aria-label': `${number} 月 ${i + 1} 日，${describePractice(isDone, minutes[date])}` },
+                        el('span', {}, String(i + 1)), isDone && el('strong', {}, minutes[date] ? String(minutes[date]) : '✓'));
+                })),
+            el('p.soft', {}, '深色是有練習的日子，下面的數字是分鐘。', untimedDays > 0 && '✓ 是舊版留下的紀錄，沒有記時間。'));
+    }
 
     function progressView() {
         const thisWeek = getWeekStart(getLocalDateKey());
@@ -523,6 +656,7 @@
         return [
             el('h1', {}, '練習紀錄'),
             el('.grid.cols', {},
+                calendarCard(),
                 el('section.card', {}, el('h2', {}, '隔天以後還記得的比例'),
                     reports.some(report => report.recall.total)
                         ? el('.chart', {}, reports.map(report => el('.week', {}, el('strong', {}, report.recall.total ? recallText(report.recall) : '–'),
@@ -538,15 +672,17 @@
                             compare('練習天數', report => `${report.days} 天`),
                             compare('練習時間', report => `${report.minutes} 分鐘`),
                             compare('克服舊錯誤', report => `${report.fixed} 次`),
-                            compare('舊的字又錯', report => `${report.repeated} 次`))))),
+                            compare('舊的字又錯', report => `${report.repeated} 次`)))),
+                el('section.card', {}, el('h2', {}, '各級別練過的字'),
+                    getLevelProgress(vocab).map(({ level, total, practised, mastered }) => row(LEVEL_LABELS[level], `${practised} / ${total}，記牢 ${mastered}`)),
+                    el('p.soft', {}, '在三個不同的日子都拼對，才算記牢。'))),
             el('section.card', {}, el('h2', {}, '跟自己比的排行'),
-                el('.filters.four', { role: 'group', 'aria-label': '排行方式' }, Object.entries(ROUND_ORDERS).map(([key, { label }]) =>
-                    el('button', { type: 'button', 'aria-pressed': String(order === key), onclick: () => { order = key; render(); } }, label))),
+                choices('.four', '排行方式', Object.entries(ROUND_ORDERS).map(([key, { label }]) => [key, label]), order, (key) => { order = key; }),
                 rounds.length === 0 && el('p', {}, '練完一回，這裡就會出現紀錄。'),
                 rounds.length > 0 && el('ol', {}, rounds.slice(0, RANKED_ROUNDS_SHOWN).map((entry, i) => el('li.round-row', {},
                     el('span.rank', {}, String(i + 1)),
                     el('div', {}, el('strong', {}, describePastDay(entry.startedAt)), el('br'),
-                        `${Math.max(1, Math.round(entry.activeMs / 60000))} 分鐘，答對 ${entry.correct} / ${entry.total}${entry.isToday ? '' : '（更多）'}`,
+                        entry.source, el('br'), `${Math.max(1, Math.round(entry.activeMs / 60000))} 分鐘，答對 ${entry.correct} / ${entry.total}`,
                         entry.repeated > 0 && [el('br'), '又錯：', el('span', { lang: 'en' }, entry.repeatedWords.join('、'))]),
                     el('div', {}, `克服 ${entry.fixed} 個`, el('br'), `又錯 ${entry.repeated} 個`)))),
                 rounds.length > RANKED_ROUNDS_SHOWN && el('p.soft', {}, `共 ${rounds.length} 回，這裡列出前 ${RANKED_ROUNDS_SHOWN} 回。`))
@@ -601,7 +737,7 @@
             requests.length > 0 && el('section.card', {}, el('h2', {}, '兌換紀錄'), requests.slice(0, 10).map(request =>
                 el('.row.reward', {}, el('span', {}, request.title, el('br'), el('span.soft', {}, `${shortDate(getLocalDateKey(new Date(request.askedAt)))}　${REQUEST_LABELS[request.status]}`)),
                     el('strong', {}, `${request.cost} 點`)))),
-            button('家長設定', () => { notice = ''; openTab('parent'); })
+            button('家長設定', () => { parentFrom = 'points'; openTab('parent'); })
         ];
     }
 
@@ -623,7 +759,7 @@
             onkeydown: (event) => { if (event.key === 'Enter') submit(); }
         });
         return [
-            el('.row', {}, el('h1', {}, '家長設定'), button('回點數', () => openTab('points'), 'plain')),
+            el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain')),
             el('section.card', {}, el('label', { for: 'pin' }, pin ? '請輸入家長密碼' : '請家長設一組 4 位數密碼'), input, message,
                 button(pin ? '進入' : '設定並進入', submit, 'primary'),
                 el('p.soft', {}, '這組密碼只防孩子誤按，請不要用您在其他地方的密碼。密碼只存在這台裝置。'),
@@ -649,7 +785,7 @@
             render();
         };
         return [
-            el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab('points'), 'plain')),
+            el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain')),
             el('.grid.cols', {},
                 el('section.card', {}, el('h2', {}, '等您確認的兌換'),
                     pending.length === 0 && el('p', {}, '目前沒有。'),
@@ -730,14 +866,22 @@
         window.scrollTo(0, 0);
     }
 
+    const settingsViews = createSettingsViews({
+        el, button, menuButton, row, say, openTab, render, refresh,
+        openRewards: () => { parentFrom = 'settings'; openTab('parent'); }
+    });
+    const VIEWS = {
+        round: roundView, account: accountView, today: todayView, topics: topicsView, notes: notesView,
+        progress: progressView, points: pointsView, parent: parentView, ...settingsViews
+    };
+
     function render() {
         const view = round ? 'round' : getAccountScreen() ? 'account' : tab;
-        document.body.classList.toggle('learner-view', view !== 'more');
-        const content = { round: roundView, today: todayView, notes: notesView, progress: progressView, points: pointsView, parent: parentView, account: accountView, more: () => [] }[view]();
+        const markedTab = tab === 'parent' ? parentFrom : SUB_PAGES[tab] || tab;
         const app = el(`.app.${view}`, { lang: 'zh-Hant' },
-            view !== 'more' && el('main', {}, content),
+            el('main', {}, VIEWS[view]()),
             !round && view !== 'account' && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
-                el('button', { type: 'button', 'aria-current': (tab === 'parent' ? 'points' : tab) === key ? 'page' : null, onclick: () => openTab(key) }, label))));
+                el('button', { type: 'button', 'aria-current': markedTab === key ? 'page' : null, onclick: () => openTab(key) }, label))));
         root.replaceChildren(el('style', {}, CSS), app);
         placeKiwis();
         if (round) {
@@ -745,6 +889,13 @@
             const target = root.querySelector('input') || root.querySelector('.primary');
             target?.focus({ preventScroll: true });
         }
+    }
+
+    // Draws the page again when its data changed. Not during a round, and not while
+    // something is being typed or chosen: that would be lost.
+    function refresh(...tabs) {
+        if (round || getAccountScreen() || root.activeElement?.matches('input, select')) return;
+        if (!tabs.length || tabs.includes(tab)) render();
     }
 
     function placeKiwis() {
@@ -758,15 +909,15 @@
     }
 
     // The kiwis are made on DOMContentLoaded, after the first render.
-    window.addEventListener('load', () => { if (!round && tab === 'today') render(); });
+    window.addEventListener('load', () => refresh('today'));
     window.addEventListener('resize', placeKiwis);
     root.host.addEventListener('click', touchSessionLog);
     root.host.addEventListener('input', touchSessionLog);
-    window.addEventListener('vocab:loaded', () => { if (!round) render(); });
+    window.addEventListener('vocab:loaded', () => refresh());
     window.addEventListener('account:changed', () => { if (!round) { render(); window.scrollTo(0, 0); } });
-    // Not while the parent types a new reward: drawing again would empty the field.
-    window.addEventListener('cloud:applied', () => { if (!round && !root.activeElement?.matches('input')) render(); });
+    window.addEventListener('account:status', () => refresh('settings'));
+    window.addEventListener('cloud:applied', () => refresh());
     // A tab left open overnight must not show yesterday's round.
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !round && tab !== 'more') render(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tab !== 'parent') refresh(); });
     render();
 })();

@@ -90,7 +90,7 @@
         return svg;
     }
 
-    // Toggle logic injected as a global script
+    // The switch is in 設定, see settings.js.
     window.toggleKiwiAnimation = function() {
         const container = document.getElementById('kiwi-container');
         if (container) {
@@ -104,19 +104,9 @@
                 container.style.display = 'none';
                 localStorage.setItem('kiwi_animation_enabled', 'false');
             }
-            // Update button according to the NEW state
-            updateToggleButtonState(willBeRunning);
         }
     };
     
-    function updateToggleButtonState(kiwiIsRunning) {
-        const btn = document.getElementById('kiwiToggleBtn');
-        if (btn) {
-            btn.innerHTML = kiwiIsRunning ? '🥝 隱藏kiwi' : '🥝 呼叫kiwi';
-            btn.style.opacity = kiwiIsRunning ? '0.6' : '1';
-        }
-    }
-
     window.addEventListener('DOMContentLoaded', () => {
         // Retrieve preference
         const isEnabled = localStorage.getItem('kiwi_animation_enabled') !== 'false';
@@ -165,30 +155,6 @@
             document.body.insertBefore(container, document.body.firstChild);
             
             startRoaming(familyGroup);
-        }
-        
-        // Inject a floating control button
-        if (!document.getElementById('kiwiToggleBtn')) {
-            const btn = document.createElement('button');
-            btn.id = 'kiwiToggleBtn';
-            btn.onclick = window.toggleKiwiAnimation;
-            btn.style.position = 'fixed';
-            btn.style.bottom = '20px';
-            btn.style.right = '20px';
-            btn.style.zIndex = '10000';
-            btn.style.padding = '8px 16px';
-            btn.style.borderRadius = '999px';
-            btn.style.border = '1px solid rgba(47, 67, 90, 0.2)';
-            btn.style.background = 'rgba(255,255,255,0.8)';
-            btn.style.backdropFilter = 'blur(10px)';
-            btn.style.color = 'var(--zen-ink)';
-            btn.style.fontFamily = 'inherit';
-            btn.style.cursor = 'pointer';
-            btn.style.boxShadow = '0 4px 10px rgba(0,0,0,0.05)';
-            btn.style.transition = 'all 0.3s ease';
-            
-            document.body.appendChild(btn);
-            updateToggleButtonState(isEnabled);
         }
     });
 

@@ -26,6 +26,7 @@ const NICKNAME_ERRORS = {
 // { kind: 'sign-in', message, trial, optional }, { kind: 'first', profile, records }
 // or { kind: 'loading', message }
 let accountScreen = null;
+let accountStatus = { text: '', failed: false }; // the line in 設定 that says how the account is doing
 let signingOut = false;
 let lastSyncedAt = 0;
 let failedTries = 0;
@@ -39,6 +40,31 @@ const getAccountScreen = () => accountScreen;
 function setAccountScreen(screen) {
     accountScreen = screen;
     window.dispatchEvent(new CustomEvent('account:changed'));
+}
+
+function setAccountStatus(text, failed = false) {
+    accountStatus = { text, failed };
+    window.dispatchEvent(new CustomEvent('account:status'));
+}
+
+const getActiveProfile = () => loadIdentityStore()[localStorage.getItem(ACTIVE_IDENTITY_KEY) || ''];
+
+// What 設定 shows about the account.
+function getAccountInfo() {
+    const { backendEnabled, signedIn } = backendAuthState;
+    const profile = isRegisteredSession() ? getActiveProfile() : null;
+    return {
+        ...accountStatus, signedIn, signingOut,
+        canSignIn: backendEnabled && !signedIn,
+        nickname: profile?.nickname || '',
+        email: profile?.googleEmail || '',
+        hasGuestRecords: signedIn && hasParkedRecords(GUEST_OWNER)
+    };
+}
+
+// From 設定, for someone who practises without an account.
+function askToSignIn() {
+    setAccountScreen({ kind: 'sign-in', message: '', trial: false, optional: !SIGN_IN_REQUIRED });
 }
 
 /* ---------- Whose records are in this browser ---------- */
@@ -75,7 +101,7 @@ function hasPracticeRecords() {
 }
 
 function describeRecords() {
-    const { days, minutes } = getPracticeTotals();
+    const { days, minutes } = sumPractice();
     return {
         days, minutes,
         waiting: getNotebookEntries().filter(entry => !entry.mastered).length,
@@ -86,8 +112,7 @@ function describeRecords() {
 // Records from before the owner was stored: they are this account's if it was
 // the one signed in here last. Signing out has always removed that mark.
 function wasSignedInHere(email) {
-    const profile = loadIdentityStore()[localStorage.getItem(ACTIVE_IDENTITY_KEY) || ''];
-    return normalizeEmail(profile?.googleEmail) === email;
+    return normalizeEmail(getActiveProfile()?.googleEmail) === email;
 }
 
 // Records made without an account can lie next to the nickname and calendar of
@@ -106,9 +131,8 @@ function showSignedOut(message = '') {
     backendAuthState.signedIn = false;
     backendAuthState.user = null;
     setRegisteredSession(false);
-    updateAccountControls();
     const trial = !backendAuthState.backendEnabled;
-    setAuthStatusHint(message || (trial
+    setAccountStatus(message || (trial
         ? '這個網址不能用 Google 登入，紀錄只留在這個瀏覽器。'
         : '用 Gmail 登入後，紀錄會自動存到帳號，換 iPhone 或 iPad 都能接著練。'), !!message);
     const needed = trial ? !sessionStorage.getItem(TRIAL_KEY) : SIGN_IN_REQUIRED;
@@ -122,10 +146,8 @@ function startTrial() {
 
 // Without an answer from the server, whoever signed in here before can go on.
 function showUnreachable(status) {
-    const profile = loadIdentityStore()[localStorage.getItem(ACTIVE_IDENTITY_KEY) || ''];
-    if (getDataOwner() && profile) setRegisteredSession(true, profile, normalizeEmail(profile.googleEmail));
-    updateAccountControls();
-    setAuthStatusHint(getDataOwner() ? ACCOUNT_OFFLINE_TEXT : '現在連不上登入服務。', true);
+    if (getDataOwner() && getActiveProfile()) setRegisteredSession(true);
+    setAccountStatus(getDataOwner() ? ACCOUNT_OFFLINE_TEXT : '現在連不上登入服務。', true);
     if (!status || status >= 500) retryLater();
 }
 
@@ -172,7 +194,6 @@ async function openAccount(user, profile) {
 
     const records = !owner && hasPracticeRecords() && !wasSignedInHere(email) ? describeRecords() : null;
     if (!profile || records) {
-        updateAccountControls();
         return setAccountScreen({ kind: 'first', profile, records });
     }
     return enterAccount(id, email, profile);
@@ -211,7 +232,7 @@ async function enterAccount(id, email, profile) {
         localStorage.setItem(DATA_OWNER_KEY, id);
     }
     addParkedRecords(id);
-    useProfile(profile, email);
+    useProfile(profile);
     // On a new device there is nothing to show until the first download.
     const waits = isNewHere || !!accountScreen || !hasPracticeRecords();
     if (waits) setAccountScreen({ kind: 'loading', message: '正在讀取你的紀錄。' });
@@ -219,21 +240,20 @@ async function enterAccount(id, email, profile) {
     if (waits && accountScreen?.kind === 'loading') setAccountScreen(null);
 }
 
-function useProfile(profile, email) {
+function useProfile(profile) {
     const local = upsertLocalIdentityProfile(profile);
-    syncUsernameAcrossFeatures(local.profile.nickname);
-    setRegisteredSession(true, local.profile, email);
-    setAuthStatusHint(`${local.profile.nickname}（${email}）`);
-    updateAccountControls();
+    rememberNickname(local.profile.nickname);
+    setRegisteredSession(true);
+    setAccountStatus('');
 }
 
 function addGuestRecords() {
     const email = normalizeEmail(backendAuthState.user?.email);
-    const profile = loadIdentityStore()[localStorage.getItem(ACTIVE_IDENTITY_KEY) || ''];
+    const profile = getActiveProfile();
     if (!email || !profile) return;
     addParkedRecords(GUEST_OWNER);
     dropOtherAccounts(email);
-    useProfile(profile, email);
+    useProfile(profile);
     syncAccount();
 }
 
@@ -267,7 +287,7 @@ function scheduleAccountSync() {
 async function runSync() {
     clearTimeout(retryTimer);
     const owner = getDataOwner();
-    setCloudSyncHint('正在同步。');
+    setAccountStatus('正在同步。');
     // 409: another device uploaded in between, so read and merge again.
     for (let attempt = 0; attempt < 3; attempt++) {
         const pulled = await fetchBackendJson('/api/sync/pull');
@@ -296,7 +316,7 @@ async function runSync() {
         if (pushed.ok) return syncDone();
         if (pushed.status !== 409) break;
     }
-    setCloudSyncHint('還沒上傳成功。紀錄在這台裝置，稍後會自動再試。', true);
+    setAccountStatus('還沒上傳成功。紀錄在這台裝置，稍後會自動再試。', true);
     retryLater();
     return false;
 }
@@ -305,23 +325,21 @@ function syncDone() {
     failedTries = 0;
     lastSyncedAt = Date.now();
     const time = new Date(lastSyncedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
-    setCloudSyncHint(`已同步，${time}。每練完一回會自動上傳。`);
+    setAccountStatus(`已同步，${time}。每練完一回會自動上傳。`);
     return true;
 }
 
 async function signOutAccount() {
     if (signingOut) return;
     signingOut = true;
-    updateAccountControls();
-    setCloudSyncHint('正在上傳最後的紀錄。');
+    setAccountStatus('正在上傳最後的紀錄。');
     closeSessionLog();
     clearTimeout(syncTimer);
     const uploaded = await syncAccount();
     const result = await fetchBackendJson('/api/auth/logout', { method: 'POST' });
     signingOut = false;
     if (!result.ok) {
-        updateAccountControls();
-        setCloudSyncHint('現在連不上，還沒有登出。請檢查網路，再試一次。', true);
+        setAccountStatus('現在連不上，還沒有登出。請檢查網路，再試一次。', true);
         return;
     }
     window.google?.accounts?.id?.disableAutoSelect();
@@ -336,15 +354,6 @@ async function signOutAccount() {
 }
 
 /* ---------- Page events ---------- */
-
-function updateAccountControls() {
-    const { signedIn } = backendAuthState;
-    googleSignInContainer?.classList.toggle('hidden', signedIn);
-    document.getElementById('syncNowBtn')?.classList.toggle('hidden', !signedIn);
-    document.getElementById('guestRecordsPanel')?.classList.toggle('hidden', !signedIn || !hasParkedRecords(GUEST_OWNER));
-    googleSignOutBtn?.classList.toggle('hidden', !signedIn);
-    [googleSignOutBtn, topUserLogoutBtn].forEach((control) => { if (control) control.disabled = signingOut; });
-}
 
 window.addEventListener('online', () => { reconnectAccount(); });
 document.addEventListener('visibilitychange', () => {
