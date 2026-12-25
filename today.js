@@ -696,7 +696,11 @@
     function placeKiwis() {
         const lane = root.querySelector('.lane');
         document.body.classList.toggle('kiwi-lane', !!lane);
-        if (lane) document.body.style.setProperty('--kiwi-lane-top', `${lane.getBoundingClientRect().top + window.scrollY}px`);
+        if (!lane) return;
+        const { top, left, width } = lane.getBoundingClientRect();
+        document.body.style.setProperty('--kiwi-lane-top', `${top + window.scrollY}px`);
+        document.body.style.setProperty('--kiwi-lane-left', `${left}px`);
+        document.body.style.setProperty('--kiwi-lane-width', `${width}px`);
     }
 
     // The kiwis are made on DOMContentLoaded, after the first render.
