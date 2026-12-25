@@ -249,8 +249,12 @@ function planTodayRound(vocabulary, today = getLocalDateKey()) {
     const mistakes = scheduled.filter(item => item.misses > 0 && isDue(item)).sort(byDue);
     const learned = scheduled.filter(item => item.misses === 0 && item.level === NEW_WORD_LEVEL && isDue(item)).sort(byDue);
     const unseen = all.filter(item => item.level === NEW_WORD_LEVEL && !reviews[item.word]);
+    const isUnresolved = (word) => {
+        const { misses, mastered } = getWordSchedule(reviews[word]?.history);
+        return misses > 0 && !mastered;
+    };
     // Movers words not practised for the longest time come first; unseen ones count as oldest.
-    const warmUps = shuffled(all.filter(item => item.level === WARM_UP_LEVEL && !getWordSchedule(reviews[item.word]?.history).misses))
+    const warmUps = shuffled(all.filter(item => item.level === WARM_UP_LEVEL && !isUnresolved(item.word)))
         .sort((a, b) => (reviews[a.word]?.lastSeen || 0) - (reviews[b.word]?.lastSeen || 0));
 
     const pick = (list, kind, count) => list.splice(0, Math.max(count, 0)).map(item => ({ ...item, kind }));
@@ -260,9 +264,13 @@ function planTodayRound(vocabulary, today = getLocalDateKey()) {
     const again = pick(learned, 'learned', Math.ceil(left / 2));
     const warm = pick(warmUps, 'warmup', left - again.length);
     left -= again.length + warm.length;
+    again.push(...pick(learned, 'learned', left));
+    left = ROUND_SIZE - past.length - fresh.length - again.length - warm.length;
+    // More mistakes than usual only when nothing else is left to practise.
+    past.push(...pick(mistakes, 'mistake', left));
 
     return {
-        words: [...past, ...pick(mistakes, 'mistake', left), ...again, ...warm, ...fresh],
+        words: [...past, ...again, ...warm, ...fresh],
         waiting: mistakes.length
     };
 }

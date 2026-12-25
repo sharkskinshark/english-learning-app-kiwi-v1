@@ -1325,6 +1325,7 @@ function checkSpelling() {
 
 function handleSpellingEnterKey(event) {
   if (event.key !== 'Enter') return;
+  if (document.body.classList.contains('learner-view') || exercise.classList.contains('hidden')) return;
   if (modeSelect?.value !== 'spelling' || spellingArea?.classList.contains('hidden')) return;
 
   event.preventDefault();
@@ -2207,19 +2208,7 @@ function finishSession(){
     // Update progress
     updateProgress(session.level, session.category, session.score, session.words.length);
     
-    // Check achievements
-    const progress = getProgress();
-    // Check achievements if achievement utilities are available
-    if (typeof checkAchievements === 'function') {
-      const newAchievements = checkAchievements(progress, session) || [];
-      newAchievements.forEach(achievementId => {
-        const achievement = (typeof getAchievementDetails === 'function') ? getAchievementDetails(achievementId) : null;
-        if (achievement) {
-          if (typeof saveAchievement === 'function') saveAchievement(achievementId);
-          if (typeof showAchievementNotification === 'function') showAchievementNotification(achievement);
-        }
-      });
-    }
+    awardAchievements();
   }
 
   recordIdentitySessionSummary();
@@ -2232,6 +2221,24 @@ function finishSession(){
   triggerAutoCloudSync('session complete').catch(() => {
     // Auto sync is best-effort; keep UX responsive even if upload fails.
   });
+}
+
+function awardAchievements() {
+  if (typeof checkAchievements !== 'function') return;
+  (checkAchievements(getProgress(), session) || []).forEach(achievementId => {
+    const achievement = (typeof getAchievementDetails === 'function') ? getAchievementDetails(achievementId) : null;
+    if (!achievement) return;
+    if (typeof saveAchievement === 'function') saveAchievement(achievementId);
+    if (typeof showAchievementNotification === 'function') showAchievementNotification(achievement);
+  });
+}
+
+// Ends an unfinished 更多 round. Both screens share one session log, so only one
+// round can be open at a time.
+function endPracticeSession() {
+  session = { words: [], index: 0, score: 0, level: '', category: '' };
+  hasAnsweredCurrentQuestion = true;
+  exercise.classList.add('hidden');
 }
 
 // Adds a finished 今天 round to the same totals as finishSession().
@@ -2248,6 +2255,7 @@ function recordCompletedRound(words) {
     words.filter(item => item.kind !== 'mistake' && item.level).forEach((item) => {
       updateProgress(item.level, item.category, item.correct ? 1 : 0, 1);
     });
+    awardAchievements();
     recordIdentitySessionSummary();
     updatePracticeRecord();
     updateLeaderboardsOnFinish();

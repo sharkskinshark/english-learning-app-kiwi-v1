@@ -28,6 +28,10 @@
       .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
       .row strong { white-space: nowrap; }
       p:empty { display: none; }
+      /* Floats, so that a late message never moves a button away from the finger. */
+      p[data-speech] { position: fixed; z-index: 10002; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+        width: min(92vw, 440px); padding: 10px 14px; border-radius: 12px; background: #1f2d12; color: #fff; pointer-events: none; }
+      .round p[data-speech] { bottom: calc(16px + env(safe-area-inset-bottom)); }
       .soft { font-size: 14px; color: var(--soft); }
       button { font: 600 16px/1.4 'Andika', 'Noto Sans TC', sans-serif; color: var(--ink); background: #fff; border: 2px solid var(--line);
         border-radius: 14px; min-height: 48px; padding: 8px 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -84,6 +88,7 @@
     let tab = 'today';
     let filter = '';
     let round = null;
+    let speechNoteTimer = 0;
 
     /* ---------- Small helpers ---------- */
 
@@ -112,12 +117,15 @@
 
     window.addEventListener('speech:feedback', (event) => {
         const note = root.querySelector('[data-speech]');
-        if (note) note.textContent = event.detail.isError ? '聲音沒有播出來，請再按一次，或到「更多」換一個英文聲音。' : '';
+        if (!note) return;
+        note.textContent = event.detail.isError ? '聲音沒有播出來，請再按一次，或到「更多」換一個英文聲音。' : '';
+        clearTimeout(speechNoteTimer);
+        speechNoteTimer = setTimeout(() => { note.textContent = ''; }, 5000);
     });
 
     const listenButtons = word => [
         el('.pair', {}, button('聽發音', () => say(word)), button('慢慢聽', () => say(word, true))),
-        el('p.soft', { 'data-speech': true, role: 'status' })
+        el('p', { 'data-speech': true, role: 'status' })
     ];
 
     function chunkRow(word, missed = []) {
@@ -199,13 +207,15 @@
             el('h1', {}, '今天的練習'),
             el('.grid.cols', {},
                 el('section.card', {},
-                    kiwiPicture(plan.words.length),
+                    plan.words.length > 0 && kiwiPicture(plan.words.length),
                     ['mistake', 'learned', 'warmup', 'new'].filter(count).map(kind => row(KIND_LABELS[kind], `${count(kind)} 個`)),
-                    button('開始練習', () => startRound(plan.words), 'primary'),
+                    plan.words.length > 0
+                        ? button('開始練習', () => startRound(plan.words), 'primary')
+                        : el('p', {}, '今天沒有要練的字，明天再來。想多練可以到「更多」。'),
                     plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`)),
                 el('.grid', {}, weekCard(),
-                    waiting.length > 0 && button(`還沒記牢：${waiting.slice(0, 3).map(entry => entry.word).join('、')}${waiting.length > 3 ? ` 等 ${waiting.length} 個` : ''}`,
-                        () => openTab('notes'), 'left')))
+                    // No spellings here: these words may come up as soon as the round starts.
+                    waiting.length > 0 && button(`還有 ${waiting.length} 個字沒記牢，看筆記`, () => openTab('notes'), 'left')))
         ];
     }
 
@@ -213,6 +223,7 @@
 
     function startRound(words) {
         const now = Date.now();
+        endPracticeSession();
         round = { id: now, words, index: 0, step: '', results: [], corrected: [], typed: '', cause: '' };
         startSessionLog({ mode: 'spelling', isReview: false, level: 'mixed', category: 'today', total: words.length });
         openQuestion();
@@ -252,9 +263,8 @@
     }
 
     function finishRound() {
-        finishSessionLog();
+        round.log = finishSessionLog();
         recordCompletedRound(round.words.map((item, i) => ({ ...item, correct: !!round.results[i] })));
-        round.log = getPracticeSessions().slice(-1)[0];
         round.step = 'done';
         render();
         celebrateWeekGoal();
@@ -273,7 +283,7 @@
     }
 
     function leaveRound() {
-        flushSessionLog();
+        closeSessionLog();
         round = null;
         openTab('today');
     }
@@ -417,7 +427,7 @@
                 el('button', { type: 'button', 'aria-pressed': String(filter === key), onclick: () => { filter = key; render(); } }, label))),
             entries.length === 0 && el('.card', {}, el('p', {}, '還沒有拼錯的字。練習時拼錯的字，會自動記到這裡。'), button('開始今天的練習', () => openTab('today'), 'primary')),
             entries.length > 0 && shown.length === 0 && el('.card', {}, el('p', {}, '這個原因目前沒有字。')),
-            el('p.soft', { 'data-speech': true, role: 'status' }),
+            el('p', { 'data-speech': true, role: 'status' }),
             el('.grid.cols', {}, shown.map(noteCard)),
             entries.length > 0 && el('p.soft', {}, '上面是字母，下面是它在這個字裡的 KK 音標。KK 是美式發音，App 的聲音預設是英式，有些字聽起來會不一樣。')
         ];
@@ -435,7 +445,7 @@
         const view = round ? 'round' : tab;
         document.body.classList.toggle('learner-view', view !== 'more');
         const content = { round: roundView, today: todayView, notes: notesView, more: () => [] }[view]();
-        const app = el(`.app.${view}`, {},
+        const app = el(`.app.${view}`, { lang: 'zh-Hant' },
             view !== 'more' && el('main', {}, content),
             !round && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
                 el('button', { type: 'button', 'aria-current': tab === key ? 'page' : null, onclick: () => openTab(key) }, label))));

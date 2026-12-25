@@ -165,9 +165,17 @@ document.addEventListener('visibilitychange', () => {
     else lastSessionActivityAt = Date.now(); // time away is not practice time
 });
 
+// Keeps an unfinished round as it is and stops counting time for it.
+function closeSessionLog() {
+    flushSessionLog();
+    activeSessionLog = null;
+}
+
+// Returns the finished record, also when it could not be saved.
 function finishSessionLog() {
-    if (!activeSessionLog || activeSessionLog.completed) return;
+    if (!activeSessionLog || activeSessionLog.completed) return activeSessionLog;
     touchSessionLog();
     activeSessionLog.completed = true;
     saveActiveSessionLog();
+    return activeSessionLog;
 }
