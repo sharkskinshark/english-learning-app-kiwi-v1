@@ -80,7 +80,7 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 - Signing out uploads the records first and then removes them from the browser. If the upload fails, you stay signed in. Records made before signing in that you chose not to add stay in that browser, and 設定 offers to add them later
 - A sign-in lasts 30 days
 - Leaderboard scores are sent to the backend automatically when a registered user finishes a session, and other signed-in users can see them together with your Google account name
-- Vocabulary words play the recordings in `audio/words/`. A voice picked in 設定 and any recording that fails to play use the browser's Web Speech API. The app does not record audio. With browser speech, depending on the browser and the selected voice, the word may be sent to the voice provider's online service (for example, Microsoft "Online" voices in Edge)
+- Vocabulary words play the recordings of the voice picked in 設定: `audio/words/` (American female) or `audio/words-gb/` (British male). If a British recording fails to play the app plays the American one, and if that fails too it uses the browser's Web Speech API. The app does not record audio. With browser speech, depending on the browser, the word may be sent to the voice provider's online service (for example, Microsoft "Online" voices in Edge)
 - The page loads resources from Google (sign-in and fonts)
 - No third-party analytics beyond Vercel Speed Insights
 

@@ -23,18 +23,17 @@ function createSettingsViews({ el, button, menuButton, row, say, openTab, render
     }
 
     function displayCard() {
-        const selected = getSelectedVoiceKey();
-        const options = [{ key: 'auto', label: '美式錄音' }, ...listVoiceChoices()];
         const shields = window.shieldIntro; // missing if goal-intro.js did not load
         const kiwisHidden = document.getElementById('kiwi-container')?.style.display === 'none';
         return el('section.card.tall', {}, el('h2', {}, '聲音和畫面'),
             el('label', { for: 'voice' }, '發音'),
             el('select.field', { id: 'voice', onchange: event => selectVoice(event.target.value) },
-                options.map(({ key, label }) => el('option', { value: key, selected: key === selected }, label))),
+                RECORDED_VOICES.map(voice => el('option', { value: voice.key, selected: voice === getSelectedVoice() }, voice.label))),
             button('試聽', () => say(SAMPLE_WORD)),
             el('p', { 'data-speech': true, role: 'status' }),
-            el('p.soft', {}, '每個單字都有美式錄音，跟 KK 音標一致。其他聲音來自這台裝置，要增加請看 ',
-                el('a', { href: 'https://support.apple.com/en-lamr/111798', target: '_blank', rel: 'noopener' }, 'Apple 的說明（英文）'), '。'),
+            el('p.soft', {}, '兩個都是電腦合成的聲音。KK 音標是美式發音，選英式男聲時，有些字會和音標不同，例如 bath 和 tomato。英式男聲以 ',
+                el('a', { href: 'https://huggingface.co/kyutai/pocket-tts-without-voice-cloning', target: '_blank', rel: 'noopener' }, 'Pocket TTS'), ' 和 ',
+                el('a', { href: 'https://datashare.ed.ac.uk/handle/10283/3443', target: '_blank', rel: 'noopener' }, 'VCTK 語料'), ' 製作（CC BY 4.0）。'),
             el('.row', {}, el('span', {}, '奇異果人動畫'),
                 button(kiwisHidden ? '顯示' : '隱藏', () => { window.toggleKiwiAnimation(); render(); })),
             shields && el('.row', {}, el('span', {}, '打開時先看盾牌'),
@@ -133,9 +132,6 @@ function createSettingsViews({ el, button, menuButton, row, say, openTab, render
             el('p.soft', {}, '這是所有登入的人的排行，會顯示 Google 帳號的名稱。孩子跟自己比的排行在「紀錄」。')
         ];
     }
-
-    // Some browsers load their voices late.
-    synth?.addEventListener?.('voiceschanged', () => refresh('settings'));
 
     return { settings, analysis, reports, ranking: rankingPage };
 }
