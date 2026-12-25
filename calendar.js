@@ -125,7 +125,7 @@ function moveGuestCalendarToCurrentUser() {
 }
 
 function updateCalendarData(date = new Date(), changes = {}) {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = getLocalDateKey(date);
     const calendarData = getCalendarData();
 
     if (!calendarData[dateStr]) {
@@ -199,7 +199,7 @@ function generateCalendarHTML(year, month) {
         const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const dayData = calendarData[dateStr];
         
-        const isToday = currentDate.toISOString().split('T')[0] === dateStr;
+        const isToday = getLocalDateKey(currentDate) === dateStr;
         const hasActivity = dayData && (dayData.used || dayData.wordsLearned > 0 || dayData.reviewsDone > 0 || (dayData.loginCount || 0) > 0);
         const isComplete = dayData?.dailyCompleted;
         

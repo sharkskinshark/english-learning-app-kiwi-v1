@@ -48,6 +48,7 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 ├── goal-intro.js           # Full-shields entry animation
 ├── leaderboard.js          # Leaderboard rendering
 ├── review.js               # Review system for missed words
+├── sessions.js             # Practice session log (time, results, repeated mistakes)
 ├── vocab.json              # Cambridge vocabulary database
 ├── api/                    # Vercel serverless functions
 │   ├── auth/               #   Gmail OAuth + session
@@ -64,7 +65,7 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 - Signing in is optional. Guest practice progress is not sent to this app's backend
 - If you sign in and register, the backend stores your Google account ID, email, name, and profile picture URL, plus your nickname. Birthdays are no longer collected, but accounts registered earlier still have the one they entered
 - Practice progress in a browser is shared by everyone who uses that browser, including guest progress made before signing in
-- Practice progress is kept in browser `localStorage`. It is copied to the cloud only when you press upload or turn on automatic upload after each session. That copy also includes the registration profiles saved in the browser
+- Practice progress is kept in browser `localStorage`. It includes misspelled answers as typed, and the time and result of each practice session. It is copied to the cloud only when you press upload or turn on automatic upload after each session. That copy also includes the registration profiles saved in the browser
 - Leaderboard scores are sent to the backend automatically when a registered user finishes a session, and other signed-in users can see them together with your Google account name
 - Pronunciation uses the browser's Web Speech API, and the app does not record audio. Depending on the browser and the selected voice, the word may be sent to the voice provider's online service (for example, Microsoft "Online" voices in Edge)
 - The page loads resources from Google (sign-in and fonts) and jsDelivr (Chart.js)

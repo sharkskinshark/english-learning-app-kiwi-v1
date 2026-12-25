@@ -1,0 +1,129 @@
+// Practice session log: one record per practice round, saved after every answer
+// so that a round the learner leaves early is kept too.
+const SESSION_LOG_KEY = 'englishAppSessions';
+const SESSION_LOG_LIMIT = 500;
+const SESSION_IDLE_LIMIT_MS = 60 * 1000;
+
+let activeSessionLog = null;
+
+function getLocalDateKey(date = new Date()) {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function getPracticeSessions() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(SESSION_LOG_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed.filter(entry => entry && entry.id) : [];
+    } catch {
+        return [];
+    }
+}
+
+function mergePracticeSessions(localValue, remoteValue) {
+    const byId = new Map();
+    [localValue, remoteValue].forEach((list) => {
+        (Array.isArray(list) ? list : []).forEach((entry) => {
+            if (!entry || !entry.id) return;
+            const prev = byId.get(entry.id);
+            // The copy with the later activity is the more complete one.
+            if (!prev || (Number(entry.endedAt) || 0) > (Number(prev.endedAt) || 0)) byId.set(entry.id, entry);
+        });
+    });
+    return Array.from(byId.values())
+        .sort((a, b) => (Number(a.startedAt) || 0) - (Number(b.startedAt) || 0))
+        .slice(-SESSION_LOG_LIMIT);
+}
+
+function saveActiveSessionLog() {
+    try {
+        const sessions = mergePracticeSessions([activeSessionLog], getPracticeSessions());
+        localStorage.setItem(SESSION_LOG_KEY, JSON.stringify(sessions));
+    } catch {
+        // Ignore storage failures (private mode / quota), practice should still run.
+    }
+}
+
+function startSessionLog({ mode, isReview, level, category, total }) {
+    const now = Date.now();
+    activeSessionLog = {
+        id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
+        date: getLocalDateKey(new Date(now)),
+        startedAt: now,
+        endedAt: now,
+        activeMs: 0,
+        mode,
+        phase: isReview ? 'review' : 'learn',
+        level: level || '',
+        category: category || '',
+        total,
+        seen: 0,
+        correct: 0,
+        hinted: 0,
+        wrongWords: [],
+        fixedWords: [],
+        repeatedWords: [],
+        completed: false
+    };
+}
+
+// Active time is the sum of the gaps between actions, each counted up to one minute.
+function touchSessionLog() {
+    if (!activeSessionLog || activeSessionLog.completed) return;
+    const now = Date.now();
+    activeSessionLog.activeMs += Math.min(Math.max(now - activeSessionLog.endedAt, 0), SESSION_IDLE_LIMIT_MS);
+    activeSessionLog.endedAt = now;
+}
+
+// Compares an answer with the word's earlier history in the same mode.
+// 'repeated': missed before and missed again.
+// 'fixed': the last miss was on an earlier day, and this is the first answer
+// without a hint since then that is right.
+function classifyPastMistake(history, { mode, correct, hinted, now = Date.now() }) {
+    const past = (Array.isArray(history) ? history : []).filter(evt => evt.mode === mode);
+    const lastMiss = past.map(evt => evt.correct).lastIndexOf(false);
+    if (lastMiss === -1) return '';
+    if (!correct) return 'repeated';
+    if (hinted) return '';
+
+    const missDay = getLocalDateKey(new Date(past[lastMiss].ts));
+    if (missDay === getLocalDateKey(new Date(now))) return '';
+    const alreadyFixed = past.slice(lastMiss + 1).some(evt =>
+        !evt.hinted && getLocalDateKey(new Date(evt.ts)) !== missDay);
+    return alreadyFixed ? '' : 'fixed';
+}
+
+// Call before the answer is added to the review history.
+function logSessionAnswer(word, { mode, correct, hinted = false }) {
+    if (!activeSessionLog || activeSessionLog.completed || !word) return;
+    touchSessionLog();
+
+    const log = activeSessionLog;
+    if (log.mode !== mode) log.mode = 'mixed';
+    log.seen++;
+    if (correct) log.correct++;
+    if (hinted) log.hinted++;
+    if (!correct) log.wrongWords.push(word);
+
+    const history = getReviewWords()[word]?.history;
+    const change = classifyPastMistake(history, { mode, correct, hinted });
+    if (change === 'fixed') log.fixedWords.push(word);
+    if (change === 'repeated') log.repeatedWords.push(word);
+    saveActiveSessionLog();
+}
+
+// Phonics has no answers, so moving on counts as having seen the word.
+function logSessionWordSeen() {
+    if (!activeSessionLog || activeSessionLog.completed) return;
+    touchSessionLog();
+    activeSessionLog.seen++;
+    saveActiveSessionLog();
+}
+
+function finishSessionLog() {
+    if (!activeSessionLog || activeSessionLog.completed) return;
+    touchSessionLog();
+    activeSessionLog.completed = true;
+    saveActiveSessionLog();
+}

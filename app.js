@@ -2,6 +2,7 @@ let vocab = {};
 let session = { words: [], index: 0, score: 0, level: '', category: '' };
 let currentWord = '';
 let hasAnsweredCurrentQuestion = false;
+let currentQuestionHinted = false;
 let currentQuestionKey = '';
 const synth = window.speechSynthesis;
 const SELECTED_VOICE_KEY = 'englishAppSelectedSpeechVoice';
@@ -477,6 +478,7 @@ const MAX_REPORT_ARCHIVE = 80;
 const CLOUD_SYNC_KEYS = [
   'englishAppProgress',
   'englishAppReview',
+  'englishAppSessions',
   'englishAppLeaderboard',
   'englishAppDaily',
   'englishAppDailyStreak',
@@ -808,6 +810,7 @@ function refreshSpellingHintFeedback() {
 
 function setSpellingLettersVisible(visible) {
   spellingLettersVisible = !!visible;
+  if (spellingLettersVisible && !hasAnsweredCurrentQuestion) currentQuestionHinted = true;
   localStorage.setItem(SPELLING_LETTERS_VISIBLE_KEY, spellingLettersVisible ? '1' : '0');
   refreshSpellingHintFeedback();
 }
@@ -1344,12 +1347,18 @@ function checkSpelling() {
     updateChallengesForAction('review_complete');
   }
 
+  if (typeof logSessionAnswer === 'function') {
+    logSessionAnswer(current.word, { mode: 'spelling', correct, hinted: currentQuestionHinted });
+  }
+
   // Persist learn/review outcome so review lists and future analytics have data.
   if (typeof saveForReview === 'function') {
     saveForReview(current, correct, {
       mode: 'spelling',
       phase: session.isReview ? 'review' : 'learn',
-      questionKey: currentQuestionKey
+      questionKey: currentQuestionKey,
+      typedAnswer: spellingInput.value.trim(),
+      hinted: currentQuestionHinted
     });
   }
   
@@ -1929,6 +1938,15 @@ function startSession(){
       isReview: false
     };
   }
+  if (typeof startSessionLog === 'function') {
+    startSessionLog({
+      mode: modeSelect.value,
+      isReview: session.isReview,
+      level: session.level,
+      category: session.category,
+      total: session.words.length
+    });
+  }
   exercise.classList.remove('hidden');
   
   // Enhanced iPhone auto-scroll for all browsers (Safari, Edge, Chrome)
@@ -2047,6 +2065,7 @@ function showCurrent(){
   const current = session.words[session.index];
   currentQuestionKey = buildQuestionKey(mode, current);
   hasAnsweredCurrentQuestion = mode === 'phonics';
+  currentQuestionHinted = mode === 'spelling' && spellingLettersVisible;
 
   feedbackEl.textContent = '';
   nextBtn.classList.add('hidden');
@@ -2154,6 +2173,10 @@ function checkMeaning(selected,current){
     feedbackEl.className='feedback bad';
   }
 
+  if (typeof logSessionAnswer === 'function') {
+    logSessionAnswer(current.word, { mode: 'meaning', correct: isCorrect });
+  }
+
   // Persist learn/review outcome for review queue and cycle-based analytics.
   if (typeof saveForReview === 'function') {
     saveForReview(current, isCorrect, {
@@ -2189,6 +2212,8 @@ function next(){
   const mode = modeSelect.value;
   if ((mode === 'spelling' || mode === 'meaning') && !hasAnsweredCurrentQuestion) return;
 
+  if (mode === 'phonics' && typeof logSessionWordSeen === 'function') logSessionWordSeen();
+
   session.index++;
   updateSessionProgress();
   showCurrent();
@@ -2206,6 +2231,8 @@ function createCelebrationRibbons() {
 }
 
 function finishSession(){
+  if (typeof finishSessionLog === 'function') finishSessionLog();
+
   promptEl.textContent = 'Session complete!';
   feedbackEl.textContent = `Final score: ${session.score} / ${session.words.length}`;
   feedbackEl.className='feedback';
@@ -2247,6 +2274,10 @@ function finishSession(){
   triggerAutoCloudSync('session complete').catch(() => {
     // Auto sync is best-effort; keep UX responsive even if upload fails.
   });
+}
+
+if (typeof touchSessionLog === 'function') {
+  ['click', 'touchend', 'input'].forEach(type => exercise.addEventListener(type, touchSessionLog));
 }
 
 startBtn.addEventListener('click', (e)=>{
@@ -3465,9 +3496,8 @@ function mergeReviewData(localValue, remoteValue) {
       const mode = evt.mode === 'meaning' ? 'meaning' : 'spelling';
       const correct = !!evt.correct;
       const k = `${ts}|${phase}|${mode}|${correct ? 1 : 0}`;
-      if (!mergedHistoryMap.has(k)) {
-        mergedHistoryMap.set(k, { ...evt, ts, phase, mode, correct });
-      }
+      // Copies saved by an older app version lack typedAnswer and hinted, so combine both.
+      mergedHistoryMap.set(k, { ...evt, ...mergedHistoryMap.get(k), ts, phase, mode, correct });
     });
 
     const history = Array.from(mergedHistoryMap.values())
@@ -3700,6 +3730,8 @@ function mergeCloudDataForKey(key, localValue, remoteValue) {
       return mergeProgressData(localValue, remoteValue);
     case 'englishAppReview':
       return mergeReviewData(localValue, remoteValue);
+    case 'englishAppSessions':
+      return mergePracticeSessions(localValue, remoteValue);
     case 'englishAppLeaderboard':
       return mergeLeaderboardData(localValue, remoteValue);
     case 'englishAppDaily':

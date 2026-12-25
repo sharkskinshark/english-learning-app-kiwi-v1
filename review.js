@@ -21,7 +21,9 @@ function normalizeReviewEntry(raw, wordKey) {
                 phase: evt.phase === 'review' ? 'review' : 'learn',
                 mode: evt.mode === 'meaning' ? 'meaning' : 'spelling',
                 selectedAnswer: typeof evt.selectedAnswer === 'string' ? evt.selectedAnswer : '',
-                correctAnswer: typeof evt.correctAnswer === 'string' ? evt.correctAnswer : ''
+                correctAnswer: typeof evt.correctAnswer === 'string' ? evt.correctAnswer : '',
+                ...(typeof evt.typedAnswer === 'string' && evt.typedAnswer ? { typedAnswer: evt.typedAnswer } : {}),
+                ...(evt.hinted === true ? { hinted: true } : {})
             }))
         : [];
 
@@ -139,6 +141,12 @@ function saveForReview(word, correct, meta = {}) {
         historyEvent.correctAnswer = typeof meta.correctAnswer === 'string' ? meta.correctAnswer : (word.meaning || '');
     }
 
+    // What was typed is only worth keeping when it shows a mistake.
+    if (mode === 'spelling' && !correct && typeof meta.typedAnswer === 'string') {
+        historyEvent.typedAnswer = meta.typedAnswer.slice(0, 60);
+    }
+    if (meta.hinted === true) historyEvent.hinted = true;
+
     entry.history.push(historyEvent);
     if (entry.history.length > REVIEW_HISTORY_LIMIT) {
         entry.history = entry.history.slice(entry.history.length - REVIEW_HISTORY_LIMIT);
@@ -206,7 +214,7 @@ function getMonthlyReviewSummary(yearMonth) {
     reviews.forEach((entry) => {
         const history = Array.isArray(entry.history) ? entry.history : [];
         history.forEach((evt) => {
-            const month = new Date(evt.ts).toISOString().slice(0, 7);
+            const month = getLocalDateKey(new Date(evt.ts)).slice(0, 7);
             if (month !== target) return;
             attempts++;
             if (evt.correct) correct++;
