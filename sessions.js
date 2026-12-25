@@ -2,6 +2,7 @@
 // so that a round the learner leaves early is kept too.
 const SESSION_LOG_KEY = 'englishAppSessions';
 const SESSION_LOG_LIMIT = 500;
+const PRACTICE_TIME_KEY = 'englishAppPracticeTime'; // { sessionId: [date, activeMs] }, never trimmed
 const SESSION_IDLE_LIMIT_MS = 60 * 1000;
 
 let activeSessionLog = null;
@@ -55,9 +56,33 @@ function removeDuplicateFixes(sessions) {
     });
 }
 
+// The session log drops its oldest rounds, the totals must not. So the time of
+// each round is also kept by id, and merging two devices never counts it twice.
+function mergePracticeTime(localValue, remoteValue) {
+    const merged = { ...(remoteValue || {}) };
+    Object.entries(localValue || {}).forEach(([id, [date, ms]]) => {
+        // The same round can only have grown since the other copy was made.
+        if (!merged[id] || ms > merged[id][1]) merged[id] = [date, ms];
+    });
+    return merged;
+}
+
+function getPracticeTime(sessions = getPracticeSessions()) {
+    const logged = sessions.filter(entry => entry.seen > 0).map(entry => [entry.id, [entry.date, Number(entry.activeMs) || 0]]);
+    return mergePracticeTime(Object.fromEntries(logged), readStoredObject(PRACTICE_TIME_KEY));
+}
+
+function getPracticeTotals() {
+    const rounds = Object.values(getPracticeTime());
+    const dates = rounds.map(([date]) => date).sort();
+    const ms = rounds.reduce((sum, [, roundMs]) => sum + roundMs, 0);
+    return { days: new Set(dates).size, minutes: rounds.length ? Math.max(1, Math.round(ms / 60000)) : 0, since: dates[0] || '' };
+}
+
 function saveActiveSessionLog() {
     try {
         const sessions = mergePracticeSessions([activeSessionLog], getPracticeSessions());
+        localStorage.setItem(PRACTICE_TIME_KEY, JSON.stringify(getPracticeTime([activeSessionLog, ...getPracticeSessions()])));
         localStorage.setItem(SESSION_LOG_KEY, JSON.stringify(sessions));
     } catch {
         // Ignore storage failures (private mode / quota), practice should still run.

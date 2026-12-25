@@ -129,6 +129,7 @@
             
             const familyGroup = document.createElement('div');
             familyGroup.className = 'kiwi-family';
+            familyGroup.style.left = familyLeft(4); // in view from the start, not walking in from outside
             familyGroup.tabIndex = 0;
             familyGroup.setAttribute('role', 'img');
             familyGroup.setAttribute('aria-label', '我是 Kiwi, jogging');
@@ -191,7 +192,14 @@
         }
     });
 
+    // Percent of the room the container has. On 今天 --family-width keeps the pair inside its lane.
+    function familyLeft(percent) {
+        return `calc((100% - var(--family-width, 0px)) * ${percent / 100})`;
+    }
+
     function startRoaming(element) {
+        let currentLeft = 4;
+
         function getKiwiActivityLabel() {
             if (element.classList.contains('action-soccer')) return 'play football';
             if (element.classList.contains('action-run')) return 'jogging';
@@ -234,14 +242,13 @@
             const bottomPercent = (1 - scale) * 15;
 
             // Face direction
-            const currentLeftMatch = element.style.left.match(/([\d.-]+)vw/);
-            const currentLeft = currentLeftMatch ? parseFloat(currentLeftMatch[1]) : -10;
             const isFacingLeft = targetX < currentLeft;
             const flipParam = isFacingLeft ? -1 : 1;
+            currentLeft = targetX;
             element.style.setProperty('--family-dir', flipParam);
             
             element.style.transition = `left ${duration}s linear, transform 1.5s ease, bottom ${duration}s ease`;
-            element.style.left = `${targetX}vw`;
+            element.style.left = familyLeft(targetX);
             element.style.bottom = `${Math.max(0, bottomPercent)}%`;
             element.style.transform = `scale(${scale}) scaleX(${flipParam})`;
 

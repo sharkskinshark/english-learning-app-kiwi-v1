@@ -11,7 +11,7 @@ const OVERRIDES = {
   "chemist's": 'K EH1 M IH0 S T S', maths: 'M AE1 TH S', snowboarding: 'S N OW1 B AO2 R D IH0 NG',
   motorway: 'M OW1 T ER0 W EY2',
   // Homographs
-  wind: 'W IH1 N D', live: 'L IH1 V', read: 'R IY1 D', close: 'K L OW1 Z',
+  wind: 'W IH1 N D', live: 'L IH1 V', read: 'R IY1 D', close: 'K L OW1 Z', use: 'Y UW1 Z',
   // Letters and abbreviations
   tv: 'T IY1 V IY1', cd: 'S IY1 D IY1', dvd: 'D IY1 V IY1 D IY1', 'a.m.': 'EY1 EH1 M', 't-shirt': 'T IY1 SH ER2 T',
   // KK form
@@ -28,7 +28,12 @@ const OVERRIDES = {
   monday: 'M AH1 N D EY0', tuesday: 'T UW1 Z D EY0', wednesday: 'W EH1 N Z D EY0', thursday: 'TH ER1 Z D EY0',
   friday: 'F R AY1 D EY0', saturday: 'S AE1 T ER0 D EY0', sunday: 'S AH1 N D EY0',
   manager: 'M AE1 N IH0 JH ER0', engineer: 'EH2 N JH AH0 N IH1 R', astronaut: 'AE1 S T R AH0 N AO2 T', opposite: 'AA1 P AH0 Z IH0 T',
+  prefer: 'P R IH0 F ER1', prepare: 'P R IH0 P EH1 R', soft: 'S AO1 F T', poor: 'P UH1 R', important: 'IH0 M P AO1 R T AH0 N T',
+  usually: 'Y UW1 ZH UW0 AH0 L IY0', unusual: 'AH3 N Y UW1 ZH UW0 AH0 L', unfriendly: 'AH3 N F R EH1 N D L IY0',
+  unhappy: 'AH3 N HH AE1 P IY0', unkind: 'AH3 N K AY1 N D', untidy: 'AH3 N T AY1 D IY0',
+  excited: 'IH0 K S AY1 T IH0 D', journalist: 'JH ER1 N AH0 L IH0 S T', business: 'B IH1 Z N IH0 S', 'no-one': 'N OW1 W AH2 N',
   // No secondary stress in KK
+  decide: 'D IH0 S AY1 D', improve: 'IH0 M P R UW1 V', invent: 'IH0 N V EH1 N T', instead: 'IH0 N S T EH1 D', borrow: 'B AA1 R OW0',
   photo: 'F OW1 T OW0', robot: 'R OW1 B AA0 T', tomato: 'T AH0 M EY1 T OW0', potato: 'P AH0 T EY1 T OW0',
   picnic: 'P IH1 K N IH0 K', insect: 'IH1 N S EH0 K T', address: 'AE1 D R EH0 S', elbow: 'EH1 L B OW0', always: 'AO1 L W EY0 Z',
   // Syllable breaks inside compounds

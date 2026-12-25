@@ -49,6 +49,7 @@
         font: 400 28px 'Andika', sans-serif; letter-spacing: 2px; -webkit-appearance: none; appearance: none; }
       label { font-weight: 700; }
       .emoji { font-size: 56px; line-height: 1.15; }
+      .blanks { font-family: 'Andika', monospace; font-size: 26px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .meaning { font-size: 22px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
       .clue { display: grid; gap: 12px; }
       .answer { display: grid; gap: 12px; }
@@ -96,6 +97,8 @@
       .reward { border-top: 1px solid #dbe8c8; padding-top: 10px; }
       .reward span { overflow-wrap: anywhere; min-width: 0; }
       .grid { display: grid; gap: 14px; }
+      .lane { height: 104px; }
+      @media (max-height: 500px) { .lane { display: none; } }
       .bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
       .bar i { height: 8px; border-radius: 4px; background: #cfdfb8; }
       .bar i.good { background: var(--green); } .bar i.bad { background: #d9a400; } .bar i.now { background: #1f2d12; }
@@ -104,16 +107,22 @@
         padding: 6px max(8px, calc(50vw - 300px)) calc(8px + env(safe-area-inset-bottom)); }
       nav button { padding: 0; border: 0; min-height: 52px; font-weight: 700; }
       nav [aria-current] { background: #d4e6b8; }
-      svg { display: block; margin: 0 auto; width: 100%; height: 120px; }
+      .totals { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid #dbe8c8; }
+      .figures { display: flex; flex-wrap: wrap; gap: 0 24px; font-size: 18px; }
+      .figures b { font-size: 40px; line-height: 1.2; font-variant-numeric: tabular-nums; }
       /* On a phone the keyboard takes about half the screen: keep the question, the
          box and the main button together above it. */
       @media (max-width: 699px) {
-        .typing main, .typing .grid { gap: 8px; }
+        .app.typing { padding-top: calc(8px + env(safe-area-inset-top)); }
+        .typing main, .typing .grid { gap: 6px; }
+        .typing .card > .soft { font-size: 13px; line-height: 1.3; }
+        .typing .blanks { font-size: 22px; line-height: 1.3; }
+        .typing .card > label { line-height: 1.3; }
         .typing .card { padding: 12px 14px; gap: 8px; }
         .typing .clue { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
         .typing .clue > :only-child { grid-column: 1 / -1; }
         .typing .emoji { font-size: 40px; }
-        .typing .meaning { font-size: 19px; }
+        .typing .meaning { font-size: 18px; line-height: 1.35; }
         .typing .answer { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
         .typing .answer input { font-size: 24px; letter-spacing: 1px; height: 52px; padding: 0 10px; }
       }
@@ -205,17 +214,24 @@
 
     /* ---------- 今天 ---------- */
 
-    // The kiwi's seeds show how many questions the round has.
-    function kiwiPicture(count) {
-        const seeds = Array.from({ length: count }, (_, i) => {
-            const angle = (360 / count) * i;
-            return `<ellipse cx="60" cy="27" rx="3.5" ry="6" transform="rotate(${angle} 60 60)"/>`;
-        }).join('');
-        const holder = el('div');
-        holder.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="#7a5230"/>` +
-            `<circle cx="60" cy="60" r="52" fill="#8dbf3f"/><circle cx="60" cy="60" r="19" fill="#f4f7dc"/><g fill="#1f2d12">${seeds}</g></svg>`;
-        return holder;
+    function totalsPanel() {
+        const { days, minutes, since } = getPracticeTotals();
+        const hours = Math.floor(minutes / 60);
+        const figure = (value, unit) => [el('b', {}, String(value)), ` ${unit} `];
+        return el('.totals', {},
+            el('h2', {}, '累積練習'),
+            el('.figures', {},
+                el('span', {}, figure(days, '天')),
+                el('span', {}, hours > 0 && figure(hours, '小時'), figure(minutes % 60, hours > 0 ? '分' : '分鐘'))),
+            el('p.soft', {}, since ? `從 ${since.replaceAll('-', '/')} 開始記錄` : '練完第一題就開始累積'));
     }
+
+    // An empty strip: environment.js animates the kiwis outside this shadow root,
+    // and render() moves them over the strip.
+    const kiwiLane = () => {
+        const kiwis = document.getElementById('kiwi-container');
+        return kiwis && kiwis.style.display !== 'none' && el('.lane', { 'aria-hidden': 'true' });
+    };
 
     function getWeek() {
         const now = new Date();
@@ -249,9 +265,10 @@
         const waiting = getNotebookEntries().filter(entry => !entry.mastered);
         return [
             el('.row', {}, el('h1', {}, '今天的練習'), button(`${getPointsBalance().available} 點`, () => openTab('points'), 'pill')),
+            kiwiLane(),
             el('.grid.cols', {},
                 el('section.card', {},
-                    plan.words.length > 0 && kiwiPicture(plan.words.length),
+                    totalsPanel(),
                     ['mistake', 'learned', 'warmup', 'new'].filter(count).map(kind => row(KIND_LABELS[kind], `${count(kind)} 個`)),
                     plan.words.length > 0
                         ? button('開始練習', () => startRound(plan.words), 'primary')
@@ -268,16 +285,16 @@
     function startRound(words) {
         const now = Date.now();
         endPracticeSession();
-        round = { id: now, words, pointsBefore: getPointsSummary().byReason, index: 0, step: '', results: [], retyped: [], corrected: [], typed: '', cause: '' };
+        round = { id: now, words, pointsBefore: getPointsSummary().byReason, index: 0, step: '', results: [], retyped: [], corrected: [], typed: '', cause: '', heard: false };
         startSessionLog({ mode: 'spelling', isReview: false, level: 'mixed', category: 'today', total: words.length });
         openQuestion();
     }
 
     function openQuestion() {
         const item = round.words[round.index];
-        Object.assign(round, { step: item.kind === 'new' ? 'learn' : 'spell', typed: '', cause: '', slipped: false });
+        Object.assign(round, { step: item.kind === 'new' ? 'learn' : 'spell', typed: '', cause: '', slipped: false, heard: !item.fromMeaning });
         render();
-        say(item.word);
+        if (round.heard) say(item.word);
     }
 
     const isWordMastered = word => getWordSchedule(getReviewWords()[word]?.history).mastered;
@@ -359,6 +376,24 @@
             el('p.meaning', { lang: 'en' }, item.meaning)),
         listenButtons(item.word));
 
+    // Only the English meaning, as in the Flyers reading paper. Other words can fit
+    // the meaning too, so the first letter and the length are given.
+    const meaningCard = (item) => {
+        const letters = [...item.word];
+        const blanks = letters.map((letter, i) => (i > 0 && /[a-z]/i.test(letter) ? '_' : letter));
+        return el('section.card', {},
+            el('p.soft', {}, `${KIND_LABELS[item.kind]}，看英文解釋拼字`),
+            el('p.meaning', { lang: 'en' }, item.meaning),
+            el('p.blanks', { role: 'img', 'aria-label': `第一個字母是 ${letters[0]}，共 ${letters.filter(letter => /[a-z]/i.test(letter)).length} 個字母` }, blanks.join(' ')),
+            button('想不到，聽發音', () => {
+                const typed = root.querySelector('#spell').value;
+                round.heard = true;
+                render();
+                root.querySelector('#spell').value = typed;
+                say(item.word);
+            }));
+    };
+
     const wordCard = (item, missed, ...extra) => el('section.card', {},
         el('.row', {}, el('p.word', { lang: 'en' }, item.word), item.emoji && el('span.emoji', { 'aria-hidden': 'true' }, item.emoji)),
         kkText(item.word), chunkRow(item.word, missed), ...extra, listenButtons(item.word));
@@ -374,7 +409,7 @@
         spell: (item) => {
             const submit = () => { if (input.value.trim()) answer(input.value); else input.focus(); };
             const input = wordInput('spell', submit);
-            return [el('.grid.cols', {}, clueCard(item),
+            return [el('.grid.cols', {}, round.heard ? clueCard(item) : meaningCard(item),
                 el('section.card', {}, el('label', { for: 'spell' }, round.slipped ? '沒關係，再打一次' : '把這個字拼出來'),
                     el('.answer', {}, input, button('檢查', submit, 'primary')), button('我不會，看答案', () => answer(''))))];
         },
@@ -385,7 +420,13 @@
         ],
         why: (item) => {
             const marks = compareSpelling(round.typed, item.word);
-            const suggested = suggestMistakeCause(item.word, round.typed);
+            // A word that was never heard cannot be missed because of its sound.
+            const guess = suggestMistakeCause(item.word, round.typed);
+            const suggested = round.heard || ['order', 'spelling'].includes(guess) ? guess : 'meaning';
+            const isPossible = cause => (cause === 'meaning' ? item.fromMeaning
+                : cause === 'sound' ? round.heard
+                : cause === 'slip' ? round.typed && !round.slipped // once per question
+                : cause === 'spelling' || round.typed);
             const choose = (cause) => {
                 if (cause === 'slip') { retypeAfterSlip(); return; }
                 saveMistakeCause(item.word, cause, suggested);
@@ -398,15 +439,16 @@
                     el('p.soft', {}, '正確拼法'),
                     el('p.word', { lang: 'en' }, round.typed ? markedLetters(marks.word) : item.word)),
                 el('section.card', {}, el('h2', {}, '剛才是哪裡卡住？'),
-                    Object.entries(MISTAKE_CAUSES).filter(([cause]) => (cause === 'slip' ? round.typed && !round.slipped : round.typed || cause === 'sound' || cause === 'spelling')).map(([cause, { choice }]) =>
+                    Object.entries(MISTAKE_CAUSES).filter(([cause]) => isPossible(cause)).map(([cause, { choice }]) =>
                         button([choice, cause === suggested && el('span.soft', {}, '（可能是這個）')], () => choose(cause), 'left'))))];
         },
         tip: (item) => {
-            const missed = getMissedChunks(item.word, round.typed);
+            const byMeaning = round.cause === 'meaning';
+            const missed = byMeaning ? [] : getMissedChunks(item.word, round.typed);
             const tip = getMemoryTip(item.word, round.typed, round.cause);
             return [
                 el('p', {}, `這次的原因：${MISTAKE_CAUSES[round.cause].choice}`),
-                wordCard(item, missed, tip && el('p.tip', {}, tip)),
+                wordCard(item, missed, byMeaning && el('p.meaning', { lang: 'en' }, item.meaning), tip && el('p.tip', {}, tip)),
                 button('蓋起來，再拼一次', () => { round.step = 'again'; render(); }, 'primary')
             ];
         },
@@ -441,6 +483,7 @@
             const missed = round.words.filter((item, i) => !round.results[i]).map(item => item.word);
             return [
                 el('h1', {}, firstTry === round.words.length ? '全部第一次就拼對' : '這一回練完了'),
+                kiwiLane(),
                 el('section.card', {},
                     row('第一次就拼對', `${firstTry} / ${round.words.length}`),
                     retyped > 0 && row('按錯後重打', `${retyped} 個`),
@@ -477,13 +520,13 @@
         const typed = entry.typedAnswers[0] || '';
         // The saved copy can still hold a picture that the word list no longer has.
         const { emoji, meaning } = vocabWord || entry;
-        const causeText = entry.cause === 'meaning' ? '意思' : MISTAKE_CAUSES[entry.cause]?.label;
+        const causeText = MISTAKE_CAUSES[entry.cause]?.label;
         const tip = getMemoryTip(entry.word, typed, entry.cause);
         return el('article.card', {},
             el('.row', {}, el('p.word', { lang: 'en' }, entry.word), emoji && el('span.emoji', { 'aria-hidden': 'true' }, emoji)),
             kkText(entry.word),
             meaning && el('p', { lang: 'en' }, meaning),
-            chunkRow(entry.word, getMissedChunks(entry.word, typed)),
+            chunkRow(entry.word, entry.cause === 'meaning' ? [] : getMissedChunks(entry.word, typed)),
             el('p', {}, `錯 ${entry.misses} 次`, entry.typedAnswers.length > 0 && `，寫成 ${entry.typedAnswers.join('、')}`,
                 `。${causeText ? `原因：${causeText}。` : '還沒記原因。'}`),
             tip && el('p.tip', {}, tip),
@@ -690,6 +733,7 @@
             !round && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
                 el('button', { type: 'button', 'aria-current': (tab === 'parent' ? 'points' : tab) === key ? 'page' : null, onclick: () => openTab(key) }, label))));
         root.replaceChildren(el('style', {}, CSS), app);
+        placeKiwis();
         if (round) {
             window.scrollTo(0, 0);
             const target = root.querySelector('input') || root.querySelector('.primary');
@@ -707,6 +751,20 @@
         const hidden = app.querySelector('.primary').getBoundingClientRect().bottom + 8 - (offsetTop + height);
         if (hidden > 0) window.scrollBy(0, hidden);
     });
+
+    function placeKiwis() {
+        const lane = root.querySelector('.lane');
+        document.body.classList.toggle('kiwi-lane', !!lane);
+        if (!lane) return;
+        const { top, left, width } = lane.getBoundingClientRect();
+        document.body.style.setProperty('--kiwi-lane-top', `${top + window.scrollY}px`);
+        document.body.style.setProperty('--kiwi-lane-left', `${left}px`);
+        document.body.style.setProperty('--kiwi-lane-width', `${width}px`);
+    }
+
+    // The kiwis are made on DOMContentLoaded, after the first render.
+    window.addEventListener('load', () => { if (!round && tab === 'today') render(); });
+    window.addEventListener('resize', placeKiwis);
     root.host.addEventListener('click', touchSessionLog);
     root.host.addEventListener('input', touchSessionLog);
     window.addEventListener('vocab:loaded', () => { if (!round) render(); });

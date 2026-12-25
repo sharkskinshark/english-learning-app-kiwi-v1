@@ -3048,12 +3048,12 @@
       },
       {
         "word": "creature",
-        "meaning": "an animal",
+        "meaning": "any living thing that can move, but not a plant",
         "emoji": "🐾"
       },
       {
         "word": "dinosaur",
-        "meaning": "an animal that lived a very long time ago",
+        "meaning": "a very big animal that lived millions of years ago",
         "emoji": "🦕"
       },
       {
@@ -3063,7 +3063,7 @@
       },
       {
         "word": "extinct",
-        "meaning": "no longer existing",
+        "meaning": "When the last animal of its kind has died, that kind is this.",
         "emoji": "💀"
       },
       {
@@ -3078,7 +3078,7 @@
       },
       {
         "word": "nest",
-        "meaning": "a structure that a bird builds",
+        "meaning": "the home that a bird makes for its eggs",
         "emoji": "🪹"
       },
       {
@@ -3088,12 +3088,12 @@
       },
       {
         "word": "tortoise",
-        "meaning": "an animal with a hard shell",
+        "meaning": "a slow animal with a hard shell that lives on land",
         "emoji": "🐢"
       },
       {
         "word": "wild",
-        "meaning": "living in a natural environment",
+        "meaning": "not living with people, like a lion in Africa",
         "emoji": "🌳"
       },
       {
@@ -3127,7 +3127,7 @@
     "clothes": [
       {
         "word": "belt",
-        "meaning": "a long, thin piece of leather, cloth, or plastic",
+        "meaning": "You wear this around the middle of your body to hold up your trousers.",
         "emoji": "👖"
       },
       {
@@ -3142,7 +3142,7 @@
       },
       {
         "word": "crown",
-        "meaning": "a circular object made of gold and jewels",
+        "meaning": "a gold ring that a king or queen wears on their head",
         "emoji": "👑"
       },
       {
@@ -3152,12 +3152,12 @@
       },
       {
         "word": "necklace",
-        "meaning": "a piece of jewellery that you wear around your neck",
+        "meaning": "a chain that you wear below your chin, often gold or silver",
         "emoji": "💍"
       },
       {
         "word": "pajamas",
-        "meaning": "clothes that you wear in bed",
+        "meaning": "clothes that you wear in bed (American spelling)",
         "emoji": "😴"
       },
       {
@@ -3167,7 +3167,7 @@
       },
       {
         "word": "pyjamas",
-        "meaning": "clothes that you wear in bed",
+        "meaning": "clothes that you wear in bed (British spelling)",
         "emoji": "😴"
       },
       {
@@ -3177,12 +3177,12 @@
       },
       {
         "word": "stripe",
-        "meaning": "a long, narrow line of colour",
+        "meaning": "a long line of a different colour, like on a zebra",
         "emoji": "🦓"
       },
       {
         "word": "sunglasses",
-        "meaning": "dark glasses that you wear to protect your eyes from the sun",
+        "meaning": "You wear these to protect your eyes in summer.",
         "emoji": "😎"
       },
       {
@@ -3197,8 +3197,13 @@
       },
       {
         "word": "uniform",
-        "meaning": "a special set of clothes",
+        "meaning": "the same clothes that all the children at a school wear",
         "emoji": "🧑‍🏫"
+      },
+      {
+        "word": "trainers",
+        "meaning": "comfortable shoes that you wear for sport",
+        "emoji": "👟"
       }
     ],
     "colours": [
@@ -3209,12 +3214,12 @@
       },
       {
         "word": "spotted",
-        "meaning": "covered in spots",
+        "meaning": "with a lot of small round marks, like a leopard",
         "emoji": "🦒"
       },
       {
         "word": "striped",
-        "meaning": "with a pattern of stripes",
+        "meaning": "with long lines of different colours, like a zebra",
         "emoji": "🦓"
       }
     ],
@@ -3231,7 +3236,7 @@
       },
       {
         "word": "surname",
-        "meaning": "a family name",
+        "meaning": "your family name, not your first name",
         "emoji": "📛"
       },
       {
@@ -3253,32 +3258,32 @@
       },
       {
         "word": "cereal",
-        "meaning": "a food that is made from grain",
+        "meaning": "You eat this with milk for breakfast.",
         "emoji": "🥣"
       },
       {
         "word": "chopsticks",
-        "meaning": "two small, thin sticks",
+        "meaning": "two long, thin sticks that you use to eat noodles",
         "emoji": "🥢"
       },
       {
         "word": "flour",
-        "meaning": "a powder made from grain",
+        "meaning": "white powder that you use to make bread and cakes",
         "emoji": "🍞"
       },
       {
         "word": "fork",
-        "meaning": "a tool with two or more long, thin points",
+        "meaning": "You use this with a knife when you eat.",
         "emoji": "🍴"
       },
       {
         "word": "honey",
-        "meaning": "a sweet, sticky, yellow substance",
+        "meaning": "sweet, yellow food that bees make",
         "emoji": "🍯"
       },
       {
         "word": "jam",
-        "meaning": "a sweet food made from fruit",
+        "meaning": "sweet food made from fruit that you put on bread",
         "emoji": "🍓"
       },
       {
@@ -3288,69 +3293,74 @@
       },
       {
         "word": "meal",
-        "meaning": "an occasion when you eat food",
+        "meaning": "Breakfast, lunch and dinner are each one of these.",
         "emoji": "🍽️"
       },
       {
         "word": "olives",
-        "meaning": "a small, bitter, black or green fruit",
+        "meaning": "small green or black fruit that people often put on pizza",
         "emoji": "🫒"
       },
       {
         "word": "pepper",
-        "meaning": "a powder that you add to food",
+        "meaning": "black or white powder that you put on food with salt",
         "emoji": "🌶️"
       },
       {
         "word": "piece",
-        "meaning": "a part of something",
+        "meaning": "one part of a cake or a puzzle, for example",
         "emoji": "🧩"
       },
       {
         "word": "pizza",
-        "meaning": "a food made of a flat, round piece of bread",
+        "meaning": "round, flat bread with cheese and tomato on top",
         "emoji": "🍕"
       },
       {
         "word": "smell",
-        "meaning": "the quality of something that you can sense with your nose",
+        "meaning": "You use your nose to do this.",
         "emoji": "👃"
       },
       {
         "word": "snack",
-        "meaning": "a small meal",
+        "meaning": "a small thing that you eat between lunch and dinner",
         "emoji": "🥨"
       },
       {
         "word": "spoon",
-        "meaning": "a tool for eating liquid food",
+        "meaning": "You use this to eat soup.",
         "emoji": "🥄"
       },
       {
         "word": "strawberry",
-        "meaning": "a small, red fruit",
+        "meaning": "a small, red, soft fruit with little seeds on the outside",
         "emoji": "🍓"
       },
       {
         "word": "sugar",
-        "meaning": "a sweet substance",
+        "meaning": "small white or brown stuff that makes food sweet",
         "emoji": "🍬"
       },
       {
         "word": "taste",
-        "meaning": "the flavour of something",
+        "meaning": "You use your mouth to do this with food.",
         "emoji": "😋"
       },
       {
         "word": "yoghurt",
-        "meaning": "a thick, liquid food",
+        "meaning": "thick, white food made from milk, often with fruit in it",
         "emoji": "🍦"
+      },
+      {
+        "word": "salt",
+        "meaning": "small white stuff that comes from the sea and that you put on food",
+        "emoji": "🧂"
       }
     ],
     "health": [
       {
         "word": "bandage",
-        "meaning": "a long piece of cloth",
+        "meaning": "a long piece of cloth that you put around a hurt arm or leg",
         "emoji": "🩹"
       },
       {
@@ -3360,12 +3370,12 @@
       },
       {
         "word": "cut",
-        "meaning": "to injure yourself on a sharp object",
+        "meaning": "to hurt yourself with a knife",
         "emoji": "🔪"
       },
       {
         "word": "fall over",
-        "meaning": "to fall to the ground",
+        "meaning": "to go down onto the ground when you are walking or running",
         "emoji": ""
       },
       {
@@ -3382,32 +3392,32 @@
     "the_home": [
       {
         "word": "brush",
-        "meaning": "a tool with a lot of stiff hairs",
+        "meaning": "You use this to make your hair tidy. It has a handle.",
         "emoji": "🖌️"
       },
       {
         "word": "comb",
-        "meaning": "a flat piece of plastic or metal",
+        "meaning": "a flat thing with a lot of thin teeth that you pull through your hair",
         "emoji": "🧑‍🦱"
       },
       {
         "word": "cooker",
-        "meaning": "a piece of equipment for cooking food",
+        "meaning": "You use this in the kitchen to make food hot.",
         "emoji": "🍳"
       },
       {
         "word": "cushion",
-        "meaning": "a cloth bag filled with soft material",
+        "meaning": "a soft thing that you put on a sofa or a chair",
         "emoji": "🛋️"
       },
       {
         "word": "diary",
-        "meaning": "a book in which you write down your thoughts and experiences",
+        "meaning": "a book where you write what you do every day",
         "emoji": "📔"
       },
       {
         "word": "entrance",
-        "meaning": "a door, gate, etc.",
+        "meaning": "the door where you go into a building",
         "emoji": "🚪"
       },
       {
@@ -3417,7 +3427,7 @@
       },
       {
         "word": "fridge",
-        "meaning": "a large piece of kitchen equipment",
+        "meaning": "a cold cupboard in the kitchen that keeps food fresh",
         "emoji": "🧊"
       },
       {
@@ -3427,22 +3437,22 @@
       },
       {
         "word": "key",
-        "meaning": "a piece of metal for locking and unlocking a lock",
+        "meaning": "You use this to open or close a door.",
         "emoji": "🔑"
       },
       {
         "word": "mail",
-        "meaning": "letters and parcels",
+        "meaning": "letters and parcels that come to your home",
         "emoji": "📫"
       },
       {
         "word": "oven",
-        "meaning": "a piece of equipment for baking food",
+        "meaning": "the hot box in a kitchen where you bake a cake",
         "emoji": "🍳"
       },
       {
         "word": "screen",
-        "meaning": "the flat surface of a computer, television, or other electronic device",
+        "meaning": "the flat part of a computer or a phone that you look at",
         "emoji": "💻"
       },
       {
@@ -3452,17 +3462,17 @@
       },
       {
         "word": "shelf",
-        "meaning": "a flat board on which to place things",
+        "meaning": "a flat piece of wood on a wall where you put books",
         "emoji": "📚"
       },
       {
         "word": "soap",
-        "meaning": "a substance that you use for washing",
+        "meaning": "You use this with water to wash your hands.",
         "emoji": "🧼"
       },
       {
         "word": "step",
-        "meaning": "a flat surface that you walk on",
+        "meaning": "one of the flat parts of a stair",
         "emoji": "🚶"
       },
       {
@@ -3472,8 +3482,18 @@
       },
       {
         "word": "telephone",
-        "meaning": "a system for talking to someone",
+        "meaning": "You use this to talk to someone who is far away.",
         "emoji": "📞"
+      },
+      {
+        "word": "hole",
+        "meaning": "an empty space in something, for example in an old sock",
+        "emoji": "🕳️"
+      },
+      {
+        "word": "wifi",
+        "meaning": "You use this to go online without a cable.",
+        "emoji": "🛜"
       }
     ],
     "materials": [
@@ -3484,7 +3504,7 @@
       },
       {
         "word": "plastic",
-        "meaning": "a light, strong material",
+        "meaning": "the material that many bottles and toys are made of",
         "emoji": "♻️"
       },
       {
@@ -3635,7 +3655,7 @@
       },
       {
         "word": "club",
-        "meaning": "a place where people go to dance and drink",
+        "meaning": "a group of people who meet to do the same hobby",
         "emoji": "🕺"
       },
       {
@@ -3645,7 +3665,7 @@
       },
       {
         "word": "corner",
-        "meaning": "the point where two lines, surfaces, or edges meet",
+        "meaning": "the place where two streets or two walls meet",
         "emoji": "📐"
       },
       {
@@ -3655,22 +3675,22 @@
       },
       {
         "word": "factory",
-        "meaning": "a building where goods are made",
+        "meaning": "a big building where people and machines make things",
         "emoji": "🏭"
       },
       {
         "word": "fire station",
-        "meaning": "a building for fire engines and firefighters",
+        "meaning": "the building where big red trucks wait until they are needed",
         "emoji": "🚒"
       },
       {
         "word": "front",
-        "meaning": "the most forward part of something",
+        "meaning": "not the back of something",
         "emoji": "⏩"
       },
       {
         "word": "get to",
-        "meaning": "to arrive at a place",
+        "meaning": "to arrive at a place, in two words",
         "emoji": "🏁"
       },
       {
@@ -3685,12 +3705,12 @@
       },
       {
         "word": "left",
-        "meaning": "on or to the side of your body",
+        "meaning": "not right",
         "emoji": "⬅️"
       },
       {
         "word": "London",
-        "meaning": "the capital city of the United Kingdom",
+        "meaning": "the biggest city in England",
         "emoji": "🇬🇧"
       },
       {
@@ -3700,27 +3720,27 @@
       },
       {
         "word": "museum",
-        "meaning": "a building in which objects of historical, scientific, artistic, or cultural interest are stored and exhibited",
+        "meaning": "a building where you can look at old and interesting things",
         "emoji": "🏛️"
       },
       {
         "word": "north",
-        "meaning": "the direction that is on your left when you are looking at the rising sun",
+        "meaning": "not south; it is at the top of most maps",
         "emoji": "⬆️"
       },
       {
         "word": "over",
-        "meaning": "above or higher than something else",
+        "meaning": "above something, or from one side of it to the other",
         "emoji": "👆"
       },
       {
         "word": "path",
-        "meaning": "a way or track laid down for walking or made by continual treading",
+        "meaning": "a small road for people to walk on",
         "emoji": "🚶"
       },
       {
         "word": "police station",
-        "meaning": "the office of a local police force",
+        "meaning": "You go to this building to say that a thief took your bike.",
         "emoji": "🚓"
       },
       {
@@ -3740,17 +3760,17 @@
       },
       {
         "word": "south",
-        "meaning": "the direction that is on your right when you are looking at the rising sun",
+        "meaning": "not north; it is at the bottom of most maps",
         "emoji": "⬇️"
       },
       {
         "word": "stadium",
-        "meaning": "a large open-air building",
+        "meaning": "a very big place where people watch football matches",
         "emoji": "🏟️"
       },
       {
         "word": "straight on",
-        "meaning": "in a straight line",
+        "meaning": "not turning left or right",
         "emoji": "📏"
       },
       {
@@ -3765,54 +3785,89 @@
       },
       {
         "word": "way",
-        "meaning": "a road, path, or street",
+        "meaning": "the roads that you take to get to a place",
         "emoji": "🛣️"
       },
       {
         "word": "west",
         "meaning": "the direction in which the sun sets",
         "emoji": "⬅️"
+      },
+      {
+        "word": "across",
+        "meaning": "from one side to the other side",
+        "emoji": "🌉"
+      },
+      {
+        "word": "anywhere",
+        "meaning": "in or to any place",
+        "emoji": "🗺️"
+      },
+      {
+        "word": "everywhere",
+        "meaning": "in all places",
+        "emoji": "🌍"
+      },
+      {
+        "word": "far",
+        "meaning": "a long way away",
+        "emoji": "🔭"
+      },
+      {
+        "word": "nowhere",
+        "meaning": "not in any place",
+        "emoji": "🚫"
+      },
+      {
+        "word": "somewhere",
+        "meaning": "in a place, but you do not say or know which one",
+        "emoji": "📍"
+      },
+      {
+        "word": "through",
+        "meaning": "in at one side and out at the other side",
+        "emoji": "🚇"
       }
     ],
     "school": [
       {
         "word": "art",
-        "meaning": "the making of beautiful things",
+        "meaning": "the lesson where you draw and paint",
         "emoji": "🎨"
       },
       {
         "word": "backpack",
-        "meaning": "a bag that you carry on your back",
+        "meaning": "a bag that you carry on your shoulders",
         "emoji": "🎒"
       },
       {
         "word": "bin",
-        "meaning": "a container for waste",
+        "meaning": "You put things that you do not want in this.",
         "emoji": "🗑️"
       },
       {
         "word": "competition",
-        "meaning": "an event in which people compete",
+        "meaning": "something that people try to win",
         "emoji": "🏆"
       },
       {
         "word": "dictionary",
-        "meaning": "a book that gives a list of words",
+        "meaning": "a book that tells you what words mean",
         "emoji": "📖"
       },
       {
         "word": "flag",
-        "meaning": "a piece of cloth with a special design",
+        "meaning": "a piece of cloth with the colours of a country on it",
         "emoji": "🚩"
       },
       {
         "word": "geography",
-        "meaning": "the study of the world's surface",
+        "meaning": "the lesson where you learn about countries, rivers and mountains",
         "emoji": "🌍"
       },
       {
         "word": "group",
-        "meaning": "a number of people or things",
+        "meaning": "a number of people or things that are together",
         "emoji": "🧑‍🤝‍🧑"
       },
       {
@@ -3822,12 +3877,12 @@
       },
       {
         "word": "history",
-        "meaning": "the study of past events",
+        "meaning": "the lesson where you learn about things that happened long ago",
         "emoji": "📜"
       },
       {
         "word": "language",
-        "meaning": "the method of human communication",
+        "meaning": "English and Chinese are each one of these.",
         "emoji": "🗣️"
       },
       {
@@ -3837,22 +3892,22 @@
       },
       {
         "word": "online",
-        "meaning": "connected to the internet",
+        "meaning": "using the internet",
         "emoji": "🌐"
       },
       {
         "word": "project",
-        "meaning": "a piece of school work",
+        "meaning": "school work that you do for a long time about one subject",
         "emoji": "📝"
       },
       {
         "word": "rucksack",
-        "meaning": "a backpack",
+        "meaning": "a big bag that walkers carry on their back",
         "emoji": "🎒"
       },
       {
         "word": "scissors",
-        "meaning": "a tool for cutting",
+        "meaning": "You use these to cut paper.",
         "emoji": "✂️"
       },
       {
@@ -3862,18 +3917,38 @@
       },
       {
         "word": "study",
-        "meaning": "to spend time learning about a subject",
+        "meaning": "to learn about something from books or at school",
         "emoji": "📖"
       },
       {
         "word": "subject",
-        "meaning": "an area of knowledge that is studied in school",
+        "meaning": "Maths and English are each one of these at school.",
         "emoji": "📚"
       },
       {
         "word": "timetable",
         "meaning": "a list of the times when classes in a school happen",
         "emoji": "📅"
+      },
+      {
+        "word": "conversation",
+        "meaning": "a talk between two or more people",
+        "emoji": "💬"
+      },
+      {
+        "word": "glue",
+        "meaning": "You use this to stick pieces of paper together.",
+        "emoji": "🧴"
+      },
+      {
+        "word": "information",
+        "meaning": "facts about something",
+        "emoji": "ℹ️"
+      },
+      {
+        "word": "problem",
+        "meaning": "something difficult that you need to find an answer to",
+        "emoji": "🧩"
       }
     ],
     "sports_and_leisure": [
@@ -3884,17 +3959,17 @@
       },
       {
         "word": "channel",
-        "meaning": "a television station",
+        "meaning": "a television station, where you can choose what to watch",
         "emoji": "📺"
       },
       {
         "word": "chess",
-        "meaning": "a game for two people",
+        "meaning": "a board game for two people with kings and queens",
         "emoji": "♟️"
       },
       {
         "word": "collect",
-        "meaning": "to get and keep things",
+        "meaning": "to get many things of the same kind, like stamps",
         "emoji": "📥"
       },
       {
@@ -3904,32 +3979,32 @@
       },
       {
         "word": "drum",
-        "meaning": "a musical instrument",
+        "meaning": "You hit this instrument to make music.",
         "emoji": "🥁"
       },
       {
         "word": "festival",
-        "meaning": "a special day or period",
+        "meaning": "a time when many people have fun with music, food or dance",
         "emoji": "🎉"
       },
       {
         "word": "flashlight",
-        "meaning": "a small electric light",
+        "meaning": "a small light that you hold in your hand (American English)",
         "emoji": "🔦"
       },
       {
         "word": "golf",
-        "meaning": "a game played on a large open-air course",
+        "meaning": "a game where you hit a small ball into holes in the grass",
         "emoji": "⛳"
       },
       {
         "word": "instrument",
-        "meaning": "an object for producing musical sounds",
+        "meaning": "A piano, a guitar and a violin are each one of these.",
         "emoji": "🎸"
       },
       {
         "word": "invitation",
-        "meaning": "a written or spoken request",
+        "meaning": "a card that asks you to come to a party",
         "emoji": "✉️"
       },
       {
@@ -3939,12 +4014,12 @@
       },
       {
         "word": "magazine",
-        "meaning": "a large, thin book with a paper cover",
+        "meaning": "a thin book with a lot of pictures that comes every week or month",
         "emoji": "📖"
       },
       {
         "word": "match",
-        "meaning": "a sports game",
+        "meaning": "a game of football or tennis between two teams or players",
         "emoji": "⚽"
       },
       {
@@ -3954,12 +4029,12 @@
       },
       {
         "word": "pop music",
-        "meaning": "a type of popular music",
+        "meaning": "songs that many young people like, in two words",
         "emoji": "🎤"
       },
       {
         "word": "prize",
-        "meaning": "something that you win",
+        "meaning": "You get this when you win.",
         "emoji": "🏆"
       },
       {
@@ -3969,12 +4044,12 @@
       },
       {
         "word": "puzzle",
-        "meaning": "a game or toy that is difficult to do",
+        "meaning": "a game with many small parts that you put together to make a picture",
         "emoji": "🧩"
       },
       {
         "word": "pyramid",
-        "meaning": "a large stone building with a square base and four triangular sides",
+        "meaning": "a very old stone building in Egypt with four sides like triangles",
         "emoji": "🔺"
       },
       {
@@ -3989,7 +4064,7 @@
       },
       {
         "word": "rock music",
-        "meaning": "a type of popular music",
+        "meaning": "loud songs with guitars and drums, in two words",
         "emoji": "🎸"
       },
       {
@@ -4004,22 +4079,22 @@
       },
       {
         "word": "snowball",
-        "meaning": "a ball of snow",
+        "meaning": "a round thing that you make with cold, white stuff and throw",
         "emoji": "❄️"
       },
       {
         "word": "snowboard",
-        "meaning": "a board for riding on snow",
+        "meaning": "a long board for going down a white mountain in winter",
         "emoji": "🏂"
       },
       {
         "word": "snowboarding",
-        "meaning": "the sport of riding on a snowboard",
+        "meaning": "the sport of going down a white mountain on a board",
         "emoji": "🏂"
       },
       {
         "word": "snowman",
-        "meaning": "a model of a person made of snow",
+        "meaning": "a white figure that children make outside in winter",
         "emoji": "⛄"
       },
       {
@@ -4029,22 +4104,22 @@
       },
       {
         "word": "torch",
-        "meaning": "a small electric light",
+        "meaning": "a small light that you hold in your hand (British English)",
         "emoji": "🔦"
       },
       {
         "word": "turn",
-        "meaning": "a time when it is your chance to do something",
+        "meaning": "When you can play now in a game, it is your ... .",
         "emoji": "🔄"
       },
       {
         "word": "tyre",
-        "meaning": "a thick rubber ring",
+        "meaning": "the round, black rubber part on the outside of a wheel",
         "emoji": "🚗"
       },
       {
         "word": "violin",
-        "meaning": "a musical instrument",
+        "meaning": "a small wooden instrument that you hold under your chin",
         "emoji": "🎻"
       },
       {
@@ -4056,17 +4131,32 @@
         "word": "winner",
         "meaning": "a person who wins a game or competition",
         "emoji": "🏆"
+      },
+      {
+        "word": "adventure",
+        "meaning": "an exciting and sometimes dangerous trip",
+        "emoji": "🗺️"
+      },
+      {
+        "word": "stage",
+        "meaning": "the place in a theatre where actors stand",
+        "emoji": "🎭"
+      },
+      {
+        "word": "tune",
+        "meaning": "the notes of a song",
+        "emoji": "🎶"
       }
     ],
     "time": [
       {
         "word": "a.m.",
-        "meaning": "in the morning",
+        "meaning": "in the morning, written after the hour with two letters",
         "emoji": "🌅"
       },
       {
         "word": "ago",
-        "meaning": "in the past",
+        "meaning": "in the past; for example, three years ... .",
         "emoji": "⏪"
       },
       {
@@ -4086,12 +4176,12 @@
       },
       {
         "word": "date",
-        "meaning": "a particular day of the month or year",
+        "meaning": "the day, the month and the year, like 5 May 2015",
         "emoji": "📅"
       },
       {
         "word": "early",
-        "meaning": "near the beginning of a period of time",
+        "meaning": "before the usual time",
         "emoji": "🌅"
       },
       {
@@ -4111,22 +4201,22 @@
       },
       {
         "word": "late",
-        "meaning": "near the end of a period of time",
+        "meaning": "after the usual time, like when you miss the start of a lesson",
         "emoji": "🌃"
       },
       {
         "word": "long",
-        "meaning": "for a large amount of time",
+        "meaning": "not short",
         "emoji": "⏳"
       },
       {
         "word": "midday",
-        "meaning": "the middle of the day",
+        "meaning": "twelve o'clock, when you often have lunch",
         "emoji": "☀️"
       },
       {
         "word": "midnight",
-        "meaning": "the middle of the night",
+        "meaning": "twelve o'clock when it is dark outside",
         "emoji": "🌃"
       },
       {
@@ -4141,7 +4231,7 @@
       },
       {
         "word": "past",
-        "meaning": "the time that has gone by",
+        "meaning": "the time before now",
         "emoji": "⏪"
       },
       {
@@ -4161,7 +4251,7 @@
       },
       {
         "word": "time",
-        "meaning": "the thing that is measured in minutes, hours, days, etc.",
+        "meaning": "You look at a clock to know this.",
         "emoji": "⏰"
       },
       {
@@ -4228,6 +4318,71 @@
         "word": "December",
         "meaning": "the twelfth month of the year",
         "emoji": "📅"
+      },
+      {
+        "word": "already",
+        "meaning": "before now, or sooner than you thought",
+        "emoji": "⏱️"
+      },
+      {
+        "word": "during",
+        "meaning": "from the start to the end of a lesson or a film, for example",
+        "emoji": "⏳"
+      },
+      {
+        "word": "later",
+        "meaning": "after some time, not now",
+        "emoji": "⏩"
+      },
+      {
+        "word": "next",
+        "meaning": "coming after this one",
+        "emoji": "➡️"
+      },
+      {
+        "word": "once",
+        "meaning": "one time only",
+        "emoji": "1️⃣"
+      },
+      {
+        "word": "soon",
+        "meaning": "in a short time from now",
+        "emoji": "🔜"
+      },
+      {
+        "word": "still",
+        "meaning": "A thing that has not stopped is doing this word: It is ... raining.",
+        "emoji": "🌧️"
+      },
+      {
+        "word": "suddenly",
+        "meaning": "quickly, when you are not ready for it",
+        "emoji": "⚡"
+      },
+      {
+        "word": "tonight",
+        "meaning": "the evening of this day",
+        "emoji": "🌙"
+      },
+      {
+        "word": "twice",
+        "meaning": "two times",
+        "emoji": "2️⃣"
+      },
+      {
+        "word": "until",
+        "meaning": "up to the time when something happens",
+        "emoji": "⏳"
+      },
+      {
+        "word": "usually",
+        "meaning": "most of the time, but not always",
+        "emoji": "📅"
+      },
+      {
+        "word": "while",
+        "meaning": "during the time that something else is happening",
+        "emoji": "⏳"
       }
     ],
     "transport": [
@@ -4238,42 +4393,42 @@
       },
       {
         "word": "bicycle",
-        "meaning": "a vehicle with two wheels",
+        "meaning": "You ride this. It has two wheels.",
         "emoji": "🚲"
       },
       {
         "word": "engine",
-        "meaning": "a machine that uses energy to produce movement",
+        "meaning": "the part of a car that makes it move",
         "emoji": "⚙️"
       },
       {
         "word": "fire engine",
-        "meaning": "a vehicle for putting out fires",
+        "meaning": "a big red truck that carries water and a long ladder",
         "emoji": "🚒"
       },
       {
         "word": "journey",
-        "meaning": "an act of travelling from one place to another",
+        "meaning": "when you travel from one place to another",
         "emoji": "✈️"
       },
       {
         "word": "motorway",
-        "meaning": "a long, wide road",
+        "meaning": "a big road where cars can go very fast",
         "emoji": "🛣️"
       },
       {
         "word": "passenger",
-        "meaning": "a person who is travelling in a vehicle",
+        "meaning": "a person who is on a bus, train or plane but is not the driver",
         "emoji": "🧑"
       },
       {
         "word": "platform",
-        "meaning": "a flat, raised surface",
+        "meaning": "the place in a station where you wait for a train",
         "emoji": "🚉"
       },
       {
         "word": "racing",
-        "meaning": "the sport of competing in races",
+        "meaning": "the sport of driving or riding faster than others",
         "emoji": "🏁"
       },
       {
@@ -4283,17 +4438,17 @@
       },
       {
         "word": "rocket",
-        "meaning": "a spacecraft",
+        "meaning": "a tall thing that flies up very fast and takes people to the moon",
         "emoji": "🚀"
       },
       {
         "word": "spaceship",
-        "meaning": "a vehicle for travelling in space",
+        "meaning": "a vehicle that flies to the moon and to other planets",
         "emoji": "🚀"
       },
       {
         "word": "tour",
-        "meaning": "a journey for pleasure",
+        "meaning": "a visit to see the interesting places in a city",
         "emoji": "✈️"
       },
       {
@@ -4303,31 +4458,36 @@
       },
       {
         "word": "wheel",
-        "meaning": "a circular object that turns",
+        "meaning": "A car has four of these and a bicycle has two.",
         "emoji": "☸️"
+      },
+      {
+        "word": "suitcase",
+        "meaning": "a big bag with a handle that you take on holiday",
+        "emoji": "🧳"
       }
     ],
     "weather": [
       {
         "word": "foggy",
-        "meaning": "with a lot of fog",
+        "meaning": "When it is difficult to see because there is a cloud on the ground, it is this.",
         "emoji": "🌫️"
       },
       {
         "word": "storm",
-        "meaning": "a period of very bad weather",
+        "meaning": "very bad weather with strong wind and rain",
         "emoji": "⛈️"
       }
     ],
     "work": [
       {
         "word": "actor",
-        "meaning": "a person who performs in plays, films, or television",
+        "meaning": "a person who plays a part in a film",
         "emoji": "🎭"
       },
       {
         "word": "artist",
-        "meaning": "a person who creates art",
+        "meaning": "a person who paints or draws pictures",
         "emoji": "🎨"
       },
       {
@@ -4337,27 +4497,27 @@
       },
       {
         "word": "businessman",
-        "meaning": "a man who works in business",
+        "meaning": "a man who has a job in a company",
         "emoji": "💼"
       },
       {
         "word": "businesswoman",
-        "meaning": "a woman who works in business",
+        "meaning": "a woman who has a job in a company",
         "emoji": "💼"
       },
       {
         "word": "designer",
-        "meaning": "a person who imagines how something could be made",
+        "meaning": "a person who draws plans for new clothes or things",
         "emoji": "🧑‍🎨"
       },
       {
         "word": "engineer",
-        "meaning": "a person who designs, builds, or maintains engines, machines, or public works",
+        "meaning": "a person who plans and makes machines, roads or bridges",
         "emoji": "🧑‍💻"
       },
       {
         "word": "firefighter",
-        "meaning": "a person who puts out fires",
+        "meaning": "a person whose job is to stop houses from burning",
         "emoji": "🧑‍🚒"
       },
       {
@@ -4367,7 +4527,7 @@
       },
       {
         "word": "manager",
-        "meaning": "a person who is in charge of something",
+        "meaning": "the person who tells other people in a shop or company what to do",
         "emoji": "🧑‍💼"
       },
       {
@@ -4377,42 +4537,42 @@
       },
       {
         "word": "meeting",
-        "meaning": "an occasion when people come together",
+        "meaning": "when people come together to talk about their work",
         "emoji": "🧑‍🤝‍🧑"
       },
       {
         "word": "news",
-        "meaning": "information about recent events",
+        "meaning": "You watch this on TV to learn what happened today.",
         "emoji": "📰"
       },
       {
         "word": "newspaper",
-        "meaning": "a set of large printed sheets of paper",
+        "meaning": "You read this to learn what happened yesterday.",
         "emoji": "📰"
       },
       {
         "word": "photographer",
-        "meaning": "a person who takes photographs",
+        "meaning": "a person whose job is to take pictures with a camera",
         "emoji": "📷"
       },
       {
         "word": "pilot",
-        "meaning": "a person who operates the flying controls of an aircraft",
+        "meaning": "a person who flies a plane",
         "emoji": "🧑‍✈️"
       },
       {
         "word": "police officer",
-        "meaning": "a member of the police",
+        "meaning": "a person who catches people who steal things",
         "emoji": "👮"
       },
       {
         "word": "queen",
-        "meaning": "the female ruler of an independent state",
+        "meaning": "a woman who is the head of a country and wears a crown",
         "emoji": "👑"
       },
       {
         "word": "singer",
-        "meaning": "a person who sings",
+        "meaning": "a person whose job is to make music with their voice",
         "emoji": "🎤"
       },
       {
@@ -4424,12 +4584,32 @@
         "word": "waiter",
         "meaning": "a man whose job is to serve customers at their tables in a restaurant",
         "emoji": "🧑‍🍳"
+      },
+      {
+        "word": "business",
+        "meaning": "the work of buying and selling things",
+        "emoji": "💼"
+      },
+      {
+        "word": "journalist",
+        "meaning": "a person who writes news stories",
+        "emoji": "📰"
+      },
+      {
+        "word": "money",
+        "meaning": "coins and notes that you use to buy things",
+        "emoji": "💰"
+      },
+      {
+        "word": "stamp",
+        "meaning": "a small piece of paper that you stick on an envelope",
+        "emoji": "📮"
       }
     ],
     "the_world_around_us": [
       {
         "word": "air",
-        "meaning": "the mixture of gases that surrounds the Earth",
+        "meaning": "You cannot see this, but you need it to live.",
         "emoji": "🌬️"
       },
       {
@@ -4444,12 +4624,12 @@
       },
       {
         "word": "earth",
-        "meaning": "the planet on which we live",
+        "meaning": "the planet where we live",
         "emoji": "🌍"
       },
       {
         "word": "environment",
-        "meaning": "the natural world",
+        "meaning": "the air, water, land, plants and animals around us",
         "emoji": "🌳"
       },
       {
@@ -4459,17 +4639,17 @@
       },
       {
         "word": "fire",
-        "meaning": "heat and light that is produced by burning",
+        "meaning": "hot, bright and dangerous; it burns wood and paper",
         "emoji": "🔥"
       },
       {
         "word": "hill",
-        "meaning": "a raised part of the earth's surface",
+        "meaning": "high land that is smaller than a mountain",
         "emoji": "⛰️"
       },
       {
         "word": "land",
-        "meaning": "the part of the earth's surface that is not covered by water",
+        "meaning": "the part of our planet that is not sea",
         "emoji": "🌍"
       },
       {
@@ -4489,12 +4669,12 @@
       },
       {
         "word": "space",
-        "meaning": "the empty area outside the Earth's atmosphere",
+        "meaning": "the place where you can find the moon and the stars",
         "emoji": "🌌"
       },
       {
         "word": "stone",
-        "meaning": "a hard, solid, non-metallic mineral matter",
+        "meaning": "a small, hard piece of rock",
         "emoji": "🪨"
       },
       {
@@ -4504,8 +4684,689 @@
       },
       {
         "word": "view",
-        "meaning": "what you can see from a particular place",
+        "meaning": "the things that you can see from a high window or a mountain",
         "emoji": "🏞️"
+      }
+    ],
+    "actions": [
+      {
+        "word": "act",
+        "meaning": "to play a part in a film or a play",
+        "emoji": "🎭"
+      },
+      {
+        "word": "agree",
+        "meaning": "to think the same as another person",
+        "emoji": "🤝"
+      },
+      {
+        "word": "appear",
+        "meaning": "to come to a place where people can see you",
+        "emoji": "✨"
+      },
+      {
+        "word": "arrive",
+        "meaning": "to get to the end of a journey",
+        "emoji": "🛬"
+      },
+      {
+        "word": "begin",
+        "meaning": "to start",
+        "emoji": "🏁"
+      },
+      {
+        "word": "believe",
+        "meaning": "to think that something is true",
+        "emoji": "💭"
+      },
+      {
+        "word": "borrow",
+        "meaning": "to take something from a person and give it back later",
+        "emoji": "📖"
+      },
+      {
+        "word": "burn",
+        "meaning": "to hurt or break something with fire",
+        "emoji": "🔥"
+      },
+      {
+        "word": "camp",
+        "meaning": "to sleep in a tent on holiday",
+        "emoji": "🏕️"
+      },
+      {
+        "word": "chat",
+        "meaning": "to talk to a friend in an easy, friendly way",
+        "emoji": "💬"
+      },
+      {
+        "word": "cycle",
+        "meaning": "to ride a bike",
+        "emoji": "🚴"
+      },
+      {
+        "word": "decide",
+        "meaning": "to choose what you are going to do",
+        "emoji": "🤔"
+      },
+      {
+        "word": "design",
+        "meaning": "to draw a plan for something new",
+        "emoji": "📐"
+      },
+      {
+        "word": "disappear",
+        "meaning": "to go where nobody can see you",
+        "emoji": "🫥"
+      },
+      {
+        "word": "enter",
+        "meaning": "to go into a place",
+        "emoji": "🚪"
+      },
+      {
+        "word": "explain",
+        "meaning": "to tell someone about something so that they understand it",
+        "emoji": "🧑‍🏫"
+      },
+      {
+        "word": "explore",
+        "meaning": "to travel around a new place to learn about it",
+        "emoji": "🧭"
+      },
+      {
+        "word": "feel",
+        "meaning": "to be happy, sad, cold or tired, for example",
+        "emoji": "😊"
+      },
+      {
+        "word": "fetch",
+        "meaning": "to go and get something, then bring it back",
+        "emoji": "🐕"
+      },
+      {
+        "word": "find out",
+        "meaning": "to get the answer to something you did not know",
+        "emoji": "🔍"
+      },
+      {
+        "word": "finish",
+        "meaning": "to get to the end of something",
+        "emoji": "🏁"
+      },
+      {
+        "word": "follow",
+        "meaning": "to go behind someone or something",
+        "emoji": "👣"
+      },
+      {
+        "word": "forget",
+        "meaning": "to not keep something in your mind",
+        "emoji": "😶"
+      },
+      {
+        "word": "go away",
+        "meaning": "to leave a place or a person",
+        "emoji": "👋"
+      },
+      {
+        "word": "go out",
+        "meaning": "to leave your home to do something fun",
+        "emoji": "🚪"
+      },
+      {
+        "word": "guess",
+        "meaning": "to give an answer when you are not sure",
+        "emoji": "❓"
+      },
+      {
+        "word": "happen",
+        "meaning": "When things do this, they take place.",
+        "emoji": "⚡"
+      },
+      {
+        "word": "hate",
+        "meaning": "to not like something at all",
+        "emoji": "😡"
+      },
+      {
+        "word": "hear",
+        "meaning": "to know there is a sound with your ears",
+        "emoji": "👂"
+      },
+      {
+        "word": "hope",
+        "meaning": "to want something good to come true",
+        "emoji": "🤞"
+      },
+      {
+        "word": "hurry",
+        "meaning": "to move quickly because you are late",
+        "emoji": "🏃"
+      },
+      {
+        "word": "improve",
+        "meaning": "to get better or make something better",
+        "emoji": "📈"
+      },
+      {
+        "word": "invent",
+        "meaning": "to make something that nobody made before",
+        "emoji": "💡"
+      },
+      {
+        "word": "keep",
+        "meaning": "to have something and not give it away",
+        "emoji": "📦"
+      },
+      {
+        "word": "leave",
+        "meaning": "to go away from a place",
+        "emoji": "🚶"
+      },
+      {
+        "word": "lie",
+        "meaning": "to say something that is not true",
+        "emoji": "🤥"
+      },
+      {
+        "word": "look after",
+        "meaning": "to give a person or a pet the things they need",
+        "emoji": "🍼"
+      },
+      {
+        "word": "look like",
+        "meaning": "to have the same face or shape as another person or thing",
+        "emoji": "👯"
+      },
+      {
+        "word": "make sure",
+        "meaning": "to check that something is right",
+        "emoji": "✅"
+      },
+      {
+        "word": "meet",
+        "meaning": "to see a person for the first time",
+        "emoji": "🤝"
+      },
+      {
+        "word": "mix",
+        "meaning": "to put different things together, like flour and eggs",
+        "emoji": "🥣"
+      },
+      {
+        "word": "post",
+        "meaning": "to send a letter or a parcel",
+        "emoji": "📮"
+      },
+      {
+        "word": "prefer",
+        "meaning": "to like one thing more than another",
+        "emoji": "👍"
+      },
+      {
+        "word": "prepare",
+        "meaning": "to get something ready",
+        "emoji": "🧑‍🍳"
+      },
+      {
+        "word": "pull",
+        "meaning": "to move something towards you",
+        "emoji": "🪢"
+      },
+      {
+        "word": "push",
+        "meaning": "to move something away from you with your hands",
+        "emoji": "🫸"
+      },
+      {
+        "word": "remember",
+        "meaning": "to keep something in your mind",
+        "emoji": "🧠"
+      },
+      {
+        "word": "repair",
+        "meaning": "to make a broken thing work again",
+        "emoji": "🔧"
+      },
+      {
+        "word": "repeat",
+        "meaning": "to say or do something again",
+        "emoji": "🔁"
+      },
+      {
+        "word": "save",
+        "meaning": "to keep money and not spend it",
+        "emoji": "🐷"
+      },
+      {
+        "word": "search",
+        "meaning": "to look carefully for something",
+        "emoji": "🔎"
+      },
+      {
+        "word": "sell",
+        "meaning": "to give something to a person who pays you money for it",
+        "emoji": "🏷️"
+      },
+      {
+        "word": "speak",
+        "meaning": "to use your voice to say words",
+        "emoji": "🗣️"
+      },
+      {
+        "word": "spend",
+        "meaning": "to use your money to buy things",
+        "emoji": "💸"
+      },
+      {
+        "word": "stay",
+        "meaning": "to not leave a place",
+        "emoji": "🏠"
+      },
+      {
+        "word": "take",
+        "meaning": "to carry something with you when you go",
+        "emoji": "🎒"
+      },
+      {
+        "word": "thank",
+        "meaning": "to tell someone that you are happy because they helped you",
+        "emoji": "🙏"
+      },
+      {
+        "word": "touch",
+        "meaning": "to put your hand on something",
+        "emoji": "👆"
+      },
+      {
+        "word": "turn off",
+        "meaning": "to stop a light or a machine",
+        "emoji": "📴"
+      },
+      {
+        "word": "turn on",
+        "meaning": "to start a light or a machine",
+        "emoji": "💡"
+      },
+      {
+        "word": "use",
+        "meaning": "to do something with a tool or a thing",
+        "emoji": "🛠️"
+      },
+      {
+        "word": "visit",
+        "meaning": "to go to see a person or a place",
+        "emoji": "🏛️"
+      },
+      {
+        "word": "whisper",
+        "meaning": "to say something very quietly",
+        "emoji": "🤫"
+      },
+      {
+        "word": "whistle",
+        "meaning": "to make a high sound by blowing through your lips",
+        "emoji": "🎵"
+      },
+      {
+        "word": "win",
+        "meaning": "to come first in a game or a race",
+        "emoji": "🏆"
+      },
+      {
+        "word": "wish",
+        "meaning": "to want something that may not come true",
+        "emoji": "🌠"
+      }
+    ],
+    "descriptions": [
+      {
+        "word": "alone",
+        "meaning": "with no other people",
+        "emoji": "🧍"
+      },
+      {
+        "word": "amazing",
+        "meaning": "very surprising and very good",
+        "emoji": "🤩"
+      },
+      {
+        "word": "bored",
+        "meaning": "unhappy because you have nothing fun to do",
+        "emoji": "🥱"
+      },
+      {
+        "word": "broken",
+        "meaning": "in pieces, or not working",
+        "emoji": "💔"
+      },
+      {
+        "word": "cheap",
+        "meaning": "not costing much money",
+        "emoji": "🪙"
+      },
+      {
+        "word": "dark",
+        "meaning": "with no light",
+        "emoji": "🌑"
+      },
+      {
+        "word": "dear",
+        "meaning": "the word you write before a name at the start of a letter",
+        "emoji": "💌"
+      },
+      {
+        "word": "deep",
+        "meaning": "going a long way down, like the sea",
+        "emoji": "🌊"
+      },
+      {
+        "word": "delicious",
+        "meaning": "very good to eat",
+        "emoji": "😋"
+      },
+      {
+        "word": "empty",
+        "meaning": "with nothing inside",
+        "emoji": "🫙"
+      },
+      {
+        "word": "enormous",
+        "meaning": "very, very big",
+        "emoji": "🐘"
+      },
+      {
+        "word": "excellent",
+        "meaning": "very, very good",
+        "emoji": "🌟"
+      },
+      {
+        "word": "excited",
+        "meaning": "very happy because something fun is going to happen",
+        "emoji": "🤩"
+      },
+      {
+        "word": "fast",
+        "meaning": "moving very quickly",
+        "emoji": "🐆"
+      },
+      {
+        "word": "friendly",
+        "meaning": "kind and nice to other people",
+        "emoji": "😊"
+      },
+      {
+        "word": "frightening",
+        "meaning": "making you feel afraid",
+        "emoji": "👻"
+      },
+      {
+        "word": "full",
+        "meaning": "with no space for any more",
+        "emoji": "🧺"
+      },
+      {
+        "word": "furry",
+        "meaning": "covered in soft hair, like a kitten",
+        "emoji": "🐈"
+      },
+      {
+        "word": "hard",
+        "meaning": "not soft, like a rock",
+        "emoji": "🪨"
+      },
+      {
+        "word": "heavy",
+        "meaning": "difficult to pick up because it weighs a lot",
+        "emoji": "🏋️"
+      },
+      {
+        "word": "high",
+        "meaning": "a long way up from the ground",
+        "emoji": "🏔️"
+      },
+      {
+        "word": "horrible",
+        "meaning": "very, very bad",
+        "emoji": "🤢"
+      },
+      {
+        "word": "important",
+        "meaning": "If something is this, you must think about it or do it.",
+        "emoji": "❗"
+      },
+      {
+        "word": "interested",
+        "meaning": "wanting to know more about something",
+        "emoji": "🧐"
+      },
+      {
+        "word": "interesting",
+        "meaning": "not boring",
+        "emoji": "📚"
+      },
+      {
+        "word": "kind",
+        "meaning": "nice to people and ready to help them",
+        "emoji": "💝"
+      },
+      {
+        "word": "large",
+        "meaning": "big",
+        "emoji": "🐋"
+      },
+      {
+        "word": "lazy",
+        "meaning": "not wanting to work",
+        "emoji": "🦥"
+      },
+      {
+        "word": "light",
+        "meaning": "easy to pick up, not heavy",
+        "emoji": "🪶"
+      },
+      {
+        "word": "lovely",
+        "meaning": "very nice or beautiful",
+        "emoji": "🌸"
+      },
+      {
+        "word": "low",
+        "meaning": "near the ground, not high",
+        "emoji": "⬇️"
+      },
+      {
+        "word": "lucky",
+        "meaning": "When good things happen to you by chance, you are this.",
+        "emoji": "🍀"
+      },
+      {
+        "word": "missing",
+        "meaning": "not in its usual place, so nobody can find it",
+        "emoji": "🧩"
+      },
+      {
+        "word": "noisy",
+        "meaning": "making a lot of loud sounds",
+        "emoji": "📢"
+      },
+      {
+        "word": "pleased",
+        "meaning": "happy about something",
+        "emoji": "😄"
+      },
+      {
+        "word": "poor",
+        "meaning": "with very little money",
+        "emoji": "🪙"
+      },
+      {
+        "word": "popular",
+        "meaning": "liked by a lot of people",
+        "emoji": "👍"
+      },
+      {
+        "word": "ready",
+        "meaning": "When you can start now, you are this.",
+        "emoji": "🚦"
+      },
+      {
+        "word": "rich",
+        "meaning": "with a lot of money",
+        "emoji": "🤑"
+      },
+      {
+        "word": "same",
+        "meaning": "not different",
+        "emoji": "🟰"
+      },
+      {
+        "word": "soft",
+        "meaning": "nice to touch and not hard, like a cushion",
+        "emoji": "🧸"
+      },
+      {
+        "word": "sore",
+        "meaning": "Part of your body is this when it hurts.",
+        "emoji": "🤕"
+      },
+      {
+        "word": "special",
+        "meaning": "not like others, but better or more important",
+        "emoji": "🌟"
+      },
+      {
+        "word": "strange",
+        "meaning": "not usual, and a little difficult to understand",
+        "emoji": "👽"
+      },
+      {
+        "word": "sure",
+        "meaning": "When you know that you are right, you are this.",
+        "emoji": "💯"
+      },
+      {
+        "word": "tidy",
+        "meaning": "with everything in the right place",
+        "emoji": "🧹"
+      },
+      {
+        "word": "unfriendly",
+        "meaning": "not nice to other people",
+        "emoji": "😠"
+      },
+      {
+        "word": "unhappy",
+        "meaning": "sad",
+        "emoji": "😢"
+      },
+      {
+        "word": "unkind",
+        "meaning": "not nice to someone, so that they feel sad",
+        "emoji": "😾"
+      },
+      {
+        "word": "untidy",
+        "meaning": "with things in the wrong places, not neat",
+        "emoji": "🧦"
+      },
+      {
+        "word": "unusual",
+        "meaning": "different from most things",
+        "emoji": "🦄"
+      },
+      {
+        "word": "warm",
+        "meaning": "a little hot, in a nice way",
+        "emoji": "🌤️"
+      },
+      {
+        "word": "wonderful",
+        "meaning": "very, very good, so that you feel happy",
+        "emoji": "🎉"
+      },
+      {
+        "word": "worried",
+        "meaning": "unhappy because you think something bad may happen",
+        "emoji": "😟"
+      }
+    ],
+    "little_words": [
+      {
+        "word": "anyone",
+        "meaning": "any person",
+        "emoji": "👤"
+      },
+      {
+        "word": "anything",
+        "meaning": "any thing, it is not important which",
+        "emoji": "📦"
+      },
+      {
+        "word": "bit",
+        "meaning": "a small piece of something",
+        "emoji": "🍪"
+      },
+      {
+        "word": "each",
+        "meaning": "every one of two or more things",
+        "emoji": "☝️"
+      },
+      {
+        "word": "enough",
+        "meaning": "as much as you need",
+        "emoji": "👌"
+      },
+      {
+        "word": "instead",
+        "meaning": "in the place of another thing or person",
+        "emoji": "🔄"
+      },
+      {
+        "word": "no-one",
+        "meaning": "not any person",
+        "emoji": "🚫"
+      },
+      {
+        "word": "of course",
+        "meaning": "You say this when you mean \"yes, sure\".",
+        "emoji": "👍"
+      },
+      {
+        "word": "perhaps",
+        "meaning": "maybe",
+        "emoji": "🤷"
+      },
+      {
+        "word": "quite",
+        "meaning": "a little, but not very",
+        "emoji": "🤏"
+      },
+      {
+        "word": "secret",
+        "meaning": "something that you must not tell other people",
+        "emoji": "🤐"
+      },
+      {
+        "word": "sound",
+        "meaning": "something that you hear",
+        "emoji": "🔊"
+      },
+      {
+        "word": "together",
+        "meaning": "with another person, not alone",
+        "emoji": "👭"
+      },
+      {
+        "word": "without",
+        "meaning": "not having something",
+        "emoji": "🚫"
+      },
+      {
+        "word": "zero",
+        "meaning": "the number before one",
+        "emoji": "0️⃣"
       }
     ]
   }

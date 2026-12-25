@@ -13,6 +13,7 @@ const WARM_UP_LEVEL = 'movers';
 const SKIPPED_CATEGORIES = ['names', 'numbers'];
 
 const MISTAKE_CAUSES = {
+    meaning: { label: '意思', choice: '我看不懂解釋，或想不到是哪個字' },
     sound: { label: '發音', choice: '有一個音我聽不出來' },
     spelling: { label: '拼法', choice: '我會唸，但忘了怎麼拼' },
     order: { label: '順序', choice: '字母順序寫反了' },
@@ -179,6 +180,7 @@ function getMissedChunks(word, typed) {
 }
 
 function getMemoryTip(word, typed, cause) {
+    if (cause === 'meaning') return '把英文解釋看一次，再把這個字唸一次。';
     if (cause === 'order') {
         const at = [...word].findIndex((letter, i) => letter.toLowerCase() !== (typed[i] || '').toLowerCase());
         if (at >= 0 && at + 1 < word.length) return `這裡先寫 ${word[at]}，再寫 ${word[at + 1]}。`;
@@ -237,6 +239,14 @@ function shuffled(list) {
     return copy;
 }
 
+// Mixes the topics evenly, so that a long topic does not fill weeks of new words.
+function spreadTopics(items) {
+    const topics = new Map();
+    items.forEach(item => topics.set(item.category, [...(topics.get(item.category) || []), item]));
+    return [...topics.values()].flatMap(list => list.map((item, i) => ({ item, place: (i + 0.5) / list.length })))
+        .sort((a, b) => a.place - b.place).map(({ item }) => item);
+}
+
 function planTodayRound(vocabulary, today = getLocalDateKey()) {
     const all = listVocabWords(vocabulary);
     const byWord = new Map(all.map(item => [item.word, item]));
@@ -250,7 +260,7 @@ function planTodayRound(vocabulary, today = getLocalDateKey()) {
 
     const mistakes = scheduled.filter(item => item.misses > 0 && isDue(item)).sort(byDue);
     const learned = scheduled.filter(item => item.misses === 0 && item.level === NEW_WORD_LEVEL && isDue(item)).sort(byDue);
-    const unseen = all.filter(item => item.level === NEW_WORD_LEVEL && !reviews[item.word]);
+    const unseen = spreadTopics(all.filter(item => item.level === NEW_WORD_LEVEL)).filter(item => !reviews[item.word]);
     const isUnresolved = (word) => {
         const { misses, mastered } = getWordSchedule(reviews[word]?.history);
         return misses > 0 && !mastered;
@@ -259,7 +269,11 @@ function planTodayRound(vocabulary, today = getLocalDateKey()) {
     const warmUps = shuffled(all.filter(item => item.level === WARM_UP_LEVEL && !isUnresolved(item.word)))
         .sort((a, b) => (reviews[a.word]?.lastSeen || 0) - (reviews[b.word]?.lastSeen || 0));
 
-    const pick = (list, kind, count) => list.splice(0, Math.max(count, 0)).map(item => ({ ...item, kind }));
+    const pick = (list, kind, count) => list.splice(0, Math.max(count, 0)).map((item) => {
+        // Once a word was spelled from its sound, the next question gives only the meaning.
+        const fromMeaning = item.level === NEW_WORD_LEVEL && kind !== 'new' && item.recalls > 0;
+        return { ...item, kind, fromMeaning };
+    });
     const past = pick(mistakes, 'mistake', ROUND_PAST_MISTAKES);
     const fresh = pick(unseen, 'new', ROUND_NEW_WORDS);
     let left = ROUND_SIZE - past.length - fresh.length;

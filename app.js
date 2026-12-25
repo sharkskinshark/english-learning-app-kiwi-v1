@@ -473,6 +473,7 @@ const CLOUD_SYNC_KEYS = [
   'englishAppProgress',
   'englishAppReview',
   'englishAppSessions',
+  'englishAppPracticeTime',
   'englishAppNotebook',
   'englishAppPoints',
   'englishAppRewards',
@@ -1724,7 +1725,8 @@ function getCategoryEmoji(category) {
     // Legacy/custom categories used elsewhere in the UI
     nouns: '📚',
     actions: '🏃',
-    descriptions: '✨'
+    descriptions: '✨',
+    little_words: '🔤'
   };
   return emojis[category] || '🔖';
 }
@@ -3731,6 +3733,8 @@ function mergeCloudDataForKey(key, localValue, remoteValue) {
       return mergeReviewData(localValue, remoteValue);
     case 'englishAppSessions':
       return mergePracticeSessions(localValue, remoteValue);
+    case 'englishAppPracticeTime':
+      return mergePracticeTime(localValue, remoteValue);
     case 'englishAppNotebook':
       return mergeNotebookData(localValue, remoteValue);
     case 'englishAppPoints':
@@ -4193,7 +4197,8 @@ function prettyCategoryLabel(key) {
     jobs: '💼 Jobs',
     emotions: '😊 Emotions',
     travel: '✈️ Travel',
-    communication: '💬 Communication'
+    communication: '💬 Communication',
+    little_words: '🔤 Little Words'
   };
   if (MAP[key]) return MAP[key];
   // Title-case and replace underscores as a fallback

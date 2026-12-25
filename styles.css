@@ -7305,10 +7305,36 @@ body.goal-animation-active .goal-stage-inner {
 
 /* 今天 and 筆記 (today.js) replace the page; the 更多 tab shows the page above the tab bar. */
 body.learner-view #mainContent,
-body.learner-view #kiwi-container,
+body.learner-view:not(.kiwi-lane) #kiwi-container,
 body.learner-view #kiwiToggleBtn,
 body.learner-view .daily-notification {
   display: none !important;
+}
+
+/* On 今天 the two kiwis run in their own lane (.lane in today.js), so they never cover a button. */
+body.learner-view.kiwi-lane #kiwi-container {
+  position: absolute;
+  top: var(--kiwi-lane-top);
+  left: var(--kiwi-lane-left);
+  right: auto;
+  width: var(--kiwi-lane-width);
+  bottom: auto;
+  height: 104px;
+  overflow: hidden;
+  overflow: clip visible; /* a jump or a lift may rise above the lane */
+}
+
+body.learner-view.kiwi-lane .kiwi-family {
+  zoom: 0.6;
+  --family-width: 240px;
+  pointer-events: none; /* never in the way of a tap */
+}
+
+/* A phone on its side has no room for the lane. */
+@media (max-height: 500px) {
+  body.learner-view.kiwi-lane #kiwi-container {
+    display: none !important;
+  }
 }
 
 /* A transform on body would make position: fixed scroll away with the page. */
