@@ -105,7 +105,9 @@
         padding: 6px max(8px, calc(50vw - 300px)) calc(8px + env(safe-area-inset-bottom)); }
       nav button { padding: 0; border: 0; min-height: 52px; font-weight: 700; }
       nav [aria-current] { background: #d4e6b8; }
-      svg { display: block; margin: 0 auto; width: 100%; height: 120px; }
+      .totals { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid #dbe8c8; }
+      .figures { display: flex; flex-wrap: wrap; gap: 0 24px; font-size: 18px; }
+      .figures b { font-size: 40px; line-height: 1.2; font-variant-numeric: tabular-nums; }
       @media (min-width: 700px) {
         .cols { grid-template-columns: 1fr 1fr; align-items: start; }
         .word { font-size: 38px; }
@@ -192,16 +194,16 @@
 
     /* ---------- 今天 ---------- */
 
-    // The kiwi's seeds show how many questions the round has.
-    function kiwiPicture(count) {
-        const seeds = Array.from({ length: count }, (_, i) => {
-            const angle = (360 / count) * i;
-            return `<ellipse cx="60" cy="27" rx="3.5" ry="6" transform="rotate(${angle} 60 60)"/>`;
-        }).join('');
-        const holder = el('div');
-        holder.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="#7a5230"/>` +
-            `<circle cx="60" cy="60" r="52" fill="#8dbf3f"/><circle cx="60" cy="60" r="19" fill="#f4f7dc"/><g fill="#1f2d12">${seeds}</g></svg>`;
-        return holder;
+    function totalsPanel() {
+        const { days, minutes, since } = getPracticeTotals();
+        const hours = Math.floor(minutes / 60);
+        const figure = (value, unit) => [el('b', {}, String(value)), ` ${unit} `];
+        return el('.totals', {},
+            el('h2', {}, '累積練習'),
+            el('.figures', {},
+                el('span', {}, figure(days, '天')),
+                el('span', {}, hours > 0 && figure(hours, '小時'), figure(minutes % 60, hours > 0 ? '分' : '分鐘'))),
+            el('p.soft', {}, since ? `從 ${since.replaceAll('-', '/')} 開始記錄` : '練完第一題就開始累積'));
     }
 
     // An empty strip: environment.js animates the kiwis outside this shadow root,
@@ -246,7 +248,7 @@
             kiwiLane(),
             el('.grid.cols', {},
                 el('section.card', {},
-                    plan.words.length > 0 && kiwiPicture(plan.words.length),
+                    totalsPanel(),
                     ['mistake', 'learned', 'warmup', 'new'].filter(count).map(kind => row(KIND_LABELS[kind], `${count(kind)} 個`)),
                     plan.words.length > 0
                         ? button('開始練習', () => startRound(plan.words), 'primary')
