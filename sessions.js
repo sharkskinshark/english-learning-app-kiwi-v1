@@ -201,6 +201,7 @@ document.addEventListener('visibilitychange', () => {
 // Keeps an unfinished round as it is and stops counting time for it.
 function closeSessionLog() {
     flushSessionLog();
+    if (activeSessionLog?.seen) scheduleAccountSync();
     activeSessionLog = null;
 }
 

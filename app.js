@@ -465,7 +465,6 @@ const PROGRESS_KEY = 'englishAppProgress';
 const IDENTITY_STORE_KEY = 'englishAppIdentityProfiles';
 const ACTIVE_IDENTITY_KEY = 'englishAppActiveIdentity';
 const USERNAME_KEY_FALLBACK = 'englishAppUsername';
-const AUTO_CLOUD_SYNC_KEY = 'englishAppAutoCloudSync';
 const EVENT_SECTION_COLLAPSED_KEY = 'englishAppEventSectionCollapsed';
 const REPORT_ARCHIVE_KEY = 'englishAppMonthlyHtmlReports';
 const MAX_REPORT_ARCHIVE = 80;
@@ -519,12 +518,7 @@ const resultMessage = document.getElementById('resultMessage');
 const correctAnswer = document.getElementById('correctAnswer');
 const correctSpelling = document.getElementById('correctSpelling');
 const wordImage = document.getElementById('wordImage');
-const usernameInputField = document.getElementById('usernameInput');
 const loadingMessage = document.getElementById('loadingMessage');
-const cloudPullBtn = document.getElementById('cloudPullBtn');
-const cloudPushBtn = document.getElementById('cloudPushBtn');
-const autoCloudSyncChk = document.getElementById('autoCloudSyncChk');
-const autoCloudSyncLabel = document.getElementById('autoCloudSyncLabel');
 const reportMonthInput = document.getElementById('reportMonthInput');
 const generateMonthlyReportBtn = document.getElementById('generateMonthlyReportBtn');
 const openLatestReportBtn = document.getElementById('openLatestReportBtn');
@@ -532,8 +526,6 @@ const refreshReportHistoryBtn = document.getElementById('refreshReportHistoryBtn
 const openDashboardBtn = document.getElementById('openDashboardBtn');
 const googleSignInContainer = document.getElementById('googleSignInContainer');
 const googleSignOutBtn = document.getElementById('googleSignOutBtn');
-const existingGoogleLoginBtn = document.getElementById('existingGoogleLoginBtn');
-const registerProfileBtn = document.getElementById('registerProfileBtn');
 const authStatusHint = document.getElementById('authStatusHint');
 const identitySection = document.getElementById('identitySection');
 const identityToggleBtn = document.getElementById('identityToggleBtn');
@@ -543,7 +535,6 @@ const topUserBar = document.getElementById('topUserBar');
 const topUserName = document.getElementById('topUserName');
 const topUserEmail = document.getElementById('topUserEmail');
 const topUserLogoutBtn = document.getElementById('topUserLogoutBtn');
-const cloudSyncPanel = document.querySelector('.cloud-sync-panel');
 
 const backendAuthState = {
   backendEnabled: false,
@@ -551,8 +542,7 @@ const backendAuthState = {
   signedIn: false,
   user: null
 };
-let googleSignInInitialized = false;
-// Practice is open to everyone. This only tells a signed-in, registered user from a guest.
+// Tells a signed-in, registered user from a guest.
 let registeredSessionActive = false;
 let identitySectionCollapsed = false;
 let eventSectionCollapsed = localStorage.getItem(EVENT_SECTION_COLLAPSED_KEY) === '1';
@@ -2222,9 +2212,7 @@ function finishSession(){
   updateReviewCountDisplay();
   progressSection.classList.remove('hidden');
 
-  triggerAutoCloudSync('session complete').catch(() => {
-    // Auto sync is best-effort; keep UX responsive even if upload fails.
-  });
+  syncAccount();
 }
 
 function awardAchievements() {
@@ -2267,9 +2255,7 @@ function recordCompletedRound(words) {
   } finally {
     session = previousSession;
   }
-  triggerAutoCloudSync('session complete').catch(() => {
-    // Auto sync is best-effort, the round is already saved on this device.
-  });
+  syncAccount();
 }
 
 if (typeof touchSessionLog === 'function') {
@@ -2663,48 +2649,8 @@ function saveIdentityStore(store) {
   }
 }
 
-function normalizeNickname(raw) {
-  return (raw || '').trim();
-}
-
 function normalizeEmail(raw) {
   return (raw || '').trim().toLowerCase();
-}
-
-const IDENTITY_PLACEHOLDER_NAME = '2. 暱稱';
-
-function applyIdentityInputPlaceholders() {
-  if (usernameInputField) usernameInputField.placeholder = IDENTITY_PLACEHOLDER_NAME;
-}
-
-function resetIdentityInputFields() {
-  if (usernameInputField) usernameInputField.value = '';
-  applyIdentityInputPlaceholders();
-}
-
-function getSignedInGoogleEmail() {
-  return normalizeEmail(backendAuthState.user?.email || '');
-}
-
-function findIdentityByGoogleEmail(email, store = loadIdentityStore()) {
-  const target = normalizeEmail(email);
-  if (!target) return null;
-
-  for (const [key, profile] of Object.entries(store)) {
-    if (!profile || typeof profile !== 'object') continue;
-    if (normalizeEmail(profile.googleEmail) === target) {
-      return { key, profile };
-    }
-  }
-  return null;
-}
-
-function findIdentityByNickname(nickname, store = loadIdentityStore()) {
-  const key = normalizeNickname(nickname).toLowerCase();
-  if (!key) return null;
-  const profile = store[key];
-  if (!profile || typeof profile !== 'object') return null;
-  return { key, profile };
 }
 
 function buildDefaultIdentityStats() {
@@ -2718,7 +2664,7 @@ function buildDefaultIdentityStats() {
 }
 
 function upsertLocalIdentityProfile(rawProfile = {}) {
-  const nickname = normalizeNickname(rawProfile.nickname || '');
+  const nickname = (rawProfile.nickname || '').trim();
   const googleEmail = normalizeEmail(rawProfile.googleEmail || '');
 
   if (!nickname || !googleEmail) return null;
@@ -2740,42 +2686,13 @@ function upsertLocalIdentityProfile(rawProfile = {}) {
     nickname,
     googleEmail,
     createdAt: existing?.createdAt || now,
-    lastLoginAt: now,
+    lastLoginAt: existing?.lastLoginAt || now,
     stats: existing?.stats || buildDefaultIdentityStats()
   };
 
   saveIdentityStore(store);
   localStorage.setItem(ACTIVE_IDENTITY_KEY, key);
   return { key, profile: store[key] };
-}
-
-async function fetchIdentityProfileFromBackend() {
-  if (!backendAuthState.backendEnabled || !backendAuthState.signedIn) {
-    return { ok: false, reason: 'backend-or-session-disabled', profile: null };
-  }
-
-  const result = await fetchBackendJson('/api/auth/session', {
-    method: 'POST',
-    body: { action: 'me' }
-  });
-  if (result.status === 401) {
-    return { ok: false, reason: 'unauthorized', profile: null };
-  }
-  if (!result.ok) {
-    return { ok: false, reason: result.data?.error || 'failed', profile: null };
-  }
-
-  return {
-    ok: true,
-    reason: 'ok',
-    profile: result.data?.profile || null
-  };
-}
-
-function fillIdentityInputs(profile) {
-  if (!profile) return;
-  const usernameInput = document.getElementById('usernameInput');
-  if (usernameInput) usernameInput.value = profile.nickname || '';
 }
 
 function updateTopUserBar(profile = null, email = '') {
@@ -2815,10 +2732,6 @@ function setRegisteredSession(active, profile = null, email = '') {
   const wasActive = registeredSessionActive;
   registeredSessionActive = !!active;
 
-  if (cloudSyncPanel) {
-    cloudSyncPanel.classList.toggle('hidden', !registeredSessionActive);
-  }
-
   if (registeredSessionActive) {
     if (typeof moveGuestCalendarToCurrentUser === 'function') moveGuestCalendarToCurrentUser();
     if (typeof markCalendarLoginUsage === 'function') markCalendarLoginUsage(new Date());
@@ -2835,209 +2748,11 @@ function setRegisteredSession(active, profile = null, email = '') {
   updateIdentitySectionVisibility();
 }
 
-async function syncAuthGateFromCurrentState({ silent = false } = {}) {
-  if (!backendAuthState.signedIn) {
-    setRegisteredSession(false);
-    if (!silent) {
-      setIdentityHint('目前是訪客模式，可以直接練習。登入 Gmail 並註冊後，才能使用雲端同步和排行榜。');
-    }
-    return false;
-  }
-
-  const email = getSignedInGoogleEmail();
-  if (!email) {
-    setRegisteredSession(false);
-    if (!silent) setIdentityHint('目前無法讀取 Gmail 信箱，請重新登入。', true);
-    return false;
-  }
-
-  const store = loadIdentityStore();
-  const activeKey = localStorage.getItem(ACTIVE_IDENTITY_KEY) || '';
-  const activeProfile = activeKey ? store[activeKey] : null;
-
-  if (activeProfile && normalizeEmail(activeProfile.googleEmail) === email) {
-    resetIdentityInputFields();
-    syncUsernameAcrossFeatures(activeProfile.nickname);
-    setRegisteredSession(true, activeProfile, email);
-    if (!silent) setIdentityHint(`登入成功：${activeProfile.nickname}（${email}）`);
-    return true;
-  }
-
-  const linked = findIdentityByGoogleEmail(email, store);
-  if (linked) {
-    localStorage.setItem(ACTIVE_IDENTITY_KEY, linked.key);
-    resetIdentityInputFields();
-    syncUsernameAcrossFeatures(linked.profile.nickname);
-    setRegisteredSession(true, linked.profile, email);
-    if (!silent) setIdentityHint(`歡迎回來：${linked.profile.nickname}（${email}）`);
-    return true;
-  }
-
-  const remoteIdentity = await fetchIdentityProfileFromBackend();
-  if (remoteIdentity.ok && remoteIdentity.profile) {
-    const synced = upsertLocalIdentityProfile(remoteIdentity.profile);
-    if (synced?.profile && normalizeEmail(synced.profile.googleEmail) === email) {
-      resetIdentityInputFields();
-      syncUsernameAcrossFeatures(synced.profile.nickname);
-      setRegisteredSession(true, synced.profile, email);
-      if (!silent) setIdentityHint(`歡迎回來：${synced.profile.nickname}（${email}）`);
-      return true;
-    }
-  }
-
-  setRegisteredSession(false);
-  if (!silent) {
-    setIdentityHint('可以直接練習。要使用雲端同步和排行榜，請填入步驟 2 暱稱後按「完成註冊」。');
-  }
-  return false;
-}
-
-async function signInRegisteredByGoogleOnly() {
-  if (!backendAuthState.signedIn) {
-    setIdentityHint('請先完成 Gmail 登入。', true);
-    return false;
-  }
-
-  const email = getSignedInGoogleEmail();
-  if (!email) {
-    setIdentityHint('無法取得 Gmail 信箱，請重新登入。', true);
-    return false;
-  }
-
-  let linked = findIdentityByGoogleEmail(email);
-  if (!linked) {
-    const remoteIdentity = await fetchIdentityProfileFromBackend();
-    if (remoteIdentity.ok && remoteIdentity.profile) {
-      const synced = upsertLocalIdentityProfile(remoteIdentity.profile);
-      if (synced) linked = synced;
-    }
-  }
-
-  if (!linked || !linked.profile) {
-    setIdentityHint('找不到此 Gmail 的註冊資料，請先輸入暱稱完成註冊。', true);
-    return false;
-  }
-
-  localStorage.setItem(ACTIVE_IDENTITY_KEY, linked.key);
-  resetIdentityInputFields();
-  syncUsernameAcrossFeatures(linked.profile.nickname);
-  setRegisteredSession(true, linked.profile, email);
-  setIdentityHint(`已使用 Gmail 登入：${linked.profile.nickname}`);
-  return true;
-}
-
-function setIdentityHint(message, isError = false) {
-  const hint = document.getElementById('identityHint');
-  if (!hint) return;
-  hint.textContent = message;
-  hint.classList.toggle('error', !!isError);
-}
-
 function syncUsernameAcrossFeatures(name) {
   if (!name) return;
   localStorage.setItem(USERNAME_KEY_FALLBACK, name);
   if (typeof setUsername === 'function') setUsername(name);
   if (typeof displayLeaderboards === 'function') displayLeaderboards();
-}
-
-async function saveOrSignInIdentityProfile(name, options = {}) {
-  const nickname = normalizeNickname(name);
-  const googleEmail = normalizeEmail(options.googleEmail || '');
-
-  if (!nickname) {
-    setIdentityHint('請先輸入名稱。', true);
-    return { ok: false, reason: 'missing-nickname' };
-  }
-  if (!googleEmail) {
-    setIdentityHint('請先完成 Gmail 登入，才能註冊。', true);
-    return { ok: false, reason: 'missing-google-email' };
-  }
-
-  const localStore = loadIdentityStore();
-  const localNicknameOwner = findIdentityByNickname(nickname, localStore);
-  const localNicknameOwnerEmail = normalizeEmail(localNicknameOwner?.profile?.googleEmail || '');
-  if (localNicknameOwner && localNicknameOwnerEmail && localNicknameOwnerEmail !== googleEmail) {
-    setIdentityHint('此名稱已被其他人註冊，請更換名稱。', true);
-    return { ok: false, reason: 'nickname-taken' };
-  }
-
-  if (backendAuthState.backendEnabled && backendAuthState.signedIn) {
-    const remote = await fetchBackendJson('/api/auth/session', {
-      method: 'POST',
-      body: { action: 'register', nickname }
-    });
-
-    if (!remote.ok) {
-      const reason = String(remote.data?.reason || 'identity-conflict');
-      const reasonHintMap = {
-        'missing-nickname': '請先輸入名稱。',
-        'nickname-taken': '此名稱已被其他人註冊，請更換名稱。',
-        'email-taken': '此 Gmail 已綁定其他帳號，請改用原帳號登入。',
-        'nickname-mismatch': '此 Gmail 已綁定其他名稱，無法更換。',
-        'email-mismatch': '此名稱已綁定不同 Gmail，請改用原本帳號登入。'
-      };
-      setIdentityHint(reasonHintMap[reason] || (remote.data?.error || '身份資料驗證失敗。'), true);
-      return { ok: false, reason };
-    }
-
-    const synced = upsertLocalIdentityProfile(remote.data?.profile || {
-      nickname,
-      googleEmail
-    });
-
-    if (!synced?.profile) {
-      setIdentityHint('註冊資料同步失敗，請再試一次。', true);
-      return { ok: false, reason: 'local-sync-failed' };
-    }
-
-    syncUsernameAcrossFeatures(synced.profile.nickname);
-    setIdentityHint(`註冊成功：${synced.profile.nickname}（${synced.profile.googleEmail}）`);
-    if (typeof showNotification === 'function') {
-      showNotification('👤 註冊完成', `已註冊：${synced.profile.nickname}`);
-    }
-
-    return { ok: true, key: synced.key, profile: synced.profile };
-  }
-
-  const key = nickname.toLowerCase();
-  const store = localStore;
-  const now = Date.now();
-  const existing = store[key];
-
-  const linkedByEmail = findIdentityByGoogleEmail(googleEmail, store);
-  if (linkedByEmail && linkedByEmail.key !== key) {
-    localStorage.setItem(ACTIVE_IDENTITY_KEY, linkedByEmail.key);
-    resetIdentityInputFields();
-    syncUsernameAcrossFeatures(linkedByEmail.profile.nickname);
-    setRegisteredSession(true, linkedByEmail.profile, googleEmail);
-    setIdentityHint(`此 Gmail 已綁定 ${linkedByEmail.profile.nickname}，已直接登入。`);
-    return { ok: true, key: linkedByEmail.key, profile: linkedByEmail.profile };
-  }
-
-  if (existing && existing.googleEmail && normalizeEmail(existing.googleEmail) !== googleEmail) {
-    setIdentityHint('此名稱已綁定不同 Gmail，請改用原本帳號登入。', true);
-    return { ok: false, reason: 'email-mismatch' };
-  }
-
-  store[key] = {
-    ...existing,
-    nickname,
-    googleEmail,
-    createdAt: existing?.createdAt || now,
-    lastLoginAt: now,
-    stats: existing?.stats || buildDefaultIdentityStats()
-  };
-
-  saveIdentityStore(store);
-  localStorage.setItem(ACTIVE_IDENTITY_KEY, key);
-  syncUsernameAcrossFeatures(nickname);
-
-  setIdentityHint(`註冊成功：${nickname}（${googleEmail}）`);
-  if (typeof showNotification === 'function') {
-    showNotification('👤 註冊完成', `已註冊：${nickname}`);
-  }
-
-  return { ok: true, key, profile: store[key] };
 }
 
 function restoreActiveIdentityFromStorage() {
@@ -3048,11 +2763,7 @@ function restoreActiveIdentityFromStorage() {
   const profile = store[activeKey];
   if (!profile) return;
 
-  const usernameInput = document.getElementById('usernameInput');
-  if (usernameInput) usernameInput.value = profile.nickname || '';
-
   syncUsernameAcrossFeatures(profile.nickname);
-  setIdentityHint(`歡迎回來：${profile.nickname}。`);
 }
 
 function recordIdentitySessionSummary() {
@@ -3099,20 +2810,6 @@ function setAuthStatusHint(message, isError = false) {
   authStatusHint.classList.toggle('error', !!isError);
 }
 
-function updateIdentityRegistrationControls() {
-  const signedIn = !!backendAuthState.signedIn;
-
-  if (usernameInputField) {
-    usernameInputField.disabled = !signedIn;
-    usernameInputField.readOnly = !signedIn;
-    usernameInputField.placeholder = IDENTITY_PLACEHOLDER_NAME;
-  }
-
-  if (registerProfileBtn) {
-    registerProfileBtn.disabled = !signedIn || cloudSyncBusy;
-  }
-}
-
 function readStorageValue(key) {
   const raw = localStorage.getItem(key);
   if (raw === null) return undefined;
@@ -3145,38 +2842,7 @@ function uniqStrings(values) {
   return Array.from(new Set((values || []).filter(v => typeof v === 'string')));
 }
 
-function loadAutoCloudSyncPreference() {
-  return localStorage.getItem(AUTO_CLOUD_SYNC_KEY) === '1';
-}
-
-function saveAutoCloudSyncPreference(enabled) {
-  localStorage.setItem(AUTO_CLOUD_SYNC_KEY, enabled ? '1' : '0');
-}
-
-function updateCloudSyncControlLabels() {
-  if (cloudPullBtn) cloudPullBtn.textContent = '從雲端下載';
-  if (cloudPushBtn) cloudPushBtn.textContent = '上傳到雲端';
-
-  if (autoCloudSyncLabel) {
-    autoCloudSyncLabel.textContent = '每次完成練習後自動上傳（帳號雲端）';
-  }
-
-  if (googleSignOutBtn) {
-    googleSignOutBtn.textContent = '登出 Gmail 帳號';
-    googleSignOutBtn.classList.toggle('hidden', !backendAuthState.signedIn);
-    googleSignOutBtn.disabled = cloudSyncBusy;
-  }
-  if (googleSignInContainer) {
-    googleSignInContainer.classList.toggle('hidden', backendAuthState.signedIn);
-  }
-  if (existingGoogleLoginBtn) {
-    existingGoogleLoginBtn.classList.add('hidden');
-    existingGoogleLoginBtn.disabled = true;
-  }
-
-  updateIdentityRegistrationControls();
-}
-
+const BACKEND_TIMEOUT_MS = 20000;
 async function fetchBackendJson(path, options = {}) {
   const headers = {
     Accept: 'application/json',
@@ -3194,258 +2860,36 @@ async function fetchBackendJson(path, options = {}) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(path, init);
-  let data = {};
+  // Status 0 means that the server could not be reached.
   try {
-    data = await response.json();
+    const response = await fetch(path, { ...init, signal: AbortSignal.timeout?.(BACKEND_TIMEOUT_MS) });
+    const data = await response.json().catch(() => ({}));
+    return { ok: response.ok, status: response.status, data };
   } catch {
-    data = {};
+    return { ok: false, status: 0, data: {} };
   }
-
-  return {
-    ok: response.ok,
-    status: response.status,
-    data
-  };
 }
 
-function describeSignedInUser(user) {
-  if (!user || typeof user !== 'object') return '已登入。';
-  const name = (user.name || '').trim();
-  const email = (user.email || '').trim();
-  if (name && email) return `已登入：${name} (${email})。`;
-  return `已登入：${name || email || 'Gmail 帳號'}。`;
-}
-
-async function refreshBackendSessionState({ silent = false } = {}) {
-  if (!backendAuthState.backendEnabled) {
-    backendAuthState.signedIn = false;
-    backendAuthState.user = null;
-    updateCloudSyncControlLabels();
-    setRegisteredSession(false);
-    return false;
-  }
-
-  const result = await fetchBackendJson('/api/auth/session');
-  if (!result.ok) {
-    if (!silent) setAuthStatusHint('帳號會話檢查失敗，請重新登入。', true);
-    backendAuthState.signedIn = false;
-    backendAuthState.user = null;
-    updateCloudSyncControlLabels();
-    setRegisteredSession(false);
-    return false;
-  }
-
-  backendAuthState.signedIn = !!result.data?.authenticated;
-  backendAuthState.user = backendAuthState.signedIn ? (result.data.user || null) : null;
-  updateCloudSyncControlLabels();
-
-  if (!silent) {
-    if (backendAuthState.signedIn) {
-      setAuthStatusHint(`${describeSignedInUser(backendAuthState.user)} 帳號雲端同步已啟用。`);
-    } else {
-      setAuthStatusHint('請先登入 Gmail，才能使用雲端同步。');
-    }
-  }
-
-  await syncAuthGateFromCurrentState({ silent });
-
-  return backendAuthState.signedIn;
-}
-
-async function handleGoogleCredentialResponse(response) {
-  const idToken = response?.credential || '';
-  if (!idToken) {
-    setAuthStatusHint('Gmail 登入未回傳憑證。', true);
-    return;
-  }
-
-  setAuthStatusHint('正在登入 Gmail...');
-  const result = await fetchBackendJson('/api/auth/google-login', {
-    method: 'POST',
-    body: { idToken }
-  });
-
-  if (!result.ok) {
-    setAuthStatusHint(result.data?.error || 'Gmail 登入失敗。', true);
-    return;
-  }
-
-  backendAuthState.signedIn = true;
-  backendAuthState.user = result.data?.user || null;
-  updateCloudSyncControlLabels();
-  setAuthStatusHint(`${describeSignedInUser(backendAuthState.user)} 帳號雲端同步已啟用。`);
-  setCloudSyncHint('帳號雲端同步已啟用，請使用「從雲端下載 / 上傳到雲端」。');
-  await syncAuthGateFromCurrentState({ silent: false });
-}
-
-function renderGoogleSignInButton() {
-  if (!backendAuthState.backendEnabled || !backendAuthState.googleClientId) return;
-  if (!googleSignInContainer) return;
-  if (!window.google?.accounts?.id) return;
-
+let googleSignInReady = false;
+function renderGoogleSignInButtons() {
+  if (googleSignInReady) return;
+  googleSignInReady = true;
   window.google.accounts.id.initialize({
     client_id: backendAuthState.googleClientId,
     callback: handleGoogleCredentialResponse
   });
-
-  googleSignInContainer.innerHTML = '';
-  window.google.accounts.id.renderButton(googleSignInContainer, {
-    theme: 'outline',
-    size: 'large',
-    shape: 'pill',
-    text: 'signin_with',
-    width: 260
+  // One in 更多, one on the account screen.
+  [googleSignInContainer, document.getElementById('accountGoogleButton')].forEach((container) => {
+    if (!container) return;
+    window.google.accounts.id.renderButton(container, {
+      theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'zh_TW', width: 260
+    });
   });
-  googleSignInInitialized = true;
 }
 
-function tryInitGoogleSignIn(attempt = 0) {
-  if (!backendAuthState.backendEnabled || !googleSignInContainer || googleSignInInitialized) return;
-  if (window.google?.accounts?.id) {
-    renderGoogleSignInButton();
-    return;
-  }
-  if (attempt >= 30) {
-    setAuthStatusHint('Gmail 登入元件載入失敗，請重新整理後再試。', true);
-    return;
-  }
-  setTimeout(() => tryInitGoogleSignIn(attempt + 1), 200);
-}
-
-async function initBackendAccountSync() {
-  const result = await fetchBackendJson('/api/auth/config');
-  if (!result.ok) {
-    setAuthStatusHint('本機預覽無法連線 Gmail 登入服務，請用 Vercel 網址測試登入。');
-    updateCloudSyncControlLabels();
-    return;
-  }
-
-  backendAuthState.backendEnabled = !!result.data?.backendEnabled;
-  backendAuthState.googleClientId = (result.data?.googleClientId || '').trim();
-
-  if (!backendAuthState.backendEnabled || !backendAuthState.googleClientId) {
-    setAuthStatusHint('帳號雲端同步尚未完成設定。', true);
-    updateCloudSyncControlLabels();
-    return;
-  }
-
-  await refreshBackendSessionState();
-  tryInitGoogleSignIn();
-}
-
-async function signOutBackendAccount() {
-  if (window.google?.accounts?.id) {
-    try {
-      window.google.accounts.id.disableAutoSelect();
-      if (backendAuthState.user?.email) {
-        window.google.accounts.id.revoke(backendAuthState.user.email, () => {});
-      }
-    } catch {
-      // Keep logout flow resilient even if Google SDK revoke fails.
-    }
-  }
-
-  const result = await fetchBackendJson('/api/auth/logout', { method: 'POST' });
-  if (!result.ok) {
-    setAuthStatusHint(result.data?.error || '登出失敗，請再試一次。', true);
-    return;
-  }
-
-  backendAuthState.signedIn = false;
-  backendAuthState.user = null;
-  updateCloudSyncControlLabels();
-  setAuthStatusHint('已登出 Gmail 帳號。');
-  setCloudSyncHint('已登出，請先登入 Gmail 才能上傳或下載雲端資料。');
-  // Later guest practice on this browser must not be credited to this account.
-  localStorage.removeItem(ACTIVE_IDENTITY_KEY);
-  localStorage.removeItem(USERNAME_KEY_FALLBACK);
-  setRegisteredSession(false);
-  setIdentityHint('你已登出，仍可用訪客模式練習。');
-}
-
-async function pullCloudSnapshotFromBackend() {
-  setCloudSyncBusy(true);
-  setCloudSyncHint('正在從帳號雲端下載資料...');
-  try {
-    const result = await fetchBackendJson('/api/sync/pull');
-    if (result.status === 401) {
-      backendAuthState.signedIn = false;
-      backendAuthState.user = null;
-      updateCloudSyncControlLabels();
-      setAuthStatusHint('登入會話已過期，請重新登入。', true);
-      throw new Error('登入會話已過期，請重新登入。');
-    }
-    if (!result.ok) {
-      throw new Error(result.data?.error || '雲端下載失敗。');
-    }
-
-    const payload = result.data?.payload;
-    if (!payload) {
-      setCloudSyncHint('目前雲端尚無可下載資料。', true);
-      return;
-    }
-
-    const activeKey = localStorage.getItem(ACTIVE_IDENTITY_KEY) || '';
-    const localPayload = buildCloudPayload(activeKey, getCloudNickname());
-    applyCloudPayload(mergeCloudPayload(localPayload, payload));
-    setCloudSyncHint('已下載雲端資料，並與這個瀏覽器的進度合併。');
-    if (typeof showNotification === 'function') {
-      showNotification('☁️ 雲端下載完成', '已載入帳號雲端資料。');
-    }
-  } catch (err) {
-    setCloudSyncHint(err?.message || '雲端下載失敗。', true);
-  } finally {
-    setCloudSyncBusy(false);
-  }
-}
-
-async function pushCloudSnapshotToBackend(options = {}) {
-  const auto = !!options.auto;
-  const activeKey = localStorage.getItem(ACTIVE_IDENTITY_KEY) || '';
-  const nickname = getCloudNickname();
-  const localPayload = buildCloudPayload(activeKey, nickname);
-
-  setCloudSyncBusy(true);
-  setCloudSyncHint('正在上傳本機資料到帳號雲端...');
-  try {
-    // Merge with the cloud copy first. If it cannot be read, stop instead of overwriting it.
-    // 409 means another browser uploaded in between, so read and merge again.
-    let result;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      result = await fetchBackendJson('/api/sync/pull');
-      if (!result.ok) break;
-
-      const remotePayload = result.data?.payload;
-      const payload = fitCloudPayload(remotePayload ? mergeCloudPayload(localPayload, remotePayload) : localPayload);
-      result = await fetchBackendJson('/api/sync/push', {
-        method: 'POST',
-        body: { payload, baseUpdatedAt: result.data?.updatedAt || null }
-      });
-      if (result.status !== 409) break;
-    }
-
-    if (result.status === 401) {
-      backendAuthState.signedIn = false;
-      backendAuthState.user = null;
-      updateCloudSyncControlLabels();
-      setAuthStatusHint('登入會話已過期，請重新登入。', true);
-      throw new Error('登入會話已過期，請重新登入。');
-    }
-
-    if (!result.ok) {
-      throw new Error(result.data?.error || '雲端上傳失敗。');
-    }
-
-    setCloudSyncHint('已上傳，並與雲端原有的進度合併。');
-    if (!auto && typeof showNotification === 'function') {
-      showNotification('☁️ 雲端上傳完成', `已上傳：${nickname}`);
-    }
-  } catch (err) {
-    setCloudSyncHint(err?.message || '雲端上傳失敗。', true);
-  } finally {
-    setCloudSyncBusy(false);
-  }
+function tryInitGoogleSignIn() {
+  if (window.google?.accounts?.id) renderGoogleSignInButtons();
+  else window.onGoogleLibraryLoad = renderGoogleSignInButtons;
 }
 
 function mergeProgressData(localValue, remoteValue) {
@@ -3814,17 +3258,11 @@ function fitCloudPayload(payload) {
 }
 
 function getCloudNickname() {
-  const activeKey = localStorage.getItem(ACTIVE_IDENTITY_KEY);
-  const store = loadIdentityStore();
-  if (activeKey && store[activeKey]?.nickname) return store[activeKey].nickname;
-
-  const typed = normalizeNickname(document.getElementById('usernameInput')?.value || '');
-  if (typed) return typed;
-
-  return (localStorage.getItem(USERNAME_KEY_FALLBACK) || 'Anonymous').trim() || 'Anonymous';
+  const profile = loadIdentityStore()[localStorage.getItem(ACTIVE_IDENTITY_KEY) || ''];
+  return profile?.nickname || localStorage.getItem(USERNAME_KEY_FALLBACK) || 'Anonymous';
 }
 
-function buildCloudPayload(identityKey, nickname) {
+function buildCloudPayload() {
   const data = {};
   CLOUD_SYNC_KEYS.forEach((key) => {
     const value = readStorageValue(key);
@@ -3835,8 +3273,8 @@ function buildCloudPayload(identityKey, nickname) {
     meta: {
       schemaVersion: 1,
       exportedAt: new Date().toISOString(),
-      identityKey: identityKey || '',
-      nickname,
+      identityKey: localStorage.getItem(ACTIVE_IDENTITY_KEY) || '',
+      nickname: getCloudNickname(),
       source: 'browser'
     },
     data
@@ -3874,164 +3312,20 @@ function applyCloudPayload(payload) {
   window.dispatchEvent(new CustomEvent('cloud:applied'));
 }
 
-let cloudSyncBusy = false;
-function setCloudSyncBusy(isBusy) {
-  cloudSyncBusy = !!isBusy;
-  if (cloudPullBtn) cloudPullBtn.disabled = cloudSyncBusy;
-  if (cloudPushBtn) cloudPushBtn.disabled = cloudSyncBusy;
-  updateCloudSyncControlLabels();
-}
-
-function ensureSignedInForCloudSync() {
-  if (!backendAuthState.backendEnabled) {
-    setAuthStatusHint('伺服器尚未完成帳號雲端設定。', true);
-    setCloudSyncHint('伺服器尚未完成帳號雲端設定。', true);
-    return false;
-  }
-  if (!backendAuthState.signedIn) {
-    setAuthStatusHint('請先登入 Gmail。');
-    setCloudSyncHint('請先登入 Gmail。');
-    return false;
-  }
-  return true;
-}
-
-function shouldAutoCloudSync() {
-  return !!autoCloudSyncChk?.checked;
-}
-
-async function triggerAutoCloudSync(reason = 'session-complete') {
-  if (!registeredSessionActive || !shouldAutoCloudSync()) return;
-
-  if (!ensureSignedInForCloudSync()) return;
-
-  setCloudSyncHint(`已啟用自動上傳，正在同步（${reason}）...`);
-  await pushCloudSnapshot({ auto: true });
-}
-
-async function pullCloudSnapshot() {
-  if (cloudSyncBusy) return;
-
-  if (!ensureSignedInForCloudSync()) return;
-  await pullCloudSnapshotFromBackend();
-}
-
-async function pushCloudSnapshot(options = {}) {
-  if (cloudSyncBusy) return;
-
-  if (!ensureSignedInForCloudSync()) return;
-  await pushCloudSnapshotToBackend(options);
-}
-
-// Username handling
-const saveUsernameBtn = document.getElementById('saveUsername');
-if (saveUsernameBtn) {
-  saveUsernameBtn.addEventListener('click', () => {
-    const input = document.getElementById('usernameInput');
-    const name = normalizeNickname(input?.value);
-    if (!name) return;
-
-    syncUsernameAcrossFeatures(name);
-    const store = loadIdentityStore();
-    const profile = store[name.toLowerCase()];
-    if (profile) {
-      localStorage.setItem(ACTIVE_IDENTITY_KEY, name.toLowerCase());
-      setIdentityHint(`已登入：${profile.nickname}。`);
-    } else {
-      setIdentityHint(`已暫存名稱：${name}。請再完成 Gmail 註冊。`);
-    }
-
-    if (typeof showNotification === 'function') {
-      showNotification('👤 名稱已更新', `目前名稱：${name}`);
-    }
-  });
-}
-
-if (registerProfileBtn) {
-  registerProfileBtn.addEventListener('click', async () => {
-    if (!backendAuthState.signedIn) {
-      setIdentityHint('請先登入 Gmail，並填入暱稱後再完成註冊。', true);
-      return;
-    }
-
-    const usernameInput = document.getElementById('usernameInput');
-    const result = await saveOrSignInIdentityProfile(
-      usernameInput?.value,
-      { googleEmail: getSignedInGoogleEmail() }
-    );
-
-    if (!result?.ok) return;
-    setRegisteredSession(true, result.profile, getSignedInGoogleEmail());
-    resetIdentityInputFields();
-  });
-}
-
-if (existingGoogleLoginBtn) {
-  existingGoogleLoginBtn.addEventListener('click', async () => {
-    await signInRegisteredByGoogleOnly();
-  });
-}
-
-if (usernameInputField) {
-  let nicknameCheckTimer = null;
-  const NICKNAME_CHECK_DEBOUNCE_MS = 250;
-  const clearNicknameWarning = () => {
-    const hint = document.getElementById('identityHint');
-    if (hint?.dataset.warningSource === 'nickname-taken') {
-      setIdentityHint('');
-      delete hint.dataset.warningSource;
-    }
-  };
-  usernameInputField.addEventListener('input', () => {
-    if (nicknameCheckTimer) window.clearTimeout(nicknameCheckTimer);
-    nicknameCheckTimer = window.setTimeout(() => {
-      const typed = normalizeNickname(usernameInputField.value || '');
-      if (!typed) { clearNicknameWarning(); return; }
-      const owner = findIdentityByNickname(typed);
-      if (!owner) { clearNicknameWarning(); return; }
-      const currentEmail = normalizeEmail(getSignedInGoogleEmail() || '');
-      const ownerEmail = normalizeEmail(owner.profile?.googleEmail || '');
-      if (currentEmail && ownerEmail === currentEmail) { clearNicknameWarning(); return; }
-      setIdentityHint('此暱稱已被使用，請更換。', true);
-      const hint = document.getElementById('identityHint');
-      if (hint) hint.dataset.warningSource = 'nickname-taken';
-    }, NICKNAME_CHECK_DEBOUNCE_MS);
-  });
-}
-
 if (googleSignOutBtn) {
   googleSignOutBtn.addEventListener('click', async () => {
-    await signOutBackendAccount();
+    await signOutAccount();
   });
 }
 
 if (topUserLogoutBtn) {
   topUserLogoutBtn.addEventListener('click', async () => {
-    await signOutBackendAccount();
+    await signOutAccount();
   });
 }
 
-if (cloudPullBtn) {
-  cloudPullBtn.addEventListener('click', async () => {
-    await pullCloudSnapshot();
-  });
-}
-
-if (cloudPushBtn) {
-  cloudPushBtn.addEventListener('click', async () => {
-    await pushCloudSnapshot();
-  });
-}
-
-if (autoCloudSyncChk) {
-  autoCloudSyncChk.checked = loadAutoCloudSyncPreference();
-  autoCloudSyncChk.addEventListener('change', () => {
-    saveAutoCloudSyncPreference(autoCloudSyncChk.checked);
-    setCloudSyncHint(autoCloudSyncChk.checked
-      ? '已啟用自動上傳，每次完成練習後會同步到帳號雲端。'
-      : '已停用自動上傳。');
-  });
-}
+document.getElementById('syncNowBtn')?.addEventListener('click', syncAccount);
+document.getElementById('addGuestRecordsBtn')?.addEventListener('click', addGuestRecords);
 
 if (reportMonthInput) {
   if (!reportMonthInput.value) reportMonthInput.value = currentYearMonth();
@@ -4084,18 +3378,14 @@ if (eventToggleBtn) {
 }
 
 renderReportHistoryList();
-updateCloudSyncControlLabels();
+updateAccountControls();
 initVoiceSelector();
 initVoiceHelp();
-applyIdentityInputPlaceholders();
 setRegisteredSession(false);
 
 restoreActiveIdentityFromStorage();
 
-initBackendAccountSync().catch((err) => {
-  setAuthStatusHint(err?.message || '後端登入初始化失敗，請重新整理後再試。', true);
-  setRegisteredSession(false);
-});
+connectAccount();
 
 // Update leaderboard on session completion
 function updateLeaderboardsOnFinish() {

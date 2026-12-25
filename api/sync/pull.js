@@ -11,10 +11,11 @@ module.exports = async function handler(req, res) {
 
     const state = await pullUserState(user.id);
     if (!state) {
-      return sendJson(res, 200, { payload: null, updatedAt: null });
+      return sendJson(res, 200, { userId: user.id, payload: null, updatedAt: null });
     }
 
     return sendJson(res, 200, {
+      userId: user.id,
       payload: state.state_json,
       updatedAt: state.updated_at
     });

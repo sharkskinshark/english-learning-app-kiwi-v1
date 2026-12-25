@@ -96,6 +96,9 @@
       .reward span { overflow-wrap: anywhere; min-width: 0; }
       .grid { display: grid; gap: 14px; }
       .lane { height: 104px; }
+      .account main { max-width: 480px; }
+      .account h1 { text-align: center; }
+      .google { min-height: 44px; display: grid; justify-items: center; }
       @media (max-height: 500px) { .lane { display: none; } }
       .bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
       .bar i { height: 8px; border-radius: 4px; background: #cfdfb8; }
@@ -666,6 +669,57 @@
         ];
     }
 
+    /* ---------- 帳號 ---------- */
+
+    function signInCard({ message, trial, optional }) {
+        return el('section.card', {},
+            el('p', {}, '先登入 Gmail 再開始練習。每個帳號只有一份進度，換 iPhone 或 iPad 都會接著練。'),
+            message && el('p.tip', { role: 'alert' }, message),
+            !trial && el('.google', {}, el('slot', { name: 'google' })),
+            !trial && el('p.soft', {}, '在同一台裝置登入一次就好，之後打開會直接進到「今天」。看不到登入按鈕時，請檢查網路，再重新整理。'),
+            optional && button('先不登入，直接練習', () => setAccountScreen(null)),
+            trial && el('p.tip', {}, '這是預覽網址，不能用 Google 登入。試用的紀錄只留在這個瀏覽器，不會帶到正式網站。'),
+            trial && button('不登入，試用看看', startTrial, 'primary'));
+    }
+
+    function firstSignInCards({ profile, records }) {
+        const message = el('p', { role: 'alert' });
+        const nickname = !profile && el('input.field', { id: 'nickname', type: 'text', maxlength: '20', autocomplete: 'off' });
+        const submit = async (addRecords) => {
+            if (nickname && !nickname.value.trim()) { message.textContent = '請先輸入暱稱。'; nickname.focus(); return; }
+            const buttons = [...root.querySelectorAll('button')];
+            buttons.forEach((item) => { item.disabled = true; });
+            const { error } = await submitFirstSignIn({ nickname: nickname && nickname.value.trim(), addRecords }) || {};
+            message.textContent = error || '';
+            buttons.forEach((item) => { item.disabled = false; });
+        };
+        return [
+            nickname && el('section.card', {}, el('label', { for: 'nickname' }, '孩子的暱稱'), nickname,
+                el('p.soft', {}, '請不要用真實全名。每個 Gmail 只能設定一次。')),
+            records && el('section.card', {}, el('h2', {}, '這台裝置有登入前的練習'),
+                row('練習', `${records.days} 天，${records.minutes} 分鐘`),
+                row('還沒記牢的字', `${records.waiting} 個`),
+                row('點數', `${records.points} 點`),
+                el('p', {}, '要加進這個帳號嗎？如果是別人練的，請選「不要加入」。')),
+            message,
+            records
+                ? [button('加進這個帳號', () => submit(true), 'primary'), button('不要加入', () => submit(false))]
+                : button('開始使用', () => submit(true), 'primary'),
+            button('換一個 Gmail', signOutAccount, 'plain')
+        ];
+    }
+
+    function accountView() {
+        const screen = getAccountScreen();
+        return [
+            kiwiLane(),
+            el('h1', {}, screen.kind === 'first' ? '第一次登入' : 'Kiwi 英文練習'),
+            screen.kind === 'sign-in' && signInCard(screen),
+            screen.kind === 'first' && firstSignInCards(screen),
+            screen.kind === 'loading' && el('.card', {}, el('p', { role: 'status' }, screen.message))
+        ];
+    }
+
     /* ---------- Shell ---------- */
 
     function openTab(next) {
@@ -677,12 +731,12 @@
     }
 
     function render() {
-        const view = round ? 'round' : tab;
+        const view = round ? 'round' : getAccountScreen() ? 'account' : tab;
         document.body.classList.toggle('learner-view', view !== 'more');
-        const content = { round: roundView, today: todayView, notes: notesView, progress: progressView, points: pointsView, parent: parentView, more: () => [] }[view]();
+        const content = { round: roundView, today: todayView, notes: notesView, progress: progressView, points: pointsView, parent: parentView, account: accountView, more: () => [] }[view]();
         const app = el(`.app.${view}`, { lang: 'zh-Hant' },
             view !== 'more' && el('main', {}, content),
-            !round && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
+            !round && view !== 'account' && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
                 el('button', { type: 'button', 'aria-current': (tab === 'parent' ? 'points' : tab) === key ? 'page' : null, onclick: () => openTab(key) }, label))));
         root.replaceChildren(el('style', {}, CSS), app);
         placeKiwis();
@@ -709,7 +763,9 @@
     root.host.addEventListener('click', touchSessionLog);
     root.host.addEventListener('input', touchSessionLog);
     window.addEventListener('vocab:loaded', () => { if (!round) render(); });
-    window.addEventListener('cloud:applied', () => { if (!round) render(); });
+    window.addEventListener('account:changed', () => { if (!round) { render(); window.scrollTo(0, 0); } });
+    // Not while the parent types a new reward: drawing again would empty the field.
+    window.addEventListener('cloud:applied', () => { if (!round && !root.activeElement?.matches('input')) render(); });
     // A tab left open overnight must not show yesterday's round.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !round && tab !== 'more') render(); });
     render();
