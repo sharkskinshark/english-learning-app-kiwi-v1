@@ -5186,7 +5186,7 @@ footer.notes{margin-top:12px;color:#657786;font-size:0.9rem}
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
 }
 
@@ -6797,7 +6797,7 @@ button:hover, .btn:hover { opacity: 0.6 !important; transform: none !important; 
 }
 
 /* =======================================================
-   GOAL INTRO ANIMATION (full shields entry overlay)
+   GOAL ANIMATION (full shields, played when a goal is reached)
    All classes are namespaced with .goal- to avoid collision
    with existing .kiwi / .kiwi-family / .confetti rules.
    ======================================================= */
@@ -6829,142 +6829,18 @@ body.goal-flow-fading #mainContent {
   pointer-events: auto !important;
   transition: opacity 520ms ease;
 }
-
-.goal-intro-screen,
 .goal-stage {
   font-family: "Segoe UI", Arial, sans-serif !important;
   color: var(--goal-ink);
   box-sizing: border-box;
 }
-
-.goal-intro-screen *,
-.goal-intro-screen *::before,
-.goal-intro-screen *::after,
 .goal-stage *,
 .goal-stage *::before,
 .goal-stage *::after {
   box-sizing: border-box;
 }
-
-.goal-intro-screen[hidden],
 .goal-stage[hidden] {
   display: none !important;
-}
-
-.goal-intro-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 24%, rgba(247, 201, 72, 0.2), transparent 28%),
-    repeating-linear-gradient(135deg, rgba(39, 49, 66, 0.035) 0 2px, transparent 2px 18px),
-    var(--goal-paper);
-  transition: opacity 520ms ease, transform 520ms ease;
-}
-
-.goal-intro-screen.is-exiting {
-  opacity: 0;
-  transform: scale(1.02);
-  pointer-events: none;
-}
-
-.goal-intro-content {
-  width: min(680px, 100%);
-  text-align: center;
-  --goal-fit-scale: 1;
-  transform: scale(var(--goal-fit-scale));
-  transform-origin: center center;
-}
-
-.goal-crest-button {
-  position: relative;
-  width: min(260px, 68vw);
-  aspect-ratio: 1;
-  border: 0;
-  border-radius: 50%;
-  padding: 24px;
-  background: rgba(255, 255, 255, 0.76);
-  box-shadow: 0 22px 62px rgba(54, 63, 77, 0.18);
-  cursor: pointer;
-  animation: goal-breathe 2.2s ease-in-out infinite;
-}
-
-.goal-crest-button::before {
-  content: "";
-  position: absolute;
-  inset: -12px;
-  border: 2px solid rgba(247, 201, 72, 0.54);
-  border-radius: 50%;
-  opacity: 0.8;
-  animation: goal-ripple 2.2s ease-out infinite;
-  pointer-events: none;
-}
-
-.goal-crest-button:hover,
-.goal-crest-button:focus-visible {
-  outline: none;
-  border: 0;
-  transform: translateY(-2px);
-}
-
-.goal-crest-button svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  filter: drop-shadow(0 14px 18px rgba(39, 49, 66, 0.12));
-}
-
-.goal-tap-tooltip {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 12px);
-  transform: translateX(-50%) translateY(8px);
-  padding: 8px 14px;
-  border-radius: 999px;
-  color: #ffffff;
-  background: rgba(39, 49, 66, 0.92);
-  font-size: 18px;
-  font-weight: 800;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 180ms ease, transform 180ms ease;
-}
-
-.goal-tap-tooltip::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translateX(-50%);
-  border: 7px solid transparent;
-  border-top-color: rgba(39, 49, 66, 0.92);
-}
-
-.goal-crest-button:hover .goal-tap-tooltip,
-.goal-crest-button:focus-visible .goal-tap-tooltip {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-  animation: goal-tap-nudge 760ms ease-in-out infinite;
-}
-
-.goal-intro-title {
-  margin: 22px 0 0;
-  font-size: clamp(26px, 5vw, 46px);
-  font-weight: 750;
-  line-height: 1.1;
-  color: var(--goal-ink);
-}
-
-.goal-intro-subtitle {
-  margin: 12px 0 0;
-  color: var(--goal-muted);
-  font-size: clamp(16px, 2.2vw, 22px);
-  line-height: 1.45;
 }
 
 .goal-stage {
@@ -7373,19 +7249,11 @@ body.goal-animation-active .goal-stage-inner {
   100% { opacity: 0; transform: scale(1.22); }
 }
 
-@keyframes goal-tap-nudge {
-  0%, 100% { transform: translateX(-50%) translateY(0); }
-  50% { transform: translateX(-50%) translateY(-5px); }
-}
-
 @media (max-width: 760px) {
   .goal-stage-inner {
     width: min(100vw - 20px, 560px);
     padding: 12px 0 16px;
   }
-  .goal-intro-screen { padding: 14px; }
-  .goal-crest-button { width: min(188px, 58vw); padding: 18px; }
-  .goal-tap-tooltip { font-size: 15px; }
   .goal-hero { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; margin-bottom: 10px; }
   .goal-hero h1 { font-size: clamp(26px, 8vw, 36px); }
   .goal-subtitle { margin-top: 6px; font-size: clamp(13px, 3.6vw, 16px); line-height: 1.28; }
@@ -7427,12 +7295,36 @@ body.goal-animation-active .goal-stage-inner {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .goal-intro-screen,
-  .goal-intro-screen *,
   .goal-stage,
   .goal-stage * {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* 今天 and 筆記 (today.js) replace the page; the 更多 tab shows the page above the tab bar. */
+body.learner-view #mainContent,
+body.learner-view #kiwi-container,
+body.learner-view #kiwiToggleBtn,
+body.learner-view .daily-notification {
+  display: none !important;
+}
+
+/* A transform on body would make position: fixed scroll away with the page. */
+body {
+  -webkit-transform: none !important;
+  transform: none !important;
+}
+
+body.learner-view {
+  padding: 0 !important;
+}
+
+body:not(.learner-view) #mainContent {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+body:not(.learner-view) #kiwiToggleBtn {
+  bottom: calc(84px + env(safe-area-inset-bottom)) !important;
 }

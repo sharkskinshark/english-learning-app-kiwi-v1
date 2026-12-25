@@ -1,0 +1,467 @@
+// The learner's screens: 今天 (one daily round) and 筆記 (mistake notebook).
+// They live in a shadow root, because styles.css forces its own look on every
+// button and input of the page with !important rules.
+(function () {
+    'use strict';
+
+    const WEEK_GOAL_DAYS = 4;
+    const WEEK_GOAL_KEY = 'englishAppWeekGoalCelebrated';
+    const SLOW_SPEECH = 0.6;
+    const KIND_LABELS = { mistake: '以前錯過的字', learned: '複習學過的 Flyers 字', warmup: 'Movers 保溫', new: 'Flyers 新字' };
+    const TABS = [['today', '今天'], ['notes', '筆記'], ['more', '更多']];
+    const FILTERS = [['', '全部'], ['sound', '發音'], ['spelling', '拼法'], ['order', '順序'], ['meaning', '意思']];
+
+    const CSS = `
+      :host { all: initial; display: block; }
+      * { box-sizing: border-box; }
+      .app { --ink: #1f2d12; --soft: #55644a; --green: #3f6b14; --line: #b9cf9c;
+        min-height: 100vh; min-height: 100dvh; background: #e9f2dc; color: var(--ink);
+        font: 400 16px/1.5 'Andika', 'Noto Sans TC', sans-serif; -webkit-text-size-adjust: 100%;
+        padding: calc(20px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+      .app.more { min-height: 0; padding: 0; background: none; }
+      .app.round { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+      main { max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
+      h1, h2, p { margin: 0; }
+      h1 { font-size: 24px; line-height: 1.35; }
+      h2 { font-size: 17px; line-height: 1.4; }
+      .card { background: #fff; border-radius: 20px; padding: 16px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+      .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .row strong { white-space: nowrap; }
+      p:empty { display: none; }
+      /* Floats, so that a late message never moves a button away from the finger. */
+      p[data-speech] { position: fixed; z-index: 10002; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+        width: min(92vw, 440px); padding: 10px 14px; border-radius: 12px; background: #1f2d12; color: #fff; pointer-events: none; }
+      .round p[data-speech] { bottom: calc(16px + env(safe-area-inset-bottom)); }
+      .soft { font-size: 14px; color: var(--soft); }
+      button { font: 600 16px/1.4 'Andika', 'Noto Sans TC', sans-serif; color: var(--ink); background: #fff; border: 2px solid var(--line);
+        border-radius: 14px; min-height: 48px; padding: 8px 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      button:focus-visible, input:focus-visible { outline: 3px solid #1f2d12; outline-offset: 2px; }
+      button:active { background: #eef5e2; }
+      button:disabled { opacity: .55; cursor: default; }
+      .primary { background: var(--green); border-color: var(--green); color: #fff; font-size: 18px; font-weight: 700; min-height: 52px; border-radius: 16px; }
+      .primary:active { background: #335710; }
+      .left { text-align: left; }
+      .plain { border: 0; background: none; padding: 0 4px; min-height: 44px; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      input { width: 100%; height: 60px; border: 2px solid #6f9a35; border-radius: 14px; padding: 0 14px; color: var(--ink); background: #fbfdf6;
+        font: 400 28px 'Andika', sans-serif; letter-spacing: 2px; -webkit-appearance: none; appearance: none; }
+      label { font-weight: 700; }
+      .emoji { font-size: 56px; line-height: 1.15; }
+      .meaning { font-size: 22px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+      .word { font-size: 32px; line-height: 1.3; font-weight: 700; letter-spacing: 1px; overflow-wrap: anywhere; }
+      .typed { font-size: 26px; line-height: 1.3; letter-spacing: 2px; overflow-wrap: anywhere; }
+      .kk { font-size: 21px; line-height: 1.4; }
+      mark { background: #ffd84d; color: inherit; border-radius: 6px; padding: 0 2px; }
+      .typed mark { background: #f6cfc0; }
+      .chunks { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chunk { display: grid; justify-items: center; min-width: 38px; padding: 4px 8px; border-radius: 10px; background: #eef5e2; }
+      .chunk b { font-size: 22px; line-height: 1.3; }
+      .chunk span { font-size: 16px; line-height: 1.4; }
+      .chunk .silent { font: 400 12px/1.9 'Noto Sans TC', sans-serif; color: var(--soft); }
+      .chunk.missed { background: #ffe58a; }
+      .gap { width: 10px; }
+      .tip { background: #fff3bf; border-radius: 10px; padding: 8px 12px; font-size: 15px; }
+      .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+      .day { display: grid; justify-items: center; gap: 4px; font-size: 14px; }
+      .day i { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #6f9a35; display: grid; place-items: center; font-style: normal; font-size: 14px; }
+      .day.done i { background: var(--green); border-color: var(--green); color: #fff; }
+      .day.now span { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+      .filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+      .filters button { min-height: 44px; padding: 0; font-size: 15px; }
+      .filters [aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+      .grid { display: grid; gap: 14px; }
+      .bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+      .bar i { height: 8px; border-radius: 4px; background: #cfdfb8; }
+      .bar i.good { background: var(--green); } .bar i.bad { background: #d9a400; } .bar i.now { background: #1f2d12; }
+      nav { position: fixed; z-index: 10001; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #dbe8c8;
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+        padding: 6px max(8px, calc(50vw - 300px)) calc(8px + env(safe-area-inset-bottom)); }
+      nav button { border: 0; min-height: 52px; font-weight: 700; }
+      nav [aria-current] { background: #d4e6b8; }
+      svg { display: block; margin: 0 auto; width: 100%; height: 120px; }
+      @media (min-width: 700px) {
+        .cols { grid-template-columns: 1fr 1fr; align-items: start; }
+        .word { font-size: 38px; }
+      }`;
+
+    const root = document.getElementById('kiwiApp').attachShadow({ mode: 'open' });
+    let tab = 'today';
+    let filter = '';
+    let round = null;
+    let speechNoteTimer = 0;
+
+    /* ---------- Small helpers ---------- */
+
+    // Text always goes in as text nodes: what the child typed is never parsed as HTML.
+    function el(tag, props = {}, ...children) {
+        const [name, ...classes] = tag.split('.');
+        const node = document.createElement(name || 'div');
+        if (classes.length) node.className = classes.join(' ');
+        Object.entries(props).forEach(([key, value]) => {
+            if (value === false || value === null || typeof value === 'undefined') return;
+            if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+            else node.setAttribute(key, value === true ? '' : value);
+        });
+        node.append(...children.flat(Infinity).filter(child => child !== null && child !== false && typeof child !== 'undefined'));
+        return node;
+    }
+
+    const button = (label, onclick, kind = '') => el(`button${kind ? '.' + kind : ''}`, { type: 'button', onclick }, label);
+    const row = (label, value) => el('.row', {}, el('span', {}, label), el('strong', {}, value));
+
+    function say(word, slow = false) {
+        const note = root.querySelector('[data-speech]');
+        if (note) note.textContent = '';
+        speakWord(word, slow ? { rateScale: SLOW_SPEECH } : {});
+    }
+
+    window.addEventListener('speech:feedback', (event) => {
+        const note = root.querySelector('[data-speech]');
+        if (!note) return;
+        note.textContent = event.detail.isError ? '聲音沒有播出來，請再按一次，或到「更多」換一個英文聲音。' : '';
+        clearTimeout(speechNoteTimer);
+        speechNoteTimer = setTimeout(() => { note.textContent = ''; }, 5000);
+    });
+
+    const listenButtons = word => [
+        el('.pair', {}, button('聽發音', () => say(word)), button('慢慢聽', () => say(word, true))),
+        el('p', { 'data-speech': true, role: 'status' })
+    ];
+
+    function chunkRow(word, missed = []) {
+        const phonetics = getWordPhonetics(word);
+        if (!phonetics) return null;
+        const missedAt = new Set(missed.map(chunk => chunk.start));
+        return el('.chunks', { role: 'group', 'aria-label': '字母和聲音的對應' }, phonetics.chunks.map(chunk => (chunk.space
+            ? el('span.gap')
+            : el(`.chunk${missedAt.has(chunk.start) ? '.missed' : ''}`, {}, el('b', { lang: 'en' }, chunk.letters),
+                chunk.sound ? el('span', {}, chunk.sound) : el('span.silent', {}, '不發音')))));
+    }
+
+    function kkText(word) {
+        const phonetics = getWordPhonetics(word);
+        return phonetics ? el('span.kk', {}, `[${phonetics.kk}]`) : null;
+    }
+
+    const markedLetters = marks => marks.map(({ letter, differs }) => (differs ? el('mark', {}, letter) : letter));
+
+    const wordInput = (id, onEnter) => el('input', {
+        id, type: 'text', lang: 'en', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done',
+        onkeydown: (event) => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); onEnter(); } }
+    });
+
+    const normalizeAnswer = text => text.trim().toLowerCase().replace(/[‘’`´]/g, "'").replace(/[‐-―]/g, '-').replace(/\s+/g, ' ');
+
+    function describeDay(dateKey) {
+        const today = getLocalDateKey();
+        if (dateKey <= today) return '今天';
+        if (dateKey === addDays(today, 1)) return '明天';
+        const [, month, day] = dateKey.split('-').map(Number);
+        return `${month}/${day}`;
+    }
+
+    /* ---------- 今天 ---------- */
+
+    // The kiwi's seeds show how many questions the round has.
+    function kiwiPicture(count) {
+        const seeds = Array.from({ length: count }, (_, i) => {
+            const angle = (360 / count) * i;
+            return `<ellipse cx="60" cy="27" rx="3.5" ry="6" transform="rotate(${angle} 60 60)"/>`;
+        }).join('');
+        const holder = el('div');
+        holder.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="#7a5230"/>` +
+            `<circle cx="60" cy="60" r="52" fill="#8dbf3f"/><circle cx="60" cy="60" r="19" fill="#f4f7dc"/><g fill="#1f2d12">${seeds}</g></svg>`;
+        return holder;
+    }
+
+    function getWeek() {
+        const now = new Date();
+        const today = getLocalDateKey(now);
+        const monday = addDays(today, -((now.getDay() + 6) % 7));
+        const sessions = getPracticeSessions();
+        return ['一', '二', '三', '四', '五', '六', '日'].map((name, i) => {
+            const date = addDays(monday, i);
+            const ms = sessions.filter(entry => entry.date === date && entry.seen > 0).map(entry => Number(entry.activeMs) || 0);
+            return { name, date, isToday: date === today, minutes: ms.length ? Math.max(1, Math.round(ms.reduce((a, b) => a + b, 0) / 60000)) : 0 };
+        });
+    }
+
+    function weekCard() {
+        const week = getWeek();
+        const practised = week.filter(day => day.minutes).length;
+        const missing = WEEK_GOAL_DAYS - practised;
+        return el('section.card', {},
+            el('h2', {}, `這週練了 ${practised} 天`),
+            el('.days', {}, week.map(day => el(`.day${day.minutes ? '.done' : ''}${day.isToday ? '.now' : ''}`,
+                { role: 'img', 'aria-label': `星期${day.name}，${day.minutes ? `練了 ${day.minutes} 分鐘` : '沒有練習'}` },
+                el('span', {}, day.name), el('i', {}, day.minutes || '')))),
+            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再練 ${missing} 天就達到本週目標。` : '本週目標達成了。'));
+    }
+
+    function todayView() {
+        if (!Object.keys(vocab).length) return [el('h1', {}, '今天的練習'), el('.card', {}, el('p', {}, '單字正在載入。如果等很久，請重新整理。'))];
+        const plan = planTodayRound(vocab);
+        const count = kind => plan.words.filter(item => item.kind === kind).length;
+        const waiting = getNotebookEntries().filter(entry => !entry.mastered);
+        return [
+            el('h1', {}, '今天的練習'),
+            el('.grid.cols', {},
+                el('section.card', {},
+                    plan.words.length > 0 && kiwiPicture(plan.words.length),
+                    ['mistake', 'learned', 'warmup', 'new'].filter(count).map(kind => row(KIND_LABELS[kind], `${count(kind)} 個`)),
+                    plan.words.length > 0
+                        ? button('開始練習', () => startRound(plan.words), 'primary')
+                        : el('p', {}, '今天沒有要練的字，明天再來。想多練可以到「更多」。'),
+                    plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`)),
+                el('.grid', {}, weekCard(),
+                    // No spellings here: these words may come up as soon as the round starts.
+                    waiting.length > 0 && button(`還有 ${waiting.length} 個字沒記牢，看筆記`, () => openTab('notes'), 'left')))
+        ];
+    }
+
+    /* ---------- One round ---------- */
+
+    function startRound(words) {
+        const now = Date.now();
+        endPracticeSession();
+        round = { id: now, words, index: 0, step: '', results: [], corrected: [], typed: '', cause: '' };
+        startSessionLog({ mode: 'spelling', isReview: false, level: 'mixed', category: 'today', total: words.length });
+        openQuestion();
+    }
+
+    function openQuestion() {
+        const item = round.words[round.index];
+        Object.assign(round, { step: item.kind === 'new' ? 'learn' : 'spell', typed: '', cause: '' });
+        render();
+        say(item.word);
+    }
+
+    function answer(typed) {
+        const item = round.words[round.index];
+        const correct = normalizeAnswer(typed) === normalizeAnswer(item.word);
+        // A new word was on screen a moment ago, so it does not count as recalled yet.
+        const hinted = item.kind === 'new';
+        const phase = item.kind === 'new' ? 'learn' : 'review';
+        logSessionAnswer(item.word, { mode: 'spelling', correct, hinted });
+        saveForReview(item, correct, {
+            mode: 'spelling', phase, hinted, typedAnswer: typed.trim(), questionKey: `today-${round.id}-${round.index}`
+        });
+        if (correct) {
+            updateChallengesForAction('word_complete');
+            updateChallengesForAction(phase === 'review' ? 'review_complete' : 'perfect_spell');
+        }
+        round.results[round.index] = correct;
+        Object.assign(round, { typed: typed.trim(), step: correct ? 'right' : 'why' });
+        render();
+        say(item.word);
+    }
+
+    function nextQuestion() {
+        round.index++;
+        if (round.index < round.words.length) openQuestion();
+        else finishRound();
+    }
+
+    function finishRound() {
+        round.log = finishSessionLog();
+        recordCompletedRound(round.words.map((item, i) => ({ ...item, correct: !!round.results[i] })));
+        round.step = 'done';
+        render();
+        celebrateWeekGoal();
+    }
+
+    function celebrateWeekGoal() {
+        const week = getWeek();
+        if (week.filter(day => day.minutes).length < WEEK_GOAL_DAYS) return;
+        try {
+            if (localStorage.getItem(WEEK_GOAL_KEY) === week[0].date) return;
+            localStorage.setItem(WEEK_GOAL_KEY, week[0].date);
+        } catch {
+            return; // Without storage it would play after every round.
+        }
+        window.playGoalCelebration?.('本週目標達成', `這週已經練了 ${WEEK_GOAL_DAYS} 天。`);
+    }
+
+    function leaveRound() {
+        closeSessionLog();
+        round = null;
+        openTab('today');
+    }
+
+    const clueCard = item => el('section.card', {},
+        el('p.soft', {}, KIND_LABELS[item.kind]),
+        item.emoji && el('.emoji', { 'aria-hidden': 'true' }, item.emoji),
+        el('p.meaning', { lang: 'en' }, item.meaning),
+        listenButtons(item.word));
+
+    const wordCard = (item, missed, ...extra) => el('section.card', {},
+        el('.row', {}, el('p.word', { lang: 'en' }, item.word), item.emoji && el('span.emoji', { 'aria-hidden': 'true' }, item.emoji)),
+        kkText(item.word), chunkRow(item.word, missed), ...extra, listenButtons(item.word));
+
+    const STEPS = {
+        learn: item => [
+            el('.grid.cols', {},
+                wordCard(item, []),
+                el('section.card', {}, el('p.soft', {}, `Flyers 新字，主題是 ${prettyCategoryLabel(item.category)}`), el('p.meaning', { lang: 'en' }, item.meaning),
+                    el('p', {}, '聽一次，看每段字母唸什麼音，再蓋起來拼。'),
+                    button('蓋起來，我來拼', () => { round.step = 'spell'; render(); }, 'primary')))
+        ],
+        spell: (item) => {
+            const submit = () => { if (input.value.trim()) answer(input.value); else input.focus(); };
+            const input = wordInput('spell', submit);
+            return [el('.grid.cols', {}, clueCard(item),
+                el('section.card', {}, el('label', { for: 'spell' }, '把這個字拼出來'), input,
+                    button('檢查', submit, 'primary'), button('我不會，看答案', () => answer(''))))];
+        },
+        right: item => [
+            el('h1', {}, item.kind === 'mistake' ? '你想起來了' : '答對了'),
+            wordCard(item, []),
+            button(round.index + 1 < round.words.length ? '下一題' : '看結果', nextQuestion, 'primary')
+        ],
+        why: (item) => {
+            const marks = compareSpelling(round.typed, item.word);
+            const suggested = suggestMistakeCause(item.word, round.typed);
+            const choose = (cause) => {
+                saveMistakeCause(item.word, cause, suggested);
+                Object.assign(round, { cause, step: 'tip' });
+                render();
+            };
+            return [el('.grid.cols', {},
+                el('section.card', {},
+                    round.typed && [el('p.soft', {}, '你寫的'), el('p.typed', { lang: 'en' }, markedLetters(marks.typed))],
+                    el('p.soft', {}, '正確拼法'),
+                    el('p.word', { lang: 'en' }, round.typed ? markedLetters(marks.word) : item.word)),
+                el('section.card', {}, el('h2', {}, '剛才是哪裡卡住？'),
+                    Object.entries(MISTAKE_CAUSES).filter(([cause]) => round.typed || cause === 'sound' || cause === 'spelling').map(([cause, { choice }]) =>
+                        button([choice, cause === suggested && el('span.soft', {}, '（可能是這個）')], () => choose(cause), 'left'))))];
+        },
+        tip: (item) => {
+            const missed = getMissedChunks(item.word, round.typed);
+            const tip = getMemoryTip(item.word, round.typed, round.cause);
+            return [
+                el('p', {}, `這次的原因：${MISTAKE_CAUSES[round.cause].choice}`),
+                wordCard(item, missed, tip && el('p.tip', {}, tip)),
+                button('蓋起來，再拼一次', () => { round.step = 'again'; render(); }, 'primary')
+            ];
+        },
+        again: (item) => {
+            const hint = el('p', { role: 'status' });
+            const submit = () => {
+                if (!input.value.trim()) { input.focus(); return; }
+                if (normalizeAnswer(input.value) !== normalizeAnswer(item.word)) {
+                    hint.textContent = '還差一點。可以再改，或回去看一次。';
+                    input.focus();
+                    return;
+                }
+                logSessionCorrection(item.word);
+                round.corrected.push(item.word);
+                round.step = 'fixed';
+                render();
+            };
+            const input = wordInput('again', submit);
+            return [el('.grid.cols', {}, clueCard(item),
+                el('section.card', {}, el('label', { for: 'again' }, '再拼一次'), input, hint,
+                    button('完成訂正', submit, 'primary'), button('回去看一次', () => { round.step = 'tip'; render(); })))];
+        },
+        fixed: item => [
+            el('h1', {}, '訂正好了'),
+            el('section.card', {}, el('p.word', { lang: 'en' }, item.word), el('p', {}, '這個字已經排進明天的複習。')),
+            button(round.index + 1 < round.words.length ? '下一題' : '看結果', nextQuestion, 'primary')
+        ],
+        done: () => {
+            const { log } = round;
+            const missed = round.words.filter((item, i) => !round.results[i]).map(item => item.word);
+            return [
+                el('h1', {}, '這一回練完了'),
+                el('section.card', {},
+                    row('第一次就拼對', `${round.results.filter(Boolean).length} / ${round.words.length}`),
+                    round.corrected.length > 0 && row('當場訂正', `${round.corrected.length} 個`),
+                    log.fixedWords.length > 0 && row('克服以前的錯誤', `${log.fixedWords.length} 個`),
+                    log.repeatedWords.length > 0 && row('以前錯過，這次又錯', `${log.repeatedWords.length} 個`),
+                    row('練習時間', `${Math.max(1, Math.round(log.activeMs / 60000))} 分鐘`)),
+                missed.length > 0 && el('section.card', {}, el('h2', {}, '明天會再複習'), el('p', { lang: 'en' }, missed.join('、'))),
+                button('回到今天', () => { round = null; openTab('today'); }, 'primary'),
+                button('看我的筆記', () => { round = null; openTab('notes'); })
+            ];
+        }
+    };
+
+    function roundView() {
+        const { index, words, step, results } = round;
+        if (step === 'done') return STEPS.done();
+        return [
+            el('.row', {}, button('離開', leaveRound, 'plain'), el('span', {}, `第 ${index + 1} 題，共 ${words.length} 題`)),
+            el('.bar', { 'aria-hidden': 'true' }, words.map((_, i) => {
+                const state = i in results ? (results[i] ? '.good' : '.bad') : (i === index ? '.now' : '');
+                return el(`i${state}`);
+            })),
+            STEPS[step](words[index])
+        ];
+    }
+
+    /* ---------- 筆記 ---------- */
+
+    function noteCard(entry) {
+        const typed = entry.typedAnswers[0] || '';
+        const causeText = entry.cause === 'meaning' ? '意思' : MISTAKE_CAUSES[entry.cause]?.label;
+        const tip = getMemoryTip(entry.word, typed, entry.cause);
+        return el('article.card', {},
+            el('.row', {}, el('p.word', { lang: 'en' }, entry.word), button('聽', () => say(entry.word))),
+            kkText(entry.word),
+            entry.meaning && el('p', { lang: 'en' }, entry.emoji, ' ', entry.meaning),
+            chunkRow(entry.word, getMissedChunks(entry.word, typed)),
+            el('p', {}, `錯 ${entry.misses} 次`, entry.typedAnswers.length > 0 && `，寫成 ${entry.typedAnswers.join('、')}`,
+                `。${causeText ? `原因：${causeText}。` : '還沒記原因。'}`),
+            tip && el('p.tip', {}, tip),
+            entry.mastered
+                ? el('p.soft', {}, '記牢了，在三個不同的日子都拼對。')
+                : el('.row.soft', {}, el('span', {}, `隔天以後拼對 ${entry.recalls} / ${RECALLS_TO_MASTER}`), el('span', {}, `下次複習：${describeDay(entry.due)}`)));
+    }
+
+    function notesView() {
+        const entries = getNotebookEntries();
+        const shown = entries.filter(entry => !filter || entry.cause === filter);
+        return [
+            el('h1', {}, '我的學習筆記'),
+            entries.length > 0 && el('.filters', { role: 'group', 'aria-label': '依錯誤原因篩選' }, FILTERS.map(([key, label]) =>
+                el('button', { type: 'button', 'aria-pressed': String(filter === key), onclick: () => { filter = key; render(); } }, label))),
+            entries.length === 0 && el('.card', {}, el('p', {}, '還沒有拼錯的字。練習時拼錯的字，會自動記到這裡。'), button('開始今天的練習', () => openTab('today'), 'primary')),
+            entries.length > 0 && shown.length === 0 && el('.card', {}, el('p', {}, '這個原因目前沒有字。')),
+            el('p', { 'data-speech': true, role: 'status' }),
+            el('.grid.cols', {}, shown.map(noteCard)),
+            entries.length > 0 && el('p.soft', {}, '上面是字母，下面是它在這個字裡的 KK 音標。KK 和 App 預設的錄音都是美式發音。')
+        ];
+    }
+
+    /* ---------- Shell ---------- */
+
+    function openTab(next) {
+        tab = next;
+        render();
+        window.scrollTo(0, 0);
+    }
+
+    function render() {
+        const view = round ? 'round' : tab;
+        document.body.classList.toggle('learner-view', view !== 'more');
+        const content = { round: roundView, today: todayView, notes: notesView, more: () => [] }[view]();
+        const app = el(`.app.${view}`, { lang: 'zh-Hant' },
+            view !== 'more' && el('main', {}, content),
+            !round && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
+                el('button', { type: 'button', 'aria-current': tab === key ? 'page' : null, onclick: () => openTab(key) }, label))));
+        root.replaceChildren(el('style', {}, CSS), app);
+        if (round) {
+            window.scrollTo(0, 0);
+            const target = root.querySelector('input') || root.querySelector('.primary');
+            target?.focus({ preventScroll: true });
+        }
+    }
+
+    root.host.addEventListener('click', touchSessionLog);
+    root.host.addEventListener('input', touchSessionLog);
+    window.addEventListener('vocab:loaded', () => { if (!round) render(); });
+    window.addEventListener('cloud:applied', () => { if (!round) render(); });
+    // A tab left open overnight must not show yesterday's round.
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !round && tab !== 'more') render(); });
+    render();
+})();

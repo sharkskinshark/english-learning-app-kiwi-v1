@@ -473,6 +473,7 @@ const CLOUD_SYNC_KEYS = [
   'englishAppProgress',
   'englishAppReview',
   'englishAppSessions',
+  'englishAppNotebook',
   'englishAppLeaderboard',
   'englishAppDaily',
   'englishAppDailyStreak',
@@ -742,6 +743,7 @@ function getProgress() {
 }
 
 function setSpeechFeedback(message, isError = false) {
+  window.dispatchEvent(new CustomEvent('speech:feedback', { detail: { message, isError } }));
   if (!feedbackEl) return;
   feedbackEl.textContent = message || '';
   feedbackEl.className = isError ? 'feedback bad' : 'feedback';
@@ -1323,6 +1325,7 @@ function checkSpelling() {
 
 function handleSpellingEnterKey(event) {
   if (event.key !== 'Enter') return;
+  if (document.body.classList.contains('learner-view') || exercise.classList.contains('hidden')) return;
   if (modeSelect?.value !== 'spelling' || spellingArea?.classList.contains('hidden')) return;
 
   event.preventDefault();
@@ -1786,6 +1789,7 @@ async function loadVocab(){
     }
 
     updateReviewCountDisplay();
+    window.dispatchEvent(new CustomEvent('vocab:loaded'));
   } catch(e) {
     loadingMessage.textContent = 'Failed to load vocabulary. Please refresh the page.';
     loadingMessage.style.color = '#f44336';
@@ -2204,19 +2208,7 @@ function finishSession(){
     // Update progress
     updateProgress(session.level, session.category, session.score, session.words.length);
     
-    // Check achievements
-    const progress = getProgress();
-    // Check achievements if achievement utilities are available
-    if (typeof checkAchievements === 'function') {
-      const newAchievements = checkAchievements(progress, session) || [];
-      newAchievements.forEach(achievementId => {
-        const achievement = (typeof getAchievementDetails === 'function') ? getAchievementDetails(achievementId) : null;
-        if (achievement) {
-          if (typeof saveAchievement === 'function') saveAchievement(achievementId);
-          if (typeof showAchievementNotification === 'function') showAchievementNotification(achievement);
-        }
-      });
-    }
+    awardAchievements();
   }
 
   recordIdentitySessionSummary();
@@ -2228,6 +2220,51 @@ function finishSession(){
 
   triggerAutoCloudSync('session complete').catch(() => {
     // Auto sync is best-effort; keep UX responsive even if upload fails.
+  });
+}
+
+function awardAchievements() {
+  if (typeof checkAchievements !== 'function') return;
+  (checkAchievements(getProgress(), session) || []).forEach(achievementId => {
+    const achievement = (typeof getAchievementDetails === 'function') ? getAchievementDetails(achievementId) : null;
+    if (!achievement) return;
+    if (typeof saveAchievement === 'function') saveAchievement(achievementId);
+    if (typeof showAchievementNotification === 'function') showAchievementNotification(achievement);
+  });
+}
+
+// Ends an unfinished 更多 round. Both screens share one session log, so only one
+// round can be open at a time.
+function endPracticeSession() {
+  session = { words: [], index: 0, score: 0, level: '', category: '' };
+  hasAnsweredCurrentQuestion = true;
+  exercise.classList.add('hidden');
+}
+
+// Adds a finished 今天 round to the same totals as finishSession().
+function recordCompletedRound(words) {
+  const previousSession = session;
+  session = {
+    words,
+    index: words.length,
+    score: words.filter(item => item.correct).length,
+    isReview: false,
+    reviewsCount: words.filter(item => item.kind !== 'new').length
+  };
+  try {
+    words.filter(item => item.kind !== 'mistake' && item.level).forEach((item) => {
+      updateProgress(item.level, item.category, item.correct ? 1 : 0, 1);
+    });
+    awardAchievements();
+    recordIdentitySessionSummary();
+    updatePracticeRecord();
+    updateLeaderboardsOnFinish();
+    updateReviewCountDisplay();
+  } finally {
+    session = previousSession;
+  }
+  triggerAutoCloudSync('session complete').catch(() => {
+    // Auto sync is best-effort, the round is already saved on this device.
   });
 }
 
@@ -2588,10 +2625,12 @@ function updatePracticeRecord() {
 
   const isReview = !!session.isReview;
   const wordsCount = Number(session.words?.length || 0);
+  // Today's round mixes new words and reviews, so it says how many were reviews.
+  const reviewsCount = session.reviewsCount ?? (isReview ? wordsCount : 0);
   updateCalendarData(new Date(), {
     used: true,
-    wordsLearnedIncrement: isReview ? 0 : wordsCount,
-    reviewsDoneIncrement: isReview ? wordsCount : 0,
+    wordsLearnedIncrement: wordsCount - reviewsCount,
+    reviewsDoneIncrement: reviewsCount,
     scoreIncrement: Number(session.score || 0)
   });
 
@@ -3690,6 +3729,8 @@ function mergeCloudDataForKey(key, localValue, remoteValue) {
       return mergeReviewData(localValue, remoteValue);
     case 'englishAppSessions':
       return mergePracticeSessions(localValue, remoteValue);
+    case 'englishAppNotebook':
+      return mergeNotebookData(localValue, remoteValue);
     case 'englishAppLeaderboard':
       return mergeLeaderboardData(localValue, remoteValue);
     case 'englishAppDaily':
@@ -3820,6 +3861,7 @@ function applyCloudPayload(payload) {
   if (typeof updateCalendarDisplay === 'function') updateCalendarDisplay();
   if (typeof displayLeaderboards === 'function') displayLeaderboards();
   if (typeof renderReportHistoryList === 'function') renderReportHistoryList();
+  window.dispatchEvent(new CustomEvent('cloud:applied'));
 }
 
 let cloudSyncBusy = false;
