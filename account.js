@@ -348,7 +348,7 @@ async function signOutAccount() {
     clearTimeout(syncTimer);
     const screenBefore = accountScreen;
     setAccountScreen({ kind: 'loading', message: '正在上傳最後的紀錄，然後登出。' });
-    const uploaded = !getDataOwner() || !hasPracticeRecords() || await syncAccount();
+    const uploaded = !getDataOwner() || await syncAccount();
     const isSignedOut = uploaded && (await fetchBackendJson('/api/auth/logout', { method: 'POST' })).ok;
     signingOut = false;
     if (!isSignedOut) {
