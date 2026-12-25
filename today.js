@@ -1042,9 +1042,13 @@
             el('main', {}, VIEWS[view]()),
             !['round', 'buds', 'account'].includes(view) && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
                 el('button', { type: 'button', 'aria-current': markedTab === key ? 'page' : null, onclick: () => openTab(key) }, label))));
-        const letter = root.activeElement?.dataset.letter;
+        const focused = view === 'buds' && root.activeElement;
         root.replaceChildren(el('style', {}, CSS), app);
-        if (letter) root.querySelector(`[data-letter="${letter}"]:enabled`)?.focus({ preventScroll: true });
+        // For a keyboard: stay at the letters, or go to the button for the next word.
+        if (focused) {
+            const target = root.querySelector(`[data-letter="${focused.dataset.letter}"]:enabled`) || root.querySelector('[data-letter]:enabled, .primary');
+            target?.focus({ preventScroll: true });
+        }
         placeKiwis();
         if (round) {
             window.scrollTo(0, 0);

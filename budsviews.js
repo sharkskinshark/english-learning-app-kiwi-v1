@@ -41,7 +41,7 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
     const FLOWER = `<svg viewBox="0 0 40 40" aria-hidden="true">${STEM}${[0, 72, 144, 216, 288].map(angle => `<ellipse cx="20" cy="9" rx="6" ry="8" fill="#e8799c" transform="rotate(${angle} 20 17)"/>`).join('')}<circle cx="20" cy="17" r="5" fill="#ffd84d"/></svg>`;
     const LISTEN_AFTER = 3; // wrong guesses in one place
 
-    let game = null; // { date, area, words, index, word, at, last, play, results, pointsBefore }
+    let game = null; // { date, area, words, index, word: the open play, at, last, play, results, pointsBefore }
     let shownSaturday = '';
     let deck = null; // { saturday, total, words, flipped, pointsBefore }
 
@@ -84,8 +84,8 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
 
     function openWord() {
         const item = game.words[game.index];
-        const word = openBudsWord(item, game.date);
-        Object.assign(game, { word, at: word.blanks.find(place => !word.found.includes(place)), last: null, play: null });
+        const word = openBudsWord(item, game.date, game.area);
+        Object.assign(game, { word, at: word.open.places.find(place => !word.open.found.includes(place)), last: null, play: null });
         render();
         say(item.word);
     }
@@ -96,22 +96,27 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
         if (item.word[at].toLowerCase() !== key) {
             word.wrong[at] = (word.wrong[at] || '') + key;
             game.last = { place: at, right: false };
-            saveBudsDraft(word);
+            saveBudsPlay(item.word, word);
             render();
             return;
         }
-        word.found.push(at);
+        word.open.found.push(at);
         game.last = { place: at, right: true };
-        const left = word.blanks.filter(place => !word.found.includes(place));
+        const left = word.open.places.filter(place => !word.open.found.includes(place));
         if (left.length) {
             game.at = left.find(place => place > at) ?? left[0];
-            saveBudsDraft(word);
+            saveBudsPlay(item.word, word);
             render();
             return;
         }
         game.at = -1;
-        game.play = recordBudsPlay(item, word, game.area);
+        const isLast = game.index + 1 === game.words.length;
+        game.play = recordBudsPlay(item, word, game.date, isLast);
         game.results.push({ word: item.word, score: getPlayScore(game.play), wrong: countWrong(game.play) });
+        if (isLast) {
+            finishSessionLog();
+            syncAccount();
+        }
         render();
         say(item.word);
     }
@@ -120,10 +125,7 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
         game.index++;
         if (game.index < game.words.length) openWord();
         else {
-            finishSessionLog();
-            finishBudsDay(game.date);
             game.finished = true;
-            syncAccount();
             render();
             window.playConfetti?.();
         }
@@ -132,6 +134,7 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
 
     function leave(next = 'today') {
         closeSessionLog();
+        scheduleAccountSync(); // also the guesses of a word that is not finished
         game = null;
         openTab(next);
     }
@@ -140,9 +143,9 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
         const { word, at, last } = game;
         if (!isLetter(char)) return el('span.tile.mark', {}, el('b', {}, char));
         const letter = text => el('b', { lang: 'en' }, text);
-        if (!word.blanks.includes(place)) return el('span.tile', {}, letter(char));
+        if (!word.open.places.includes(place)) return el('span.tile', {}, letter(char));
         const isLast = last?.place === place;
-        if (word.found.includes(place)) return el(`span.tile.open${isLast ? '.fresh' : ''}`, {}, drawing(FLOWER), letter(char));
+        if (word.open.found.includes(place)) return el(`span.tile.open${isLast ? '.fresh' : ''}`, {}, drawing(FLOWER), letter(char));
         return el(`button.tile.blank${at === place ? '.chosen' : ''}${isLast ? '.shake' : ''}`, {
             type: 'button', 'aria-label': `第 ${place + 1} 個位置，空格`, 'aria-pressed': String(at === place),
             onclick: () => { Object.assign(game, { at: place, last: null }); render(); }
@@ -187,7 +190,7 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
                     play
                         ? [kkText(item.word), chunkRow(item.word, wrongChunks(item.word, word.wrong)),
                             button(index + 1 < words.length ? '下一個字' : '看結果', nextWord, 'primary')]
-                        : el('.letters', { role: 'group', 'aria-label': '字母' }, word.keys.map(key =>
+                        : el('.letters', { role: 'group', 'aria-label': '字母' }, word.open.keys.map(key =>
                             el('button', { type: 'button', lang: 'en', 'data-letter': key, disabled: tried.includes(key), onclick: () => tryLetter(key) }, key)))))
         ];
     }
@@ -231,7 +234,7 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
         return [
             el('.row', {}, el('h1', {}, '每週六總統計'), button('回紀錄', () => openTab('progress'), 'plain')),
             el('.row', {}, move(-7, '前一週', '‹', false), el('strong', {}, `${shortDate(report.start)}（六）到 ${shortDate(report.end)}（五）`), move(7, '後一週', '›', saturday >= latest)),
-            report.words === 0 ? el('.card', {}, el('p', {}, '這一週沒有練習紀錄。')) : el('.grid.cols', {},
+            isEmptyWeek(report) ? el('.card', {}, el('p', {}, '這一週沒有練習紀錄。')) : el('.grid.cols', {},
                 el('section.card', {}, el('h2', {}, '這一週的練習'),
                     el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', { scope: 'col' }, '前一週'), el('th', { scope: 'col' }, '這一週'))),
                         el('tbody', {}, compare('練習天數', 'days', '天'), compare('練習時間', 'minutes', '分鐘'), compare('練過的字', 'words', '個'),

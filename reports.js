@@ -13,6 +13,10 @@ function getMonthReport(month) {
         if (evt.correct) correct++;
         else missed[entry.word] = (missed[entry.word] || 0) + 1;
     }));
+    // Words filled in in Spelling Buds are practised, but they are no answers.
+    Object.entries(getBudsData().plays).forEach(([word, plays]) => {
+        if (plays.some(play => dayOf(play.ts).slice(0, 7) === month && (isFinished(play) || countWrong(play)))) words.add(word);
+    });
     return {
         month, answers, correct, days, minutes,
         words: words.size,
