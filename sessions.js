@@ -5,6 +5,7 @@ const SESSION_LOG_LIMIT = 500;
 const SESSION_IDLE_LIMIT_MS = 60 * 1000;
 
 let activeSessionLog = null;
+let lastSessionActivityAt = 0;
 
 function getLocalDateKey(date = new Date()) {
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -31,9 +32,26 @@ function mergePracticeSessions(localValue, remoteValue) {
             if (!prev || (Number(entry.endedAt) || 0) > (Number(prev.endedAt) || 0)) byId.set(entry.id, entry);
         });
     });
-    return Array.from(byId.values())
+    const sessions = Array.from(byId.values())
         .sort((a, b) => (Number(a.startedAt) || 0) - (Number(b.startedAt) || 0))
         .slice(-SESSION_LOG_LIMIT);
+    return removeDuplicateFixes(sessions);
+}
+
+// Two devices can each record the same fix before they sync. Only the first one
+// counts until the word is missed again.
+function removeDuplicateFixes(sessions) {
+    const fixed = new Set();
+    return sessions.map((entry) => {
+        const isNew = word => !fixed.has(`${entry.mode}|${word}`);
+        const fixedWords = (entry.fixedWords || []).filter(isNew);
+        fixedWords.forEach(word => fixed.add(`${entry.mode}|${word}`));
+        (entry.wrongWords || []).forEach((word) => {
+            const modes = entry.mode === 'mixed' ? ['spelling', 'meaning', 'mixed'] : [entry.mode, 'mixed'];
+            modes.forEach(mode => fixed.delete(`${mode}|${word}`));
+        });
+        return { ...entry, fixedWords };
+    });
 }
 
 function saveActiveSessionLog() {
@@ -46,7 +64,9 @@ function saveActiveSessionLog() {
 }
 
 function startSessionLog({ mode, isReview, level, category, total }) {
+    flushSessionLog();
     const now = Date.now();
+    lastSessionActivityAt = now;
     activeSessionLog = {
         id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
         date: getLocalDateKey(new Date(now)),
@@ -72,8 +92,9 @@ function startSessionLog({ mode, isReview, level, category, total }) {
 function touchSessionLog() {
     if (!activeSessionLog || activeSessionLog.completed) return;
     const now = Date.now();
-    activeSessionLog.activeMs += Math.min(Math.max(now - activeSessionLog.endedAt, 0), SESSION_IDLE_LIMIT_MS);
+    activeSessionLog.activeMs += Math.min(Math.max(now - lastSessionActivityAt, 0), SESSION_IDLE_LIMIT_MS);
     activeSessionLog.endedAt = now;
+    lastSessionActivityAt = now;
 }
 
 // Compares an answer with the word's earlier history in the same mode.
@@ -120,6 +141,19 @@ function logSessionWordSeen() {
     activeSessionLog.seen++;
     saveActiveSessionLog();
 }
+
+// Keeps the time spent since the last answer when a round is left early.
+// A round without any answer is not kept: nothing was practised.
+function flushSessionLog() {
+    if (!activeSessionLog || activeSessionLog.completed || !activeSessionLog.seen) return;
+    touchSessionLog();
+    saveActiveSessionLog();
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSessionLog();
+    else lastSessionActivityAt = Date.now(); // time away is not practice time
+});
 
 function finishSessionLog() {
     if (!activeSessionLog || activeSessionLog.completed) return;
