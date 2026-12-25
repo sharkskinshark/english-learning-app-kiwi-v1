@@ -49,7 +49,7 @@
         font: 400 28px 'Andika', sans-serif; letter-spacing: 2px; -webkit-appearance: none; appearance: none; }
       label { font-weight: 700; }
       .emoji { font-size: 56px; line-height: 1.15; }
-      .blanks { font-family: 'Andika', monospace; font-size: 26px; overflow-wrap: anywhere; }
+      .blanks { font-family: 'Andika', monospace; font-size: 26px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .meaning { font-size: 22px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
       .word { font-size: 32px; line-height: 1.3; font-weight: 700; letter-spacing: 1px; overflow-wrap: anywhere; }
       .typed { font-size: 26px; line-height: 1.3; letter-spacing: 2px; overflow-wrap: anywhere; }
