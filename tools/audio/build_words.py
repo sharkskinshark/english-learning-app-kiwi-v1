@@ -36,6 +36,7 @@ OVERRIDES = {
     "Anna": "ˈænə",
     "Betty": "bˈɛɾi",
     "bookshop": "bˈʊkʃˌɑp",
+    "carols": "kˈæɹəlz",
     "carrot": "kˈæɹət",
     "catch": "kˈæʧ",
     "CD": "sˌidˈi",
@@ -67,7 +68,10 @@ OVERRIDES = {
     "practise": "pɹˈæktəs",
     "programme": "pɹˈOɡɹˌæm",
     "pyjamas": "pəʤˈɑməz",
+    "sandcastle": "sˈændkˌæsᵊl",
+    "Santa": "sˈæntə",
     "Sophia": "sOfˈiə",
+    "sparkler": "spˈɑɹkləɹ",
     "take a photo": "tˈAk ə fˈOɾO",
     "temperature": "tˈɛmpɹəʧəɹ",
     "through": "θɹˈu",
@@ -100,6 +104,7 @@ TAKES = {
     "bowl": (2, 1, 0.6),
     "brother": (3, 1, 0.75),
     "bus stop": (3, 1, 0.75),
+    "chick": (3, 1, 0.75),
     "coconut": (3, 1, 0.75),
     "corner": (3, 1, 0.75),
     "cupboard": (3, 2, 0.9),
@@ -207,8 +212,10 @@ LEAD_INS = {
     "lake": ("ðə wˈɜɹd ɪz: ", 0.9),
     "pancake": ("ðə wˈɜɹd ɪz: ", 0.9),
     "Paul": ("ðə wˈɜɹd ɪz: ", 0.9),
+    "stocking": ("ðə wˈɜɹd ɪz: ", 0.9),
     "tick": ("lˈɪsᵊn, ænd ɹəpˈit ˈæftəɹ mˌi: ", 0.75),
     "windy": ("lˈɪsᵊn, ænd ɹəpˈit ˈæftəɹ mˌi: ", 0.9),
+    "wreath": ("ðə wˈɜɹd ɪz: ", 0.9),
 }
 
 

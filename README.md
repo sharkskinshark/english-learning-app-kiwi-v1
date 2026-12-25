@@ -10,6 +10,7 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 - **One set of records per Google account** — Mistakes, progress and points sync by themselves: they are downloaded at sign-in and uploaded after every round. Each Google account registers one nickname, and nicknames are unique
 - **Practice without an account** — Still possible while `SIGN_IN_REQUIRED` in `account.js` is `false`. At the first sign-in the app asks once whether to add those records to the account
 - **今天 (Today)** — One daily round of 9 words: earlier mistakes that are due, Movers warm-up, and new Flyers words. A Flyers word that was spelled from its sound comes back with only its English meaning. The top of the screen shows the total days and time practised. More practice starts here too: only the words not mastered yet, or a level and topic of your own choice
+- **節日 (Holiday words)** — Words for ten holidays and seasons, with the same recordings, KK symbols and question screens as every other word. During a holiday they are on 今天, and all year under 節日 next to the three levels. Missed ones go to the notebook. The dates and words are in `events.js`
 - **筆記 (Notebook)** — Every missed word with its cause (sound, spelling, letter order), KK symbols, letter-to-sound groups, and next review date. A word is mastered once it was spelled right on three different days
 - **紀錄 (Progress)** — Practice calendar, weekly recall, words per level, and own rounds ranked against each other
 - **點數 (Points)** — Points for finished rounds, words spelled right the first time and overcome mistakes, traded for rewards the parent sets and approves. Only the daily round gives points
@@ -43,7 +44,7 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 ├── app.js                  # Word audio, vocabulary, identities, merging of cloud records
 ├── calendar.js             # Practice days recorded before sessions.js existed
 ├── environment.js          # Roaming kiwi family
-├── events.js               # Holiday periods, for the seasonal animations
+├── events.js               # Holidays: their dates and words
 ├── goal-intro.js           # Full-shields animation, played when the weekly goal is reached
 ├── leaderboard.js          # Leaderboard requests
 ├── notebook.js             # Mistake causes, review schedule, today's word list
@@ -56,7 +57,7 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 ├── settings.js             # 設定 and the pages for the parent
 ├── today.js                # The app's screens: 今天, 筆記, 紀錄, 點數 and the practice rounds
 ├── tools/                  # Builds phonetics.js from the CMU Pronouncing Dictionary
-├── vocab.json              # Cambridge vocabulary database
+├── vocab.json              # Words of the three Cambridge levels, and holiday words that are in none of them
 ├── api/                    # Vercel serverless functions
 │   ├── auth/               #   Gmail OAuth + session
 │   ├── leaderboard/        #   Leaderboard read/write

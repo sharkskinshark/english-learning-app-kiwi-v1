@@ -35,7 +35,8 @@ function mergePracticeSessions(localValue, remoteValue) {
         });
     });
     const sessions = Array.from(byId.values())
-        .sort((a, b) => (Number(a.startedAt) || 0) - (Number(b.startedAt) || 0))
+        // The same order on every device, or each would see the other's copy as a change.
+        .sort((a, b) => (Number(a.startedAt) || 0) - (Number(b.startedAt) || 0) || (a.id < b.id ? -1 : 1))
         .slice(-SESSION_LOG_LIMIT);
     return removeDuplicateFixes(sessions);
 }

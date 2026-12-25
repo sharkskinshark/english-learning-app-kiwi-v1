@@ -12,7 +12,7 @@
     const KIND_LABELS = { mistake: '以前錯過的字', learned: '複習學過的 Flyers 字', warmup: 'Movers 保溫', new: 'Flyers 新字', topic: '這個主題的字' };
     const TABS = [['today', '今天'], ['notes', '筆記'], ['progress', '紀錄'], ['points', '點數'], ['settings', '設定']];
     // Pages that open from a tab, and the tab that stays marked.
-    const SUB_PAGES = { topics: 'today', analysis: 'settings', reports: 'settings', ranking: 'settings' };
+    const SUB_PAGES = { topics: 'today', holiday: 'today', analysis: 'settings', reports: 'settings', ranking: 'settings' };
     const FILTERS = [['', '全部'], ['sound', '發音'], ['spelling', '拼法'], ['order', '順序'], ['meaning', '意思']];
     const MODES = [['spelling', '聽發音拼字'], ['meaning', '看字選意思']];
 
@@ -153,6 +153,8 @@
     let tab = 'today';
     let topicLevel = NEW_WORD_LEVEL;
     let topicMode = 'spelling';
+    let shownHoliday = '';
+    let holidayFrom = 'today';
     let showMastered = false;
     let filter = '';
     let shownMonth = '';
@@ -183,6 +185,7 @@
     const menuButton = (label, value, onclick) => el('button.menu', { type: 'button', onclick }, el('span', {}, label), el('span', {}, value));
     const choices = (kind, label, options, selected, choose) => el(`.filters${kind}`, { role: 'group', 'aria-label': label }, options.map(([key, text]) =>
         el('button', { type: 'button', 'aria-pressed': String(key === selected), onclick: () => { choose(key); render(); } }, text)));
+    const kindLabel = item => (item.kind === 'new' && item.level === HOLIDAY_LEVEL ? '節日新字' : KIND_LABELS[item.kind]);
     const row = (label, value) => el('.row', {}, el('span', {}, label), el('strong', {}, value));
 
     function say(word, slow = false) {
@@ -269,7 +272,7 @@
         const finished = new Set(Object.values(getPointsEntries()).filter(entry => entry.done).map(entry => entry.date));
         return ['一', '二', '三', '四', '五', '六', '日'].map((name, i) => {
             const date = addDays(monday, i);
-            return { name, isToday: date === today, reachedGoal: finished.has(date), isDone: date in practised, minutes: practised[date] };
+            return { name, date, isToday: date === today, reachedGoal: finished.has(date), isDone: date in practised, minutes: practised[date] };
         });
     }
 
@@ -302,26 +305,56 @@
                         : el('p', {}, '今天沒有要練的字，明天再來。'),
                     plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`)),
                 // No spellings here: these words may come up as soon as a round starts.
-                el('.grid', {}, extraCard(waiting.length), weekCard()))
+                el('.grid', {}, Object.keys(EVENTS).filter(id => isHolidayActive(id)).map(holidayCard), extraCard(waiting.length), weekCard()))
         ];
     }
 
     const extraCard = waiting => el('section.card', {},
         el('h2', {}, '想多練一點'),
         waiting > 0 && menuButton('只練還沒記牢的字', `${waiting} 個`, () => startWeakRound()),
-        menuButton('自己選級別和主題', '›', () => openTab('topics')),
+        menuButton('自己選級別、主題或節日', '›', () => openTab('topics')),
         el('p.soft', {}, '多練的部分也會記進筆記和紀錄，但不加點數。'));
 
+    function openHoliday(id) {
+        shownHoliday = id;
+        holidayFrom = tab;
+        openTab('holiday');
+    }
+
+    // Like the round above it, this names no words: they may be asked right after.
+    const holidayCard = id => el('section.card', {},
+        el('h2', {}, `現在的節日單字：${EVENTS[id].name} ${EVENTS[id].emoji}`),
+        menuButton('看單字、聽發音、練習', `${EVENTS[id].words.length} 個`, () => openHoliday(id)));
+
+    function holidayView() {
+        const { name, emoji } = EVENTS[shownHoliday];
+        const { start, end } = getHolidayPeriod(shownHoliday, new Date().getFullYear());
+        const dates = [...new Set([start, end])].map(date => date.split('-').map(Number).join('/')).join(' 到 ');
+        const practise = mode => () => startTopicRound(HOLIDAY_LEVEL, shownHoliday, mode);
+        return [
+            el('.row', {}, el('h1', {}, `${name}單字 ${emoji}`), button(holidayFrom === 'topics' ? '回主題' : '回今天', () => openTab(holidayFrom), 'plain')),
+            el('section.card', {}, el('h2', {}, '練習'),
+                el('.pair', {}, MODES.map(([mode, label]) => button(label, practise(mode)))),
+                el('p.soft', {}, `一回最多 ${EXTRA_ROUND_SIZE} 個字，先出最久沒練的。${dates} 會出現在「今天」，其他日子也可以從「自己選」進來。`)),
+            el('.grid.cols', {}, listTopicWords(vocab, HOLIDAY_LEVEL, shownHoliday).map(({ word, meaning, emoji: picture }) => el('article.card', {},
+                el('.row', {}, el('p.word', { lang: 'en' }, word), picture && el('span.emoji', { 'aria-hidden': 'true' }, picture)),
+                kkText(word), el('p', { lang: 'en' }, meaning), chunkRow(word), listenPair(word)))),
+            el('p', { 'data-speech': true, role: 'status' })
+        ];
+    }
+
     function topicsView() {
+        const isHolidays = topicLevel === HOLIDAY_LEVEL;
         return [
             el('.row', {}, el('h1', {}, '自己選主題'), button('回今天', () => openTab('today'), 'plain')),
             el('section.card', {},
-                el('h2', {}, '級別'), choices('.three', '級別', Object.entries(LEVEL_LABELS), topicLevel, (key) => { topicLevel = key; }),
-                el('h2', {}, '怎麼練'), choices('.two', '怎麼練', MODES, topicMode, (key) => { topicMode = key; })),
-            el('section.card', {}, el('h2', {}, '主題'),
+                el('h2', {}, '級別'), choices('.four', '級別', Object.entries(LEVEL_LABELS), topicLevel, (key) => { topicLevel = key; }),
+                !isHolidays && [el('h2', {}, '怎麼練'), choices('.two', '怎麼練', MODES, topicMode, (key) => { topicMode = key; })]),
+            el('section.card', {}, el('h2', {}, isHolidays ? '節日和季節' : '主題'),
                 el('.topic-list', {}, listTopics(vocab, topicLevel).map(({ category, label, practised, total }) =>
-                    menuButton(label, `練過 ${practised} / ${total}`, () => startTopicRound(topicLevel, category, topicMode)))),
-                el('p.soft', {}, `一回最多 ${EXTRA_ROUND_SIZE} 個字，先出最久沒練的。`))
+                    menuButton(isHolidays ? `${EVENTS[category].emoji} ${label}` : label, `練過 ${practised} / ${total}`,
+                        () => (isHolidays ? openHoliday(category) : startTopicRound(topicLevel, category, topicMode))))),
+                !isHolidays && el('p.soft', {}, `一回最多 ${EXTRA_ROUND_SIZE} 個字，先出最久沒練的。`))
         ];
     }
 
@@ -453,7 +486,7 @@
     }
 
     const clueCard = item => el('section.card', {},
-        el('p.soft', {}, KIND_LABELS[item.kind]),
+        el('p.soft', {}, kindLabel(item)),
         el('.clue', {}, item.emoji && el('.emoji', { 'aria-hidden': 'true' }, item.emoji),
             el('p.meaning', { lang: 'en' }, item.meaning)),
         listenButtons(item.word));
@@ -464,7 +497,7 @@
         const letters = [...item.word];
         const blanks = letters.map((letter, i) => (i > 0 && /[a-z]/i.test(letter) ? '_' : letter));
         return el('section.card', {},
-            el('p.soft', {}, `${KIND_LABELS[item.kind]}，看英文解釋拼字`),
+            el('p.soft', {}, `${kindLabel(item)}，看英文解釋拼字`),
             el('p.meaning', { lang: 'en' }, item.meaning),
             el('p.blanks', { role: 'img', 'aria-label': `第一個字母是 ${letters[0]}，共 ${letters.filter(letter => /[a-z]/i.test(letter)).length} 個字母` }, blanks.join(' ')),
             button('想不到，聽發音', () => {
@@ -487,7 +520,7 @@
         learn: item => [
             el('.grid.cols', {},
                 wordCard(item, []),
-                el('section.card', {}, el('p.soft', {}, `Flyers 新字，主題是 ${getTopicLabel(item.category)}`), el('p.meaning', { lang: 'en' }, item.meaning),
+                el('section.card', {}, el('p.soft', {}, `${kindLabel(item)}，主題是 ${getTopicLabel(item.category)}`), el('p.meaning', { lang: 'en' }, item.meaning),
                     el('p', {}, '聽一次，看每段字母唸什麼音，再蓋起來拼。'),
                     button('蓋起來，我來拼', () => { round.step = 'spell'; render(); }, 'primary')))
         ],
@@ -558,7 +591,7 @@
         },
         choose: item => [
             el('.grid.cols', {},
-                el('section.card', {}, el('p.soft', {}, KIND_LABELS[item.kind]), el('p.word', { lang: 'en' }, item.word), kkText(item.word), listenButtons(item.word)),
+                el('section.card', {}, el('p.soft', {}, kindLabel(item)), el('p.word', { lang: 'en' }, item.word), kkText(item.word), listenButtons(item.word)),
                 meaningChoices('這個字是什麼意思？', answerMeaning))
         ],
         meaningTip: item => [
@@ -723,7 +756,7 @@
                             compare('舊的字又錯', report => `${report.repeated} 次`)))),
                 el('section.card', {}, el('h2', {}, '各級別練過的字'),
                     getLevelProgress(vocab).map(({ level, total, practised, mastered }) => row(LEVEL_LABELS[level], `${practised} / ${total}，記牢 ${mastered}`)),
-                    el('p.soft', {}, '在三個不同的日子都拼對，才算記牢。'))),
+                    el('p.soft', {}, '在三個不同的日子都拼對，才算記牢。「節日」只算不在三個級別裡的字。'))),
             el('section.card', {}, el('h2', {}, '跟自己比的排行'),
                 choices('.four', '排行方式', Object.entries(ROUND_ORDERS).map(([key, { label }]) => [key, label]), order, (key) => { order = key; }),
                 rounds.length === 0 && el('p', {}, '練完一回，這裡就會出現紀錄。'),
@@ -920,7 +953,7 @@
         openRewards: () => { parentFrom = 'settings'; openTab('parent'); }
     });
     const VIEWS = {
-        round: roundView, account: accountView, today: todayView, topics: topicsView, notes: notesView,
+        round: roundView, account: accountView, today: todayView, topics: topicsView, holiday: holidayView, notes: notesView,
         progress: progressView, points: pointsView, parent: parentView, ...settingsViews
     };
 

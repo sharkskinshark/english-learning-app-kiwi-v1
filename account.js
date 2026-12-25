@@ -96,8 +96,10 @@ function addParkedRecords(owner) {
     localStorage.removeItem(key);
 }
 
+// The older version left days, points or totals behind without a list of rounds.
 function hasPracticeRecords() {
-    return getPracticeSessions().length > 0 || Object.keys(getReviewWords()).length > 0 || listRewards().length > 0;
+    return sumPractice().days > 0 || listRewards().length > 0
+        || [getReviewWords(), getProgress(), getPointsEntries()].some(records => Object.keys(records).length > 0);
 }
 
 function describeRecords() {
@@ -219,6 +221,8 @@ async function submitFirstSignIn({ nickname, addRecords }) {
     if (!profile) {
         const result = await fetchBackendJson('/api/auth/session', { method: 'POST', body: { action: 'register', nickname } });
         if (!result.ok) return { error: NICKNAME_ERRORS[result.data.reason] || '沒有存成功，請再試一次。' };
+        // Another tab signed out in the meantime.
+        if (!result.data.profile) return showSignedOut('登入已經結束，請重新登入。');
         profile = result.data.profile;
     }
     if (records && !addRecords) return switchRecords(GUEST_OWNER, String(user.id));
@@ -272,7 +276,12 @@ function sameData(a, b) {
 function syncAccount() {
     if (!getDataOwner() || !backendAuthState.signedIn) return Promise.resolve(false);
     if (!runningSync) {
-        runningSync = runSync().finally(() => { runningSync = null; });
+        runningSync = runSync().catch((error) => {
+            console.error('Sync failed:', error);
+            setAccountStatus('同步沒有成功。這台裝置的儲存空間可能不夠。', true);
+            retryLater();
+            return false;
+        }).finally(() => { runningSync = null; });
         return runningSync;
     }
     queuedSync ||= runningSync.then(() => { queuedSync = null; return syncAccount(); });
@@ -330,27 +339,28 @@ function syncDone() {
     return true;
 }
 
+// The records leave this browser only after they have reached the cloud. Until then
+// nothing can be practised, because a new answer would miss the upload.
 async function signOutAccount() {
     if (signingOut) return;
     signingOut = true;
-    setAccountStatus('正在上傳最後的紀錄。');
     closeSessionLog();
     clearTimeout(syncTimer);
-    const uploaded = await syncAccount();
-    const result = await fetchBackendJson('/api/auth/logout', { method: 'POST' });
+    const screenBefore = accountScreen;
+    setAccountScreen({ kind: 'loading', message: '正在上傳最後的紀錄，然後登出。' });
+    const uploaded = !getDataOwner() || await syncAccount();
+    const isSignedOut = uploaded && (await fetchBackendJson('/api/auth/logout', { method: 'POST' })).ok;
     signingOut = false;
-    if (!result.ok) {
-        setAccountStatus('現在連不上，還沒有登出。請檢查網路，再試一次。', true);
+    if (!isSignedOut) {
+        if (!backendAuthState.signedIn) return; // expired: the sign-in screen is already there
+        setAccountStatus(uploaded
+            ? '現在連不上，還沒有登出。請檢查網路，再試一次。'
+            : '紀錄還沒上傳成功，所以還沒有登出。請檢查網路，再試一次。', true);
+        setAccountScreen(screenBefore);
         return;
     }
     window.google?.accounts?.id?.disableAutoSelect();
-    try {
-        // Records that did not reach the cloud wait here for the same account.
-        if (uploaded) clearAccountRecords();
-        else if (getDataOwner()) parkRecords(getDataOwner());
-    } catch {
-        // Out of space: they stay where they are, still marked with their owner.
-    }
+    if (getDataOwner()) clearAccountRecords();
     location.reload();
 }
 
