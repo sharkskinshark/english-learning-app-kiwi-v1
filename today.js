@@ -95,6 +95,8 @@
       .reward { border-top: 1px solid #dbe8c8; padding-top: 10px; }
       .reward span { overflow-wrap: anywhere; min-width: 0; }
       .grid { display: grid; gap: 14px; }
+      .lane { height: 104px; }
+      @media (max-height: 500px) { .lane { display: none; } }
       .bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
       .bar i { height: 8px; border-radius: 4px; background: #cfdfb8; }
       .bar i.good { background: var(--green); } .bar i.bad { background: #d9a400; } .bar i.now { background: #1f2d12; }
@@ -202,6 +204,13 @@
         return holder;
     }
 
+    // An empty strip: environment.js animates the kiwis outside this shadow root,
+    // and render() moves them over the strip.
+    const kiwiLane = () => {
+        const kiwis = document.getElementById('kiwi-container');
+        return kiwis && kiwis.style.display !== 'none' && el('.lane', { 'aria-hidden': 'true' });
+    };
+
     function getWeek() {
         const now = new Date();
         const today = getLocalDateKey(now);
@@ -234,6 +243,7 @@
         const waiting = getNotebookEntries().filter(entry => !entry.mastered);
         return [
             el('.row', {}, el('h1', {}, '今天的練習'), button(`${getPointsBalance().available} 點`, () => openTab('points'), 'pill')),
+            kiwiLane(),
             el('.grid.cols', {},
                 el('section.card', {},
                     plan.words.length > 0 && kiwiPicture(plan.words.length),
@@ -432,6 +442,7 @@
             const missed = round.words.filter((item, i) => !round.results[i]).map(item => item.word);
             return [
                 el('h1', {}, '這一回練完了'),
+                kiwiLane(),
                 el('section.card', {},
                     row('第一次就拼對', `${round.results.filter(Boolean).length} / ${round.words.length}`),
                     round.corrected.length > 0 && row('當場訂正', `${round.corrected.length} 個`),
@@ -672,6 +683,7 @@
             !round && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
                 el('button', { type: 'button', 'aria-current': (tab === 'parent' ? 'points' : tab) === key ? 'page' : null, onclick: () => openTab(key) }, label))));
         root.replaceChildren(el('style', {}, CSS), app);
+        placeKiwis();
         if (round) {
             window.scrollTo(0, 0);
             const target = root.querySelector('input') || root.querySelector('.primary');
@@ -679,6 +691,15 @@
         }
     }
 
+    function placeKiwis() {
+        const lane = root.querySelector('.lane');
+        document.body.classList.toggle('kiwi-lane', !!lane);
+        if (lane) document.body.style.setProperty('--kiwi-lane-top', `${lane.getBoundingClientRect().top + window.scrollY}px`);
+    }
+
+    // The kiwis are made on DOMContentLoaded, after the first render.
+    window.addEventListener('load', () => { if (!round && tab === 'today') render(); });
+    window.addEventListener('resize', placeKiwis);
     root.host.addEventListener('click', touchSessionLog);
     root.host.addEventListener('input', touchSessionLog);
     window.addEventListener('vocab:loaded', () => { if (!round) render(); });
