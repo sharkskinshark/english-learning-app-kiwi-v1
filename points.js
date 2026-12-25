@@ -141,7 +141,9 @@ function mergeRewardData(localValue, remoteValue) {
 function saveRewardItem(kind, id, changes) {
     const data = getRewardData();
     data[kind][id] = { ...data[kind][id], ...changes, updatedAt: Date.now() };
-    return writeStoredObject(REWARDS_KEY, data);
+    const saved = writeStoredObject(REWARDS_KEY, data);
+    if (saved) scheduleAccountSync();
+    return saved;
 }
 
 const newItemId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

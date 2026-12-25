@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261225-kiwi-lane-v3">
+  <link rel="stylesheet" href="styles.css?v=20261225-one-app-v1">
   <script src="goal-intro.js?v=20261225-today-v1" defer></script>
   <!-- Vercel Speed Insights - Simplified working implementation -->
   <script defer src="/_vercel/speed-insights/script.js"></script>
@@ -140,8 +140,8 @@
 </head>
 <body class="learner-view">
 
-  <!-- 今天 and 筆記, drawn by today.js. #mainContent below is the 更多 tab. -->
-  <div id="kiwiApp"></div>
+  <!-- The learner's screens and the account screens, drawn by today.js and settings.js. -->
+  <div id="kiwiApp"><div id="accountGoogleButton" slot="google"></div></div>
 
   <!-- Goal celebration, played by today.js when the weekly goal is reached -->
   <section class="goal-stage" id="goalAnimationStage" aria-hidden="true" hidden>
@@ -257,287 +257,20 @@
 
   <!-- Holiday animations will be injected here by JavaScript -->
 
-  <div id="mainContent">
-    <div class="container">
-      <div class="header">
-        <div class="logo-container">
-          <h1>Cambridge Vocabulary Practice</h1>
-        </div>
-        <div id="topUserBar" class="top-user-bar hidden">
-          <span id="topUserName" class="top-user-name"></span>
-          <span id="topUserEmail" class="top-user-email"></span>
-          <button id="topUserLogoutBtn" class="secondary-action-btn">登出</button>
-        </div>
-        <h2>Improve your Listening, Spelling and Understanding</h2>
-      </div>
-
-      <section id="identitySection" class="identity-section">
-        <div class="identity-section-header">
-          <h2>登入 / 註冊 👤</h2>
-          <button id="identityToggleBtn" type="button" class="identity-toggle-btn" aria-expanded="true" aria-label="收合登入區塊" title="收合登入區塊">
-            <span class="identity-toggle-icon" aria-hidden="true">▾</span>
-          </button>
-        </div>
-        <div class="identity-section-body">
-        <div class="account-auth-panel">
-          <h3>1. Gmail 帳號登入</h3>
-          <div class="account-auth-actions">
-            <div id="googleSignInContainer"></div>
-            <button id="googleSignOutBtn" class="secondary-action-btn hidden">登出 Gmail 帳號</button>
-          </div>
-          <div id="authStatusHint" class="identity-hint">登入 Gmail 後，已註冊帳號會自動登入。</div>
-        </div>
-
-        <div class="username-area">
-          <input type="text" id="usernameInput" placeholder="2. 暱稱" maxlength="20">
-          <button id="registerProfileBtn">完成註冊</button>
-        </div>
-        <div id="identityHint" class="identity-hint">不登入也可以直接練習。要使用雲端同步和排行榜，請登入 Gmail 並設定暱稱完成註冊。暱稱不可重複。</div>
-        <div class="identity-hint identity-hint-static">訪客的練習紀錄只存在這個瀏覽器。在同一個瀏覽器註冊後，進度會保留。</div>
-
-        <div class="cloud-sync-panel">
-          <h3>雲端同步（使用 Gmail 登入識別）☁️</h3>
-          <div class="cloud-sync-actions">
-            <button id="cloudPullBtn" class="secondary-action-btn">從雲端下載</button>
-            <button id="cloudPushBtn">上傳到雲端</button>
-          </div>
-          <label class="cloud-sync-toggle">
-            <input type="checkbox" id="autoCloudSyncChk">
-            <span id="autoCloudSyncLabel">每次完成練習後自動上傳（帳號雲端）</span>
-          </label>
-          <div id="cloudSyncHint" class="identity-hint">請先登入 Gmail，才可使用上傳與下載。</div>
-        </div>
-        </div>
-      </section>
-
-      <section id="eventSection" class="event-section hidden">
-        <div class="event-section-header">
-          <h2 id="eventTitle">Special Event 🎉</h2>
-          <button id="eventToggleBtn" type="button" class="event-toggle-btn" aria-expanded="true" aria-label="收合節日單字區塊" title="收合節日單字區塊">
-            <span class="event-toggle-icon" aria-hidden="true">▾</span>
-          </button>
-        </div>
-        <div id="eventMarquee" class="event-marquee hidden" aria-label="節日主題跑馬燈動畫">
-          <div id="eventMarqueeParticles" class="event-marquee-particles" aria-hidden="true"></div>
-          <div id="eventMarqueeTrack" class="event-marquee-track"></div>
-        </div>
-        <div class="event-content">
-          <div id="eventWords" class="event-words"></div>
-          <div id="eventChallenges" class="event-challenges"></div>
-        </div>
-      </section>
-
-      <div id="learningContent">
-      <section class="controls">
-        <label>Type:
-          <select id="modeSelect">
-            <option value="spelling">Spelling (type the word)</option>
-            <option value="meaning">Meaning (pick the right meaning)</option>
-            <option value="phonics">Phonics Helper</option>
-          </select>
-        </label>
-
-        <label>Practice Mode:
-          <select id="practiceMode">
-            <option value="learn">Learn New Words</option>
-            <option value="review">Review Mode</option>
-          </select>
-        </label>
-
-        <label class="voice-control-label">Voice:
-          <div class="voice-control-row">
-            <select id="voiceSelect">
-              <option value="auto">Recorded American voice</option>
-            </select>
-            <button id="voiceHelpBtn" type="button" class="secondary-action-btn" aria-expanded="false" aria-controls="voiceHelpPanel">iPad Help</button>
-          </div>
-        </label>
-
-        <section id="voiceHelpPanel" class="voice-help-panel hidden" aria-label="iPad user premium English voice setup help">
-          <div class="voice-help-header">
-            <h3>For iPad users: premium English voice setup</h3>
-            <button id="voiceHelpCloseBtn" type="button" class="secondary-action-btn" aria-label="Close iPad voice setup help">Close</button>
-          </div>
-          <p class="voice-help-note">This help is for iPad Safari and iPad Chrome users. Install voices in iPad Settings first. After iPadOS exposes them to the browser, they can appear in this app's Voice dropdown.</p>
-          <ol class="voice-help-steps">
-            <li>Connect the iPad to Wi-Fi.</li>
-            <li>Open <strong>Settings</strong> → <strong>Accessibility</strong> → <strong>Spoken Content</strong>.</li>
-            <li>Tap <strong>Voices</strong> → <strong>English</strong>.</li>
-            <li>Open English dialects such as <strong>United Kingdom</strong>, <strong>United States</strong>, or <strong>Australia</strong>.</li>
-            <li>Choose a natural voice and download the higher-quality version if iPadOS shows a download option.</li>
-            <li>Return to this app, refresh the page, then open the Voice dropdown again.</li>
-          </ol>
-          <div class="voice-help-lists">
-            <div>
-              <h4>Recommended iPad human voices</h4>
-              <p>Daniel, Tessa, Moira, Samantha, Serena, Kate, Fiona, Victoria, Arthur, Oliver, Susan, Allison, Ava, Zoe, Jamie.</p>
-            </div>
-            <div>
-              <h4>iPad browser notes</h4>
-              <p>Safari usually exposes fewer but more reliable voices. Chrome on iPad may show different voices because it still uses iPadOS speech underneath.</p>
-            </div>
-          </div>
-          <p class="voice-help-source">Apple reference: <a href="https://support.apple.com/en-lamr/111798" target="_blank" rel="noopener">Adjust voice and speed for VoiceOver and Speak Screen</a>.</p>
-        </section>
-
-        <div id="learnControls">
-          <label>Level:
-            <select id="levelSelect">
-              <option value="starters">Starters (Beginner)</option>
-              <option value="movers">Movers (Elementary)</option>
-              <option value="flyers">Flyers (Pre-Intermediate)</option>
-            </select>
-          </label>
-
-          <label>Category:
-            <select id="categorySelect"><option value="">Loading categories...</option></select>
-          </label>
-        </div>
-
-        <button id="startBtn">開始練習</button>
-        <div id="loadingMessage">Loading vocabulary...</div>
-        
-        <div id="reviewStats" class="review-stats hidden">
-          <span>Words to Review: <span id="reviewCount">0</span></span>
-          <span>Mastered: <span id="masteredCount">0</span></span>
-          <span>Cycle Completed: <span id="cycleCount">0</span></span>
-        </div>
-      </section>
-
-      <section id="exercise" class="exercise hidden">
-        <div id="progress" class="progress">0 / 0</div>
-        <div id="prompt" class="prompt">Press Start to begin</div>
-
-        <div id="spellingArea" class="mode-area">
-          <div class="listen-spell">
-            <button id="listenWordBtn" class="icon-btn">🔊 Listen to Word</button>
-            <input id="spellingInput" placeholder="Type what you hear..." autocomplete="off">
-            <button id="submitSpelling" class="btn">Check Answer</button>
-          </div>
-          <div class="spelling-hint-controls">
-            <button id="toggleSpellingHintBtn" type="button" class="secondary-action-btn" aria-pressed="false">顯示拼字</button>
-          </div>
-          <div id="spellingResult" class="hidden">
-            <p id="resultMessage"></p>
-            <div id="correctAnswer" class="hidden">
-              <p>Correct spelling: <span id="correctSpelling"></span></p>
-              <div id="wordImage" class="word-image"></div>
-            </div>
-          </div>
-        </div>
-
-        <div id="meaningArea" class="mode-area hidden">
-          <div class="word-row">
-            <span id="wordDisplay"></span>
-            <button id="pronounceBtn" class="icon-btn" title="Listen to pronunciation">🔊</button>
-          </div>
-          <div id="choices" class="choices"></div>
-        </div>
-
-        <div id="phonicsArea" class="mode-area hidden">
-          <div class="word-row">
-            <span id="phonicsWordDisplay" class="word-display"></span>
-            <button id="phonicsPronounceBtn" class="icon-btn" title="Listen to pronunciation">🔊</button>
-          </div>
-          <div id="phonicsHelperContainer"></div>
-        </div>
-
-        <div id="feedback" class="feedback"></div>
-        <div class="controls-row">
-          <button id="nextBtn" class="hidden">Next</button>
-          <button id="restartBtn" class="hidden">Restart</button>
-        </div>
-
-        <div id="score" class="score hidden">Score: 0</div>
-      </section>
-
-      <section id="dailySection" class="daily-section">
-        <h2>Daily Challenges 📅</h2>
-        <div class="daily-streak">
-          <span>Streak: <span id="currentStreak">0</span> days</span>
-          <span>Best: <span id="bestStreak">0</span> days</span>
-        </div>
-        <div id="dailyChallenges" class="daily-challenges"></div>
-      </section>
-
-      <section id="calendarSection" class="calendar-section">
-        <h2>Practice Calendar 📆</h2>
-        <div id="calendarView" class="calendar-view"></div>
-      </section>
-
-      <section id="leaderboardsSection" class="leaderboards-section">
-        <h2>Leaderboards 🏆</h2>
-        <div id="leaderboardsContent" class="leaderboards-content"></div>
-      </section>
-
-      <section id="progressSection" class="progress-section hidden">
-        <h2>Your Progress & Achievements 🏆</h2>
-        <div class="progress-grid">
-          <div class="progress-card" data-level="starters">
-            <h3>Starters 🌱</h3>
-            <div class="progress-details"></div>
-          </div>
-          <div class="progress-card" data-level="movers">
-            <h3>Movers 🚶</h3>
-            <div class="progress-details"></div>
-          </div>
-          <div class="progress-card" data-level="flyers">
-            <h3>Flyers 🦋</h3>
-            <div class="progress-details"></div>
-          </div>
-        </div>
-
-        <div class="achievements-section">
-          <h3>Your Achievements</h3>
-          <div class="achievements-grid" id="achievementsGrid"></div>
-        </div>
-
-        <div class="reports-section">
-          <h3>Monthly HTML Reports</h3>
-          <div class="report-controls">
-            <label class="report-month-label">Month:
-              <input type="month" id="reportMonthInput">
-            </label>
-            <button id="generateMonthlyReportBtn">Save HTML Snapshot</button>
-            <button id="openLatestReportBtn" class="secondary-action-btn">Open Latest</button>
-            <button id="refreshReportHistoryBtn" class="secondary-action-btn">Refresh List</button>
-          </div>
-          <div id="reportHistoryList" class="report-history-list"></div>
-        </div>
-        
-        <button id="showProgress">Show Progress</button>
-      </section>
-
-      <footer class="notes">
-        <div class="analysis-section">
-          <button id="openDashboardBtn" class="analysis-btn">分析</button>
-        </div>
-        <div>For elementary kids: Start with Starters level. Encourage spelling slowly.</div>
-      </footer>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="achievements.js?v=20260406-2"></script>
-  <script src="sessions.js?v=20261225-totals-v1"></script>
-  <script src="review.js?v=20261225-sessions-v1"></script>
+  <script src="account.js?v=20261225-one-app-v1"></script>
+  <script src="sessions.js?v=20261225-one-app-v1"></script>
+  <script src="review.js?v=20261225-one-app-v1"></script>
   <script src="phonetics.js?v=20261225-flyers-v1"></script>
-  <script src="notebook.js?v=20261225-flyers-v1"></script>
-  <script src="points.js?v=20261225-points-v2"></script>
-  <script src="progress.js?v=20261225-points-v2"></script>
-  <script src="daily.js?v=20261225-streak-v1"></script>
-  <script src="events.js?v=20261225-newyear-v1"></script>
-  <script src="app.js?v=20261225-totals-v1"></script>
-  <script src="calendar.js?v=20261225-sessions-v1"></script>
-  <script src="leaderboard.js?v=20261225-guest-v1"></script>
-  <script src="today.js?v=20261225-kiwi-lane-v3"></script>
-
-  <!-- Achievement notification template -->
-  <div id="achievementNotif" class="achievement-unlock hidden">
-    <div class="achievement-emoji"></div>
-    <div class="achievement-title"></div>
-  </div>
+  <script src="notebook.js?v=20261225-one-app-v1"></script>
+  <script src="points.js?v=20261225-account-v1"></script>
+  <script src="progress.js?v=20261225-one-app-v1"></script>
+  <script src="reports.js?v=20261225-one-app-v1"></script>
+  <script src="events.js?v=20261225-one-app-v1"></script>
+  <script src="calendar.js?v=20261225-one-app-v1"></script>
+  <script src="leaderboard.js?v=20261225-one-app-v1"></script>
+  <script src="app.js?v=20261225-one-app-v1"></script>
+  <script src="settings.js?v=20261225-one-app-v1"></script>
+  <script src="today.js?v=20261225-one-app-v1"></script>
 
   <!-- Test Buttons for Seasonal Animations and Events -->
   <!-- Test buttons removed - use test-buttons.html for testing -->
@@ -2632,6 +2365,6 @@
       console.log('Holiday intro animations are disabled by default. Use ?holidayIntro=1 to preview.');
     }
   </script>
-  <script src="environment.js?v=20261225-kiwi-lane-v2"></script>
+  <script src="environment.js?v=20261225-one-app-v1"></script>
 </body>
 </html>
