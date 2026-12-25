@@ -113,3 +113,6 @@ skills/
 
 # Local-only sample / identity data (never push to public)
 user-data/
+
+# Build tools that belong in the repository
+!tools/**/*.py
