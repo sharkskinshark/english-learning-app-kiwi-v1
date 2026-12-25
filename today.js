@@ -1,14 +1,16 @@
-// The learner's screens: 今天 (one daily round) and 筆記 (mistake notebook).
+// The learner's screens: 今天 (one daily round), 筆記 (mistake notebook),
+// 紀錄 (own progress) and 點數 (points and rewards).
 // They live in a shadow root, because styles.css forces its own look on every
 // button and input of the page with !important rules.
 (function () {
     'use strict';
 
-    const WEEK_GOAL_DAYS = 4;
+    const WEEK_GOAL_DAYS = POINT_RULES.week.days;
+    const RANKED_ROUNDS_SHOWN = 10;
     const WEEK_GOAL_KEY = 'englishAppWeekGoalCelebrated';
     const SLOW_SPEECH = 0.6;
     const KIND_LABELS = { mistake: '以前錯過的字', learned: '複習學過的 Flyers 字', warmup: 'Movers 保溫', new: 'Flyers 新字' };
-    const TABS = [['today', '今天'], ['notes', '筆記'], ['more', '更多']];
+    const TABS = [['today', '今天'], ['notes', '筆記'], ['progress', '紀錄'], ['points', '點數'], ['more', '更多']];
     const FILTERS = [['', '全部'], ['sound', '發音'], ['spelling', '拼法'], ['order', '順序'], ['meaning', '意思']];
 
     const CSS = `
@@ -69,14 +71,36 @@
       .filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
       .filters button { min-height: 44px; padding: 0; font-size: 15px; }
       .filters [aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+      .filters.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .pill { background: #ffd84d; border: 0; border-radius: 999px; padding: 4px 16px; min-height: 44px; font-weight: 700; }
+      .balance { background: #ffd84d; gap: 4px; }
+      .balance strong { font-size: 48px; line-height: 1.1; }
+      .number { width: 120px; }
+      .field { height: 52px; font-size: 18px; letter-spacing: 0; font-family: 'Andika', 'Noto Sans TC', sans-serif; }
+      .chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .week { display: grid; justify-items: center; text-align: center; font-size: 14px; line-height: 1.4; }
+      .week strong { font-size: 18px; }
+      .plot { width: 100%; max-width: 56px; height: 96px; display: flex; align-items: flex-end; border-bottom: 1px solid #55644a; margin-bottom: 4px; }
+      .plot i { width: 100%; min-height: 2px; background: #6f9a35; border-radius: 4px 4px 0 0; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 6px 0; text-align: right; font-weight: 400; }
+      th:first-child { text-align: left; }
+      thead th { font-size: 14px; color: var(--soft); }
+      td { font-weight: 700; font-variant-numeric: tabular-nums; }
+      ol { list-style: none; margin: 0; padding: 0; }
+      .round-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; padding: 10px 0; border-top: 1px solid #dbe8c8; font-size: 15px; line-height: 1.45; }
+      .round-row > :last-child { text-align: right; }
+      .rank { font-size: 20px; font-weight: 700; }
+      .reward { border-top: 1px solid #dbe8c8; padding-top: 10px; }
+      .reward span { overflow-wrap: anywhere; min-width: 0; }
       .grid { display: grid; gap: 14px; }
       .bar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
       .bar i { height: 8px; border-radius: 4px; background: #cfdfb8; }
       .bar i.good { background: var(--green); } .bar i.bad { background: #d9a400; } .bar i.now { background: #1f2d12; }
       nav { position: fixed; z-index: 10001; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #dbe8c8;
-        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
         padding: 6px max(8px, calc(50vw - 300px)) calc(8px + env(safe-area-inset-bottom)); }
-      nav button { border: 0; min-height: 52px; font-weight: 700; }
+      nav button { padding: 0; border: 0; min-height: 52px; font-weight: 700; }
       nav [aria-current] { background: #d4e6b8; }
       svg { display: block; margin: 0 auto; width: 100%; height: 120px; }
       @media (min-width: 700px) {
@@ -87,6 +111,9 @@
     const root = document.getElementById('kiwiApp').attachShadow({ mode: 'open' });
     let tab = 'today';
     let filter = '';
+    let order = 'recent';
+    let parentOpen = false;
+    let notice = '';
     let round = null;
     let speechNoteTimer = 0;
 
@@ -179,23 +206,24 @@
         const today = getLocalDateKey(now);
         const monday = addDays(today, -((now.getDay() + 6) % 7));
         const sessions = getPracticeSessions();
+        const finished = new Set(Object.values(getPointsEntries()).filter(entry => entry.done).map(entry => entry.date));
         return ['一', '二', '三', '四', '五', '六', '日'].map((name, i) => {
             const date = addDays(monday, i);
             const ms = sessions.filter(entry => entry.date === date && entry.seen > 0).map(entry => Number(entry.activeMs) || 0);
-            return { name, date, isToday: date === today, minutes: ms.length ? Math.max(1, Math.round(ms.reduce((a, b) => a + b, 0) / 60000)) : 0 };
+            return { name, date, isToday: date === today, reachedGoal: finished.has(date), minutes: ms.length ? Math.max(1, Math.round(ms.reduce((a, b) => a + b, 0) / 60000)) : 0 };
         });
     }
 
     function weekCard() {
         const week = getWeek();
         const practised = week.filter(day => day.minutes).length;
-        const missing = WEEK_GOAL_DAYS - practised;
+        const missing = WEEK_GOAL_DAYS - week.filter(day => day.reachedGoal).length;
         return el('section.card', {},
             el('h2', {}, `這週練了 ${practised} 天`),
             el('.days', {}, week.map(day => el(`.day${day.minutes ? '.done' : ''}${day.isToday ? '.now' : ''}`,
                 { role: 'img', 'aria-label': `星期${day.name}，${day.minutes ? `練了 ${day.minutes} 分鐘` : '沒有練習'}` },
                 el('span', {}, day.name), el('i', {}, day.minutes || '')))),
-            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再練 ${missing} 天就達到本週目標。` : '本週目標達成了。'));
+            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再有 ${missing} 天練完一回，就達到本週目標。` : '本週目標達成了。'));
     }
 
     function todayView() {
@@ -204,7 +232,7 @@
         const count = kind => plan.words.filter(item => item.kind === kind).length;
         const waiting = getNotebookEntries().filter(entry => !entry.mastered);
         return [
-            el('h1', {}, '今天的練習'),
+            el('.row', {}, el('h1', {}, '今天的練習'), button(`${getPointsBalance().available} 點`, () => openTab('points'), 'pill')),
             el('.grid.cols', {},
                 el('section.card', {},
                     plan.words.length > 0 && kiwiPicture(plan.words.length),
@@ -224,7 +252,7 @@
     function startRound(words) {
         const now = Date.now();
         endPracticeSession();
-        round = { id: now, words, index: 0, step: '', results: [], corrected: [], typed: '', cause: '' };
+        round = { id: now, words, pointsBefore: getPointsSummary().byReason, index: 0, step: '', results: [], corrected: [], typed: '', cause: '' };
         startSessionLog({ mode: 'spelling', isReview: false, level: 'mixed', category: 'today', total: words.length });
         openQuestion();
     }
@@ -236,16 +264,22 @@
         say(item.word);
     }
 
+    const isWordMastered = word => getWordSchedule(getReviewWords()[word]?.history).mastered;
+
     function answer(typed) {
         const item = round.words[round.index];
         const correct = normalizeAnswer(typed) === normalizeAnswer(item.word);
         // A new word was on screen a moment ago, so it does not count as recalled yet.
         const hinted = item.kind === 'new';
         const phase = item.kind === 'new' ? 'learn' : 'review';
+        const wasMastered = isWordMastered(item.word);
         logSessionAnswer(item.word, { mode: 'spelling', correct, hinted });
         saveForReview(item, correct, {
             mode: 'spelling', phase, hinted, typedAnswer: typed.trim(), questionKey: `today-${round.id}-${round.index}`
         });
+        // Known Movers words are only warm-up. Points are for new words and past mistakes.
+        const wasLearned = item.level === NEW_WORD_LEVEL || getWordSchedule(getReviewWords()[item.word]?.history).misses > 0;
+        if (wasLearned && !wasMastered && isWordMastered(item.word)) logSessionMastered(item.word);
         if (correct) {
             updateChallengesForAction('word_complete');
             updateChallengesForAction(phase === 'review' ? 'review_complete' : 'perfect_spell');
@@ -272,14 +306,14 @@
 
     function celebrateWeekGoal() {
         const week = getWeek();
-        if (week.filter(day => day.minutes).length < WEEK_GOAL_DAYS) return;
+        if (week.filter(day => day.reachedGoal).length < WEEK_GOAL_DAYS) return;
         try {
             if (localStorage.getItem(WEEK_GOAL_KEY) === week[0].date) return;
             localStorage.setItem(WEEK_GOAL_KEY, week[0].date);
         } catch {
             return; // Without storage it would play after every round.
         }
-        window.playGoalCelebration?.('本週目標達成', `這週已經練了 ${WEEK_GOAL_DAYS} 天。`);
+        window.playGoalCelebration?.('本週目標達成', `這週有 ${WEEK_GOAL_DAYS} 天練完一回。`);
     }
 
     function leaveRound() {
@@ -379,6 +413,7 @@
                     log.fixedWords.length > 0 && row('克服以前的錯誤', `${log.fixedWords.length} 個`),
                     log.repeatedWords.length > 0 && row('以前錯過，這次又錯', `${log.repeatedWords.length} 個`),
                     row('練習時間', `${Math.max(1, Math.round(log.activeMs / 60000))} 分鐘`)),
+                pointsEarnedCard(round.pointsBefore),
                 missed.length > 0 && el('section.card', {}, el('h2', {}, '明天會再複習'), el('p', { lang: 'en' }, missed.join('、'))),
                 button('回到今天', () => { round = null; openTab('today'); }, 'primary'),
                 button('看我的筆記', () => { round = null; openTab('notes'); })
@@ -433,10 +468,172 @@
         ];
     }
 
+    /* ---------- 紀錄 ---------- */
+
+    const recallText = ({ total, correct }) => (total ? `${Math.round((correct / total) * 100)}%` : '沒有資料');
+    const shortDate = dateKey => dateKey.split('-').slice(1).map(Number).join('/');
+
+    function progressView() {
+        const thisWeek = getWeekStart(getLocalDateKey());
+        const reports = [21, 14, 7, 0].map(days => getWeekReport(addDays(thisWeek, -days)));
+        const [previous, current] = reports.slice(-2);
+        const rounds = rankRounds(order);
+        const compare = (label, pick) => el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, pick(previous)), el('td', {}, pick(current)));
+        return [
+            el('h1', {}, '練習紀錄'),
+            el('.grid.cols', {},
+                el('section.card', {}, el('h2', {}, '隔天以後還記得的比例'),
+                    reports.some(report => report.recall.total)
+                        ? el('.chart', {}, reports.map(report => el('.week', {}, el('strong', {}, report.recall.total ? recallText(report.recall) : '–'),
+                            el('span.plot', { 'aria-hidden': 'true' },
+                                report.recall.total > 0 && el('i', { style: `height: ${(report.recall.correct / report.recall.total) * 100}%` })),
+                            el('span', {}, report === current ? '本週' : `${shortDate(report.weekStart)} 起`),
+                            el('span.soft', {}, report.recall.total ? `${report.recall.correct} / ${report.recall.total} 個` : '沒有資料'))))
+                        : el('p', {}, '同一個字隔天以後再拼一次，這裡就會有資料。'),
+                    el('p.soft', {}, '只算以前練過、不看提示、當天第一次拼的字。字數少的時候，比例會跳動得比較大。')),
+                el('section.card', {}, el('h2', {}, '這週和上週'),
+                    el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', { scope: 'col' }, '上週'), el('th', { scope: 'col' }, '本週'))),
+                        el('tbody', {},
+                            compare('練習天數', report => `${report.days} 天`),
+                            compare('練習時間', report => `${report.minutes} 分鐘`),
+                            compare('克服舊錯誤', report => `${report.fixed} 次`),
+                            compare('舊的字又錯', report => `${report.repeated} 次`))))),
+            el('section.card', {}, el('h2', {}, '跟自己比的排行'),
+                el('.filters.four', { role: 'group', 'aria-label': '排行方式' }, Object.entries(ROUND_ORDERS).map(([key, { label }]) =>
+                    el('button', { type: 'button', 'aria-pressed': String(order === key), onclick: () => { order = key; render(); } }, label))),
+                rounds.length === 0 && el('p', {}, '練完一回，這裡就會出現紀錄。'),
+                rounds.length > 0 && el('ol', {}, rounds.slice(0, RANKED_ROUNDS_SHOWN).map((entry, i) => el('li.round-row', {},
+                    el('span.rank', {}, String(i + 1)),
+                    el('div', {}, el('strong', {}, describePastDay(entry.startedAt)), el('br'),
+                        `${Math.max(1, Math.round(entry.activeMs / 60000))} 分鐘，答對 ${entry.correct} / ${entry.total}${entry.isToday ? '' : '（更多）'}`,
+                        entry.repeated > 0 && [el('br'), '又錯：', el('span', { lang: 'en' }, entry.repeatedWords.join('、'))]),
+                    el('div', {}, `克服 ${entry.fixed} 個`, el('br'), `又錯 ${entry.repeated} 個`)))),
+                rounds.length > RANKED_ROUNDS_SHOWN && el('p.soft', {}, `共 ${rounds.length} 回，這裡列出前 ${RANKED_ROUNDS_SHOWN} 回。`))
+        ];
+    }
+
+    function describePastDay(time) {
+        const date = new Date(time);
+        const clock = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+        return `${shortDate(getLocalDateKey(date))}（${'日一二三四五六'[date.getDay()]}）${clock}`;
+    }
+
+    /* ---------- 點數 ---------- */
+
+    const REASON_LABELS = { rounds: '完成一回練習', corrected: '當場訂正', fixed: '克服以前的錯誤', mastered: '把字記牢', week: `一週有 ${WEEK_GOAL_DAYS} 天練完一回` };
+    const REQUEST_LABELS = { pending: '等家長確認', approved: '已兌換', declined: '沒有兌換，點數已退回' };
+
+    function pointsEarnedCard(before) {
+        const after = getPointsSummary().byReason;
+        const gained = Object.keys(REASON_LABELS).map(reason => [reason, after[reason] - before[reason]]).filter(([, points]) => points > 0);
+        const total = gained.reduce((sum, [, points]) => sum + points, 0);
+        return el('section.card', {}, el('h2', {}, total ? `這一回得到 ${total} 點` : '這一回沒有新的點數'),
+            gained.map(([reason, points]) => row(REASON_LABELS[reason], `+${points}`)),
+            !total && el('p.soft', {}, '每天前兩回才有完成點數。多練還是會記在紀錄裡。'));
+    }
+
+    function pointsView() {
+        const balance = getPointsBalance();
+        const rewards = listRewards();
+        const requests = listRewardRequests();
+        const { rounds, corrected, fixed, mastered, week } = POINT_RULES;
+        return [
+            el('h1', {}, '我的點數'),
+            el('section.card.balance', {}, el('span', {}, '現在可以用'), el('strong', {}, String(balance.available)),
+                el('span', {}, `一共得到 ${balance.earned} 點，換掉 ${balance.spent} 點${balance.held ? `，等確認 ${balance.held} 點` : ''}。`)),
+            notice && el('p.tip', { role: 'status' }, notice),
+            el('.grid.cols', {},
+                el('section.card', {}, el('h2', {}, '可以換的獎勵'),
+                    rewards.length === 0 && el('p', {}, '還沒有獎勵。請家長到下面的「家長設定」加上去。'),
+                    rewards.map(reward => el('.row.reward', {}, el('span', {}, reward.title, el('br'), el('strong', {}, `${reward.cost} 點`)),
+                        reward.cost <= balance.available
+                            ? button('我要換', () => {
+                                notice = requestReward(reward.id) ? `「${reward.title}」已經送出，等家長確認。` : '沒有送出，請再試一次。';
+                                render();
+                            })
+                            : el('span.soft', {}, `還差 ${reward.cost - balance.available} 點`)))),
+                el('section.card', {}, el('h2', {}, '怎麼得到點數'),
+                    row('當天第一回練完', `${rounds[0]} 點`), row('當天第二回練完', `${rounds[1]} 點`),
+                    row('當場訂正一個字', `${corrected.each} 點`), row('克服一個舊錯誤', `${fixed.each} 點`),
+                    row('把一個字記牢', `${mastered.each} 點`), row(REASON_LABELS.week, `${week.points} 點`),
+                    el('p.soft', {}, `答錯不會扣點。每天最多：訂正 ${corrected.dailyMax} 點、克服 ${fixed.dailyMax} 點、記牢 ${mastered.dailyMax} 點。只算「今天」的練習。`))),
+            requests.length > 0 && el('section.card', {}, el('h2', {}, '兌換紀錄'), requests.slice(0, 10).map(request =>
+                el('.row.reward', {}, el('span', {}, request.title, el('br'), el('span.soft', {}, `${shortDate(getLocalDateKey(new Date(request.askedAt)))}　${REQUEST_LABELS[request.status]}`)),
+                    el('strong', {}, `${request.cost} 點`)))),
+            button('家長設定', () => { notice = ''; openTab('parent'); })
+        ];
+    }
+
+    /* ---------- 家長設定 ---------- */
+
+    function pinView() {
+        const { pin, resetAt } = getParentPin();
+        const message = el('p', { role: 'status' });
+        const submit = () => {
+            const value = input.value.trim();
+            if (!/^\d{4}$/.test(value)) message.textContent = '請輸入 4 個數字。';
+            else if (pin && value !== pin) { message.textContent = '密碼不對，請再試一次。'; input.value = ''; }
+            else if (!pin && !setParentPin(value)) message.textContent = '這個瀏覽器不能存密碼，可能是無痕模式。';
+            else { parentOpen = true; render(); return; }
+            input.focus();
+        };
+        const input = el('input', {
+            id: 'pin', type: 'password', inputmode: 'numeric', maxlength: '4', autocomplete: 'off',
+            onkeydown: (event) => { if (event.key === 'Enter') submit(); }
+        });
+        return [
+            el('.row', {}, el('h1', {}, '家長設定'), button('回點數', () => openTab('points'), 'plain')),
+            el('section.card', {}, el('label', { for: 'pin' }, pin ? '請輸入家長密碼' : '請家長設一組 4 位數密碼'), input, message,
+                button(pin ? '進入' : '設定並進入', submit, 'primary'),
+                el('p.soft', {}, '這組密碼只防孩子誤按，請不要用您在其他地方的密碼。密碼只存在這台裝置。'),
+                resetAt && el('p.soft', {}, `密碼在 ${describePastDay(resetAt)} 重設過。`),
+                pin && button('忘記密碼，重新設定', () => { resetParentPin(); render(); }))
+        ];
+    }
+
+    function parentView() {
+        if (!parentOpen) return pinView();
+        const { resetAt } = getParentPin();
+        const pending = listRewardRequests().filter(request => request.status === 'pending');
+        const today = getLocalDateKey();
+        const { byDay } = getPointsSummary();
+        const recent = Object.entries(byDay).filter(([date]) => date > addDays(today, -7)).reduce((sum, [, points]) => sum + points, 0);
+        const message = el('p', { role: 'status' });
+        const title = el('input.field', { id: 'reward-title', type: 'text', maxlength: '40', autocomplete: 'off' });
+        const cost = el('input.field.number', { id: 'reward-cost', type: 'text', inputmode: 'numeric', maxlength: '5', autocomplete: 'off' });
+        const add = () => {
+            const points = Number(cost.value.trim());
+            if (!title.value.trim() || !Number.isInteger(points) || points < 1) { message.textContent = '請填獎勵名稱，點數要是 1 以上的整數。'; return; }
+            if (!addReward(title.value.trim(), points)) { message.textContent = '沒有存成功，請再試一次。'; return; }
+            render();
+        };
+        return [
+            el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab('points'), 'plain')),
+            el('.grid.cols', {},
+                el('section.card', {}, el('h2', {}, '等您確認的兌換'),
+                    pending.length === 0 && el('p', {}, '目前沒有。'),
+                    pending.map(request => el('.grid.reward', {}, row(request.title, `${request.cost} 點`), el('.pair', {},
+                        canApproveRequest(request)
+                            ? button('同意', () => { decideRewardRequest(request.id, true); render(); })
+                            : el('span.soft', {}, '點數不夠，現在不能同意。'),
+                        button('不同意，退回點數', () => { decideRewardRequest(request.id, false); render(); }))))),
+                el('section.card', {}, el('h2', {}, '獎勵項目'),
+                    listRewards().map(reward => el('.row.reward', {}, el('span', {}, `${reward.title}，${reward.cost} 點`),
+                        button('刪除', () => { removeReward(reward.id); render(); }))),
+                    el('label', { for: 'reward-title' }, '獎勵名稱'), title,
+                    el('label', { for: 'reward-cost' }, '需要幾點'), cost, message,
+                    button('加入獎勵', add, 'primary'),
+                    el('p.soft', {}, `訂點數時可以參考：最近 7 天一共得到 ${recent} 點。`))),
+            resetAt && el('p.soft', {}, `家長密碼在 ${describePastDay(resetAt)} 重設過。如果不是您做的，請看看兌換紀錄。`)
+        ];
+    }
+
     /* ---------- Shell ---------- */
 
     function openTab(next) {
         tab = next;
+        if (next !== 'parent') parentOpen = false;
+        if (next !== 'points') notice = '';
         render();
         window.scrollTo(0, 0);
     }
@@ -444,11 +641,11 @@
     function render() {
         const view = round ? 'round' : tab;
         document.body.classList.toggle('learner-view', view !== 'more');
-        const content = { round: roundView, today: todayView, notes: notesView, more: () => [] }[view]();
+        const content = { round: roundView, today: todayView, notes: notesView, progress: progressView, points: pointsView, parent: parentView, more: () => [] }[view]();
         const app = el(`.app.${view}`, { lang: 'zh-Hant' },
             view !== 'more' && el('main', {}, content),
             !round && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
-                el('button', { type: 'button', 'aria-current': tab === key ? 'page' : null, onclick: () => openTab(key) }, label))));
+                el('button', { type: 'button', 'aria-current': (tab === 'parent' ? 'points' : tab) === key ? 'page' : null, onclick: () => openTab(key) }, label))));
         root.replaceChildren(el('style', {}, CSS), app);
         if (round) {
             window.scrollTo(0, 0);
