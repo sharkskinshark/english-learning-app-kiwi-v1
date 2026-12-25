@@ -347,6 +347,7 @@ function syncDone() {
     lastSyncedAt = Date.now();
     const time = new Date(lastSyncedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
     setAccountStatus(`已同步，${time}。每練完一回會自動上傳。`);
+    sendHolidayScore();
     return true;
 }
 

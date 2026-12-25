@@ -5017,7 +5017,8 @@
       {
         "word": "wish",
         "meaning": "to want something that may not come true",
-        "emoji": "🌠"
+        "emoji": "🌠",
+        "picture": "wish.svg"
       }
     ],
     "descriptions": [
@@ -5513,7 +5514,8 @@
       {
         "word": "resolution",
         "meaning": "a promise to yourself to do something better",
-        "emoji": "📝"
+        "emoji": "📝",
+        "picture": "resolution.svg"
       },
       {
         "word": "champagne",
@@ -5528,7 +5530,8 @@
       {
         "word": "countdown",
         "meaning": "saying numbers backwards to zero",
-        "emoji": ""
+        "emoji": "",
+        "picture": "countdown.svg"
       },
       {
         "word": "celebration",
@@ -5543,17 +5546,20 @@
       {
         "word": "goal",
         "meaning": "something that you hope to do in the future",
-        "emoji": "🎯"
+        "emoji": "🎯",
+        "picture": "goal.svg"
       },
       {
         "word": "fresh",
         "meaning": "new, or made a short time ago",
-        "emoji": ""
+        "emoji": "",
+        "picture": "fresh.svg"
       },
       {
         "word": "beginning",
         "meaning": "the first part of something",
-        "emoji": "🌅"
+        "emoji": "🌅",
+        "picture": "beginning.svg"
       },
       {
         "word": "sparkler",

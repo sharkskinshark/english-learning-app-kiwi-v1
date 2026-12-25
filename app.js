@@ -617,12 +617,15 @@ function updateProgress(level, category, correct, total) {
 }
 
 // Adds a finished round to the totals behind the monthly report and the leaderboard.
+// Returns the badges and holiday challenges that it completed.
 function recordCompletedRound(words) {
   words.filter(item => item.kind !== 'mistake' && item.level).forEach((item) => {
     updateProgress(item.level, item.category, item.correct ? 1 : 0, 1);
   });
+  const awards = collectAwards(vocab);
   updateLeaderboardsOnFinish(words);
   syncAccount();
+  return awards;
 }
 
 function updateLeaderboardsOnFinish(words) {
