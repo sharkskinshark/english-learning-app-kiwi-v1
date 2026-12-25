@@ -43,7 +43,7 @@ const MARQUEE_THEMES = {
         items: [['🎄', 'Holiday Cheer'], ['🎅', 'Santa Express'], ['🎁', 'Gift Time'], ['❄️', 'Snow Sparkle'], ['🔔', 'Jingle Bells'], ['🦌', 'Reindeer Run']]
     }
 };
-const MARQUEE_FLOATING = 12;
+const MARQUEE_FLOATING = 8;
 
 const MARQUEE_CSS = `
       .marquee { position: relative; overflow: hidden; min-width: 0; border: 1px solid; border-radius: 24px; font-weight: 700; }
@@ -57,7 +57,7 @@ const MARQUEE_CSS = `
       @keyframes marquee-run { to { transform: translateX(-100%); } }
       @keyframes marquee-hop { 50% { transform: translateY(-4px) scale(1.08); } }
       @keyframes marquee-swing { 30% { transform: rotate(-10deg); } 60% { transform: rotate(10deg); } }
-      @keyframes marquee-float { 15% { opacity: .4; } 80% { opacity: .4; } 100% { transform: translate(var(--drift), -72px); opacity: 0; } }
+      @keyframes marquee-float { 15% { opacity: .3; } 80% { opacity: .3; } 100% { transform: translate(var(--drift), -72px); opacity: 0; } }
       @media (prefers-reduced-motion: reduce) {
         .marquee-run, .marquee-run i { animation: none; }
         .marquee-run { flex: 1; flex-wrap: wrap; min-width: 0; }
