@@ -30,16 +30,16 @@ const GRAPHEMES = {
   ere: ['IH R', 'EH R', 'ER'], eir: ['EH R'], eo: ['IY'],
   f: ['F', 'V'], ff: ['F'], g: ['G', 'JH', ''], gg: ['G'], gh: ['F', 'G', ''], gn: ['N'], ge: ['JH', 'ZH'], gu: ['G'], gue: ['G'],
   h: ['HH', ''], i: ['IH', 'AY', 'IY', 'AH', 'Y', ''], ie: ['IY', 'AY', 'EH'], iew: ['Y UW'], igh: ['AY'], ir: ['ER'], ire: ['AY ER', 'AY R'],
-  j: ['JH'], k: ['K'], kn: ['N'], l: ['L', ''], ll: ['L'], le: ['~L'], el: ['~L'], al: ['AO', 'AA', '~L'], il: ['~L'], en: ['~N'], on: ['~N'], in: ['~N'], ain: ['~N'], ine: ['~N'], m: ['M'], mm: ['M'], mb: ['M'], mn: ['M'],
+  j: ['JH'], k: ['K'], kn: ['N'], l: ['L', ''], ll: ['L'], le: ['~L'], el: ['~L'], al: ['AO', 'AA', '~L'], il: ['~L'], en: ['~N'], on: ['~N'], an: ['~N'], ul: ['~L'], in: ['~N'], ain: ['~N'], ine: ['~N'], m: ['M'], mm: ['M'], mb: ['M'], mn: ['M'],
   n: ['N', 'NG'], nn: ['N'], ng: ['NG', 'NG G'],
   o: ['AA', 'OW', 'AO', 'AH', 'UW', 'UH', 'IH', 'W AH', ''], oa: ['OW'], oe: ['OW', 'UW'], oi: ['OY'], oy: ['OY'], oo: ['UW', 'UH', 'AH'],
-  ou: ['AW', 'AH', 'UW', 'OW', 'UH', 'AO'], ow: ['OW', 'AW'], or: ['AO R', 'ER'], ore: ['AO R'], oor: ['AO R'], our: ['AO R', 'AW R', 'ER'],
+  ou: ['AW', 'AH', 'UW', 'OW', 'UH', 'AO'], ow: ['OW', 'AW'], or: ['AO R', 'ER'], ore: ['AO R'], oor: ['AO R', 'UH R'], our: ['AO R', 'AW R', 'ER'],
   oar: ['AO R'], ough: ['AO', 'AO F', 'AA F', 'OW', 'UW', 'AH F'], ould: ['UH D'],
   p: ['P', ''], pp: ['P'], ph: ['F'], qu: ['K W', 'K'], que: ['K'],
   r: ['R'], re: ['ER'], rr: ['R'], rh: ['R'], wr: ['R'], s: ['S', 'Z', 'SH', 'ZH', ''], ss: ['S', 'SH', 'Z'], sc: ['S'], sh: ['SH'], se: ['S', 'Z'], si: ['ZH', 'SH'], st: ['S'],
   t: ['T', 'CH', ''], tt: ['T'], tch: ['CH'], th: ['TH', 'DH'], ti: ['SH', 'CH'], tu: ['CH AH', 'CH'], ture: ['CH ER'], sure: ['ZH ER'],
-  u: ['AH', 'UW', 'UH', 'Y UW', 'Y AH', 'IH', 'W', 'EH', ''], ue: ['UW', 'Y UW', ''], ui: ['UW', 'IH'], uy: ['AY'], ur: ['ER', 'UH R'], ure: ['ER', 'Y ER', 'UH R'],
-  v: ['V'], ve: ['V'], w: ['W', ''], wh: ['W', 'HH'], x: ['K S', 'G Z', 'EH K S'], y: ['Y', 'IY', 'AY', 'IH', 'AH'], yre: ['AY R'], z: ['Z'], zz: ['Z', 'T S'],
+  u: ['AH', 'UW', 'UH', 'Y UW', 'Y AH', 'IH', 'W', 'EH', ''], ue: ['UW', 'Y UW', ''], ui: ['UW', 'IH'], uy: ['AY'], ur: ['ER', 'UH R'], urr: ['ER'], orr: ['ER'], ure: ['ER', 'Y ER', 'UH R'],
+  v: ['V'], ve: ['V'], w: ['W', ''], wh: ['W', 'HH'], x: ['K S', 'G Z', 'EH K S'], xc: ['K S'], y: ['Y', 'IY', 'AY', 'IH', 'AH'], yre: ['AY R'], z: ['Z'], zz: ['Z', 'T S'],
   "'": [''], '-': [''], '.': ['']
 };
 
