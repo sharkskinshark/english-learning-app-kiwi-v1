@@ -12,7 +12,7 @@
     const KIND_LABELS = { mistake: '以前錯過的字', learned: '複習學過的 Flyers 字', warmup: 'Movers 保溫', new: 'Flyers 新字', topic: '這個主題的字' };
     const TABS = [['today', '今天'], ['notes', '筆記'], ['progress', '紀錄'], ['points', '點數'], ['settings', '設定']];
     // Pages that open from a tab, and the tab that stays marked.
-    const SUB_PAGES = { topics: 'today', holiday: 'today', analysis: 'settings', reports: 'settings', ranking: 'settings' };
+    const SUB_PAGES = { topics: 'today', holiday: 'today', badges: 'today', analysis: 'settings', reports: 'settings', ranking: 'settings' };
     const FILTERS = [['', '全部'], ['sound', '發音'], ['spelling', '拼法'], ['order', '順序'], ['meaning', '意思']];
     const MODES = [['spelling', '聽發音拼字'], ['meaning', '看字選意思']];
 
@@ -116,6 +116,20 @@
       .account h1 { text-align: center; }
       .google { min-height: 44px; display: grid; justify-items: center; }
       @media (max-height: 500px) { .lane { display: none; } }
+      ${MARQUEE_CSS}
+      .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+      .badge { align-content: start; justify-items: center; text-align: center; gap: 4px; padding: 14px 10px; border: 2px solid transparent; }
+      .badge.earned { background: #fff8d6; border-color: #e0b400; }
+      .badge .figure, .shelf { font-size: 40px; line-height: 1.25; }
+      .badge:not(.earned) .figure { filter: grayscale(1); opacity: .45; }
+      .shelf { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 30px; }
+      .meter { justify-self: stretch; height: 8px; border-radius: 4px; background: #dbe8c8; overflow: hidden; }
+      .meter i { display: block; height: 100%; border-radius: 4px; background: var(--green); }
+      .award { justify-self: stretch; text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; }
+      .award .figure { font-size: 40px; line-height: 1.25; }
+      .award.fresh .figure { animation: award-pop .7s ease-out both; }
+      @keyframes award-pop { 0% { transform: scale(.2) rotate(-25deg); opacity: 0; } 60% { transform: scale(1.3) rotate(8deg); opacity: 1; } 100% { transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .award.fresh .figure { animation: none; } }
       .bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
       .bar i { height: 8px; border-radius: 4px; background: #cfdfb8; }
       .bar i.good { background: var(--green); } .bar i.bad { background: #d9a400; } .bar i.now { background: #1f2d12; }
@@ -295,12 +309,16 @@
 
     function todayView() {
         if (!Object.keys(vocab).length) return [el('h1', {}, '今天的練習'), el('.card', {}, el('p', {}, '單字正在載入。如果等很久，請重新整理。'))];
+        collectAwards(vocab); // from another device, or from before the badges were back
         const plan = planTodayRound(vocab);
         const count = kind => plan.words.filter(item => item.kind === kind).length;
         const waiting = getNotebookEntries().filter(entry => !entry.mastered);
+        const holidays = Object.keys(EVENTS).filter(id => isHolidayActive(id));
+        const mayBeAsked = [...plan.words, ...waiting].map(item => item.word);
         return [
             el('.row', {}, el('h1', {}, '今天的練習'), button(`${getPointsBalance().available} 點`, () => openTab('points'), 'pill')),
             kiwiLane(),
+            holidays.map(id => holidayMarquee(el, id, mayBeAsked)),
             el('.grid.cols', {},
                 el('section.card', {},
                     totalsPanel(),
@@ -310,7 +328,7 @@
                         : el('p', {}, '今天沒有要練的字，明天再來。'),
                     plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`)),
                 // No spellings here: these words may come up as soon as a round starts.
-                el('.grid', {}, Object.keys(EVENTS).filter(id => isHolidayActive(id)).map(holidayCard), extraCard(waiting.length), weekCard()))
+                el('.grid', {}, holidays.map(holidayCard), extraCard(waiting.length), weekCard(), badgesCard()))
         ];
     }
 
@@ -329,7 +347,44 @@
     // Like the round above it, this names no words: they may be asked right after.
     const holidayCard = id => el('section.card', {},
         el('h2', {}, `現在的節日單字：${EVENTS[id].name} ${EVENTS[id].emoji}`),
-        menuButton('看單字、聽發音、練習', `${EVENTS[id].words.length} 個`, () => openHoliday(id)));
+        menuButton('看單字、聽發音、練習', `${EVENTS[id].words.length} 個`, () => openHoliday(id)),
+        row('節日挑戰', `完成 ${listHolidayChallenges(id).filter(item => item.earned).length} / ${EVENTS[id].challenges.length}`));
+
+    /* ---------- Badges and challenges ---------- */
+
+    const meter = ({ count, goal }) => el('.meter', { 'aria-hidden': 'true' }, el('i', { style: `width: ${Math.round(count / goal * 100)}%` }));
+    const awardName = ({ name, title }) => el('span', {}, el('strong', {}, name), ' ', el('span.soft', { lang: 'en' }, title));
+    const awardFigure = ({ emoji }) => el('span.figure', { 'aria-hidden': 'true' }, emoji);
+
+    function badgesCard() {
+        const badges = listBadges(vocab);
+        const earned = badges.filter(badge => badge.earned);
+        return el('section.card', {}, el('h2', {}, '我的徽章'),
+            earned.length > 0 && el('.shelf', { 'aria-hidden': 'true' }, earned.map(badge => el('span', {}, badge.emoji))),
+            menuButton('看徽章和怎麼得到', `${earned.length} / ${badges.length}`, () => openTab('badges')));
+    }
+
+    function badgesView() {
+        const badges = listBadges(vocab);
+        return [
+            el('.row', {}, el('h1', {}, '我的徽章'), button('回今天', () => openTab('today'), 'plain')),
+            el('p', {}, `得到 ${badges.filter(badge => badge.earned).length} 個，一共 ${badges.length} 個。得到的徽章會一直留著。`),
+            el('.badge-grid', {}, badges.map(badge => el(`article.card.badge${badge.earned ? '.earned' : ''}`, {},
+                awardFigure(badge), el('strong', {}, badge.name), el('span.soft', { lang: 'en' }, badge.title), el('span.soft', {}, badge.rule),
+                badge.earned ? el('strong', {}, '✓ 得到了') : [meter(badge), el('span', {}, `${badge.count} / ${badge.goal}`)])))
+        ];
+    }
+
+    const challengesCard = id => el('section.card', {}, el('h2', {}, '節日挑戰'),
+        listHolidayChallenges(id).map(item => el('.award', {}, awardFigure(item), el('.grid', { style: 'gap: 4px' },
+            el('.row', {}, awardName(item), el('strong', {}, item.earned ? '✓ 完成' : `${item.count} / ${item.goal}`)),
+            el('span.soft', {}, item.rule), !item.earned && meter(item)))),
+        el('p.soft', {}, `節日積分 ${getHolidayScore()} 分。登入以後，會排進「設定」裡「排行榜」的「節日冠軍」。`));
+
+    // What a round has just completed.
+    const awardsCard = ({ badges, challenges }) => [['得到新徽章', badges], ['完成節日挑戰', challenges]].map(([title, items]) => items.length > 0
+        && el('section.card.badge.earned', {}, el('h2', {}, title), items.map(item => el('.award.fresh', {}, awardFigure(item),
+            el('.grid', { style: 'gap: 0' }, awardName(item), el('span.soft', {}, item.rule))))));
 
     function holidayView() {
         const { name, emoji } = EVENTS[shownHoliday];
@@ -338,9 +393,12 @@
         const practise = mode => () => startTopicRound(HOLIDAY_LEVEL, shownHoliday, mode);
         return [
             el('.row', {}, el('h1', {}, `${name}單字 ${emoji}`), button(holidayFrom === 'topics' ? '回主題' : '回今天', () => openTab(holidayFrom), 'plain')),
-            el('section.card', {}, el('h2', {}, '練習'),
-                el('.pair', {}, MODES.map(([mode, label]) => button(label, practise(mode)))),
-                el('p.soft', {}, `一回最多 ${EXTRA_ROUND_SIZE} 個字，先出最久沒練的。${dates} 會出現在「今天」，其他日子也可以從「自己選」進來。`)),
+            holidayMarquee(el, shownHoliday),
+            el('.grid.cols', {},
+                el('section.card', {}, el('h2', {}, '練習'),
+                    el('.pair', {}, MODES.map(([mode, label]) => button(label, practise(mode)))),
+                    el('p.soft', {}, `一回最多 ${EXTRA_ROUND_SIZE} 個字，先出最久沒練的。${dates} 會出現在「今天」，其他日子也可以從「自己選」進來。`)),
+                challengesCard(shownHoliday)),
             el('.grid.cols', {}, listTopicWords(vocab, HOLIDAY_LEVEL, shownHoliday).map(item => el('article.card', {},
                 el('.row', {}, el('p.word', { lang: 'en' }, item.word), wordPicture(item)),
                 kkText(item.word), el('p', { lang: 'en' }, item.meaning), chunkRow(item.word), listenPair(item.word)))),
@@ -356,8 +414,8 @@
                 el('h2', {}, '級別'), choices('.four', '級別', Object.entries(LEVEL_LABELS), topicLevel, (key) => { topicLevel = key; }),
                 !isHolidays && [el('h2', {}, '怎麼練'), choices('.two', '怎麼練', MODES, topicMode, (key) => { topicMode = key; })]),
             el('section.card', {}, el('h2', {}, isHolidays ? '節日和季節' : '主題'),
-                el('.topic-list', {}, listTopics(vocab, topicLevel).map(({ category, label, practised, total }) =>
-                    menuButton(isHolidays ? `${EVENTS[category].emoji} ${label}` : label, `練過 ${practised} / ${total}`,
+                el('.topic-list', {}, listTopics(vocab, topicLevel).map(({ category, label, emoji, practised, total }) =>
+                    menuButton(`${emoji} ${label}`, `練過 ${practised} / ${total}`,
                         () => (isHolidays ? openHoliday(category) : startTopicRound(topicLevel, category, topicMode))))),
                 !isHolidays && el('p.soft', {}, `一回最多 ${EXTRA_ROUND_SIZE} 個字，先出最久沒練的。`))
         ];
@@ -465,7 +523,7 @@
 
     function finishRound() {
         round.log = finishSessionLog();
-        recordCompletedRound(round.words.map((item, i) => ({ ...item, correct: !!round.results[i] })));
+        round.awards = recordCompletedRound(round.words.map((item, i) => ({ ...item, correct: !!round.results[i] })));
         round.step = 'done';
         render();
         if (!celebrateWeekGoal() && round.source === TODAY) window.playConfetti?.();
@@ -631,6 +689,7 @@
             return [
                 el('h1', {}, firstTry === round.words.length ? `全部第一次就${asksMeaning() ? '選' : '拼'}對` : '這一回練完了'),
                 kiwiLane(),
+                awardsCard(round.awards),
                 el('section.card', {},
                     row(asksMeaning() ? '第一次就選對' : '第一次就拼對', `${firstTry} / ${round.words.length}`),
                     retyped > 0 && row('按錯後重打', `${retyped} 個`),
@@ -958,7 +1017,7 @@
         openRewards: () => { parentFrom = 'settings'; openTab('parent'); }
     });
     const VIEWS = {
-        round: roundView, account: accountView, today: todayView, topics: topicsView, holiday: holidayView, notes: notesView,
+        round: roundView, account: accountView, today: todayView, topics: topicsView, holiday: holidayView, badges: badgesView, notes: notesView,
         progress: progressView, points: pointsView, parent: parentView, ...settingsViews
     };
 

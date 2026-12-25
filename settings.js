@@ -129,6 +129,7 @@ function createSettingsViews({ el, button, menuButton, row, say, openTab, render
         return [
             pageTitle('排行榜'),
             content(),
+            el('p.soft', {}, `節日冠軍比節日積分：每個節日的單字答對過一個 ${HOLIDAY_SCORE.word} 分，完成一個節日挑戰 ${HOLIDAY_SCORE.challenge} 分。`),
             el('p.soft', {}, '這是所有登入的人的排行，會顯示 Google 帳號的名稱。孩子跟自己比的排行在「紀錄」。')
         ];
     }

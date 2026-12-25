@@ -309,6 +309,11 @@ const TOPIC_LABELS = {
     school: '學校', sports_and_leisure: '運動和休閒', time: '時間', toys: '玩具', transport: '交通', weather: '天氣', work: '工作',
     the_world_around_us: '我們的世界', health: '健康', actions: '動作', descriptions: '形容人和東西', little_words: '常用小字'
 };
+const TOPIC_EMOJIS = {
+    animals: '🐾', the_body_and_the_face: '👤', clothes: '👕', colours: '🎨', family_and_friends: '👨‍👩‍👧‍👦', food_and_drink: '🍽️', the_home: '🏡',
+    materials: '🧱', names: '📛', numbers: '🔢', places_and_directions: '📍', school: '🏫', sports_and_leisure: '⚽', time: '⏰', toys: '🧸',
+    transport: '🚗', weather: '⛅', work: '💼', the_world_around_us: '🌍', health: '🏥', actions: '🏃', descriptions: '✨', little_words: '🔤'
+};
 const getTopicLabel = category => EVENTS[category]?.name || TOPIC_LABELS[category] || String(category).replace(/_/g, ' ');
 
 // Words from the notebook that are not mastered: due ones first, then the ones
@@ -337,7 +342,7 @@ function listTopics(vocabulary, level) {
     const reviews = getReviewWords();
     return Object.keys(level === HOLIDAY_LEVEL ? EVENTS : vocabulary[level] || {}).map((category) => {
         const words = listTopicWords(vocabulary, level, category);
-        return { category, label: getTopicLabel(category), total: words.length, practised: words.filter(item => reviews[item.word]).length };
+        return { category, label: getTopicLabel(category), emoji: EVENTS[category]?.emoji || TOPIC_EMOJIS[category] || '🔖', total: words.length, practised: words.filter(item => reviews[item.word]).length };
     });
 }
 
