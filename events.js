@@ -1,50 +1,72 @@
-// When each holiday is. index.html uses it for the holiday intro animations.
+// The holidays: when they are and which words belong to them. The words themselves are in
+// vocab.json, either in a Cambridge level or, if no level has them, under "holidays".
+// index.html also uses the dates for the holiday intro animations.
 const EVENTS = {
-    easter: { period: { start: '04-01', end: '04-15' } },
-    summer: { period: { start: '06-15', end: '07-15' } },
-    backToSchool: { period: { start: '08-15', end: '09-09' } },
-    halloween: { period: { start: '10-25', end: '10-31' } },
-    christmas: { period: { start: '12-15', end: '12-25' } },
-    spring: { period: { start: '03-20', end: '03-31' } },
-    thanksgiving: { period: { start: '11-20', end: '11-30' } },
-    newyear: { period: { start: '12-26', end: '01-05' } },
-    chinesenewyear: { period: { start: '01-15', end: '02-15' } },
-    birthday: { period: { start: '09-10', end: '09-10' } }
+    newyear: {
+        name: '新年', emoji: '🎉', period: { start: '12-26', end: '01-05' },
+        words: ['firework', 'resolution', 'champagne', 'midnight', 'toast', 'countdown', 'celebration', 'confetti',
+            'party', 'calendar', 'wish', 'goal', 'fresh', 'beginning', 'sparkler']
+    },
+    chinesenewyear: {
+        name: '農曆新年', emoji: '🧧', period: { start: '01-15', end: '02-15' },
+        words: ['lantern', 'dragon', 'dumpling', 'red envelope', 'lucky', 'zodiac', 'firecracker', 'reunion',
+            'prosperity', 'fortune', 'ancestor', 'temple', 'blessing', 'tradition', 'festival']
+    },
+    spring: {
+        name: '春天', emoji: '🌸', period: { start: '03-20', end: '03-31' },
+        words: ['flower', 'butterfly', 'rain', 'garden', 'rainbow']
+    },
+    easter: {
+        name: '復活節', emoji: '🐰', // on another date every year, see getHolidayPeriod
+        words: ['egg', 'bunny', 'basket', 'chick', 'flower', 'chocolate']
+    },
+    summer: {
+        name: '夏天', emoji: '☀️', period: { start: '06-15', end: '07-15' },
+        words: ['beach', 'swim', 'ice cream', 'sunscreen', 'sandcastle', 'sunglasses']
+    },
+    backToSchool: {
+        name: '開學', emoji: '📚', period: { start: '08-15', end: '09-09' },
+        words: ['backpack', 'pencil', 'notebook', 'teacher', 'classroom', 'student']
+    },
+    birthday: {
+        name: '生日', emoji: '🎂', period: { start: '09-10', end: '09-10' },
+        words: ['cake', 'candle', 'gift', 'party', 'balloon', 'wish', 'friend', 'surprise']
+    },
+    halloween: {
+        name: '萬聖節', emoji: '🎃', period: { start: '10-25', end: '10-31' },
+        words: ['pumpkin', 'ghost', 'witch', 'candy', 'costume']
+    },
+    thanksgiving: {
+        name: '感恩節', emoji: '🦃', period: { start: '11-20', end: '11-30' },
+        words: ['turkey', 'pie', 'family', 'grateful', 'feast']
+    },
+    christmas: {
+        name: '聖誕節', emoji: '🎄', period: { start: '12-15', end: '12-25' },
+        words: ['snow', 'Santa', 'gift', 'tree', 'star', 'reindeer', 'sleigh', 'cookie', 'stocking', 'bell',
+            'wreath', 'mistletoe', 'ornament', 'chimney', 'carols']
+    }
 };
 
-// Date-based holiday checking utility functions
-function isHolidayActive(holidayId) {
-    const event = EVENTS[holidayId];
-    if (!event || !event.period) return false;
-    
-    const today = new Date();
-    const currentMonth = today.getMonth() + 1; // getMonth() returns 0-11, we need 1-12
-    const currentDay = today.getDate();
-    
-    const startParts = event.period.start.split('-');
-    const endParts = event.period.end.split('-');
-    
-    const startMonth = parseInt(startParts[0]);
-    const startDay = parseInt(startParts[1]);
-    const endMonth = parseInt(endParts[0]);
-    const endDay = parseInt(endParts[1]);
-    
-    // Handle events that span across year boundary (like New Year)
-    if (startMonth > endMonth) {
-        // Event spans December to January
-        return (currentMonth === startMonth && currentDay >= startDay) ||
-               (currentMonth === endMonth && currentDay <= endDay) ||
-               (currentMonth > startMonth || currentMonth < endMonth);
-    } else {
-        // Regular event within same year
-        if (currentMonth === startMonth && currentMonth === endMonth) {
-            return currentDay >= startDay && currentDay <= endDay;
-        } else if (currentMonth === startMonth) {
-            return currentDay >= startDay;
-        } else if (currentMonth === endMonth) {
-            return currentDay <= endDay;
-        } else {
-            return currentMonth > startMonth && currentMonth < endMonth;
-        }
-    }
+// Easter Sunday of the Western churches (the anonymous Gregorian algorithm).
+function getEasterSunday(year) {
+    const a = year % 19;
+    const b = Math.floor(year / 100);
+    const c = year % 100;
+    const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+    const n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
+    return getLocalDateKey(new Date(year, Math.floor(n / 31) - 1, (n % 31) + 1));
+}
+
+// { start, end } as 'MM-DD'. A period may run into the next year.
+function getHolidayPeriod(holidayId, year) {
+    if (holidayId !== 'easter') return EVENTS[holidayId].period;
+    const sunday = getEasterSunday(year);
+    return { start: addDays(sunday, -13).slice(5), end: addDays(sunday, 1).slice(5) };
+}
+
+function isHolidayActive(holidayId, today = getLocalDateKey()) {
+    const { start, end } = getHolidayPeriod(holidayId, Number(today.slice(0, 4)));
+    const day = today.slice(5);
+    return start <= end ? day >= start && day <= end : day >= start || day <= end;
 }

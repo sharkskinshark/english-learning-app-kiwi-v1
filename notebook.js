@@ -10,6 +10,7 @@ const ROUND_PAST_MISTAKES = 4;
 const ROUND_NEW_WORDS = 3;
 const NEW_WORD_LEVEL = 'flyers';
 const WARM_UP_LEVEL = 'movers';
+const HOLIDAY_LEVEL = 'holidays'; // words of events.js that are in no Cambridge level
 const EXTRA_ROUND_SIZE = 10;
 const SKIPPED_CATEGORIES = ['names', 'numbers'];
 
@@ -301,14 +302,14 @@ function planTodayRound(vocabulary, today = getLocalDateKey()) {
 
 /* ---------- Extra practice ---------- */
 
-const LEVEL_LABELS = { starters: 'Starters', movers: 'Movers', flyers: 'Flyers' };
+const LEVEL_LABELS = { starters: 'Starters', movers: 'Movers', flyers: 'Flyers', holidays: '節日' };
 const TOPIC_LABELS = {
     animals: '動物', the_body_and_the_face: '身體和臉', clothes: '衣服', colours: '顏色', family_and_friends: '家人和朋友',
     food_and_drink: '食物和飲料', the_home: '家裡', materials: '材料', names: '人名', numbers: '數字', places_and_directions: '地點和方向',
     school: '學校', sports_and_leisure: '運動和休閒', time: '時間', toys: '玩具', transport: '交通', weather: '天氣', work: '工作',
     the_world_around_us: '我們的世界', health: '健康', actions: '動作', descriptions: '形容人和東西', little_words: '常用小字'
 };
-const getTopicLabel = category => TOPIC_LABELS[category] || String(category).replace(/_/g, ' ');
+const getTopicLabel = category => EVENTS[category]?.name || TOPIC_LABELS[category] || String(category).replace(/_/g, ' ');
 
 // Words from the notebook that are not mastered: due ones first, then the ones
 // that were not practised for the longest time, so that a second round goes on.
@@ -324,29 +325,48 @@ function planWeakRound(vocabulary, entries, today = getLocalDateKey()) {
         });
 }
 
+// A holiday also has words of the Cambridge levels, and those keep their own level.
+function listTopicWords(vocabulary, level, category) {
+    if (level !== HOLIDAY_LEVEL) return (vocabulary[level]?.[category] || []).map(item => ({ ...item, level, category }));
+    const byWord = new Map(listVocabWords(vocabulary).map(item => [item.word, item]));
+    return EVENTS[category].words.map(word => byWord.get(word)).filter(Boolean)
+        .map(item => (item.level === HOLIDAY_LEVEL ? { ...item, category } : item));
+}
+
 function listTopics(vocabulary, level) {
     const reviews = getReviewWords();
-    return Object.entries(vocabulary[level] || {}).map(([category, words]) => ({
-        category, label: getTopicLabel(category), total: words.length, practised: words.filter(item => reviews[item.word]).length
-    }));
+    return Object.keys(level === HOLIDAY_LEVEL ? EVENTS : vocabulary[level] || {}).map((category) => {
+        const words = listTopicWords(vocabulary, level, category);
+        return { category, label: getTopicLabel(category), total: words.length, practised: words.filter(item => reviews[item.word]).length };
+    });
 }
 
 // Words of one topic, the longest unpractised first. mode is 'spelling' or 'meaning'.
 function planTopicRound(vocabulary, level, category, mode) {
     const reviews = getReviewWords();
-    return shuffled(vocabulary[level]?.[category] || [])
+    return shuffled(listTopicWords(vocabulary, level, category))
         .sort((a, b) => (reviews[a.word]?.lastSeen || 0) - (reviews[b.word]?.lastSeen || 0))
         .slice(0, EXTRA_ROUND_SIZE)
         .map((item) => {
             const { misses, mastered } = getWordSchedule(reviews[item.word]?.history);
-            const isNew = mode === 'spelling' && level === NEW_WORD_LEVEL && !reviews[item.word];
+            const isNew = mode === 'spelling' && [NEW_WORD_LEVEL, HOLIDAY_LEVEL].includes(item.level) && !reviews[item.word];
             const kind = misses > 0 && !mastered ? 'mistake' : isNew ? 'new' : 'topic';
-            return { ...item, level, category, kind, fromMeaning: false };
+            return { ...item, kind, fromMeaning: false };
         });
 }
 
+// Words whose meanings are so close that both could be the right answer.
+const SIMILAR_WORDS = [
+    ['gift', 'present'], ['bunny', 'rabbit'], ['cookie', 'biscuit', 'cake'], ['chick', 'chicken'], ['notebook', 'book', 'diary', 'exercise book'],
+    ['celebration', 'party', 'festival', 'birthday', 'carnival'], ['firework', 'firecracker', 'sparkler'], ['fortune', 'prosperity', 'lucky', 'rich'],
+    ['feast', 'meal', 'dinner'], ['lantern', 'lamp', 'torch', 'candle'], ['basket', 'box', 'bag'], ['stocking', 'sock'], ['goal', 'wish', 'hope', 'resolution'],
+    ['sandcastle', 'castle'], ['carols', 'song', 'music'], ['toast', 'celebration']
+];
+
 // The right meaning and three others, in random order.
 function pickMeanings(vocabulary, item) {
-    const others = listVocabWords(vocabulary).filter(other => other.word !== item.word && other.meaning !== item.meaning);
+    const similar = new Set(SIMILAR_WORDS.filter(group => group.includes(item.word)).flat());
+    const others = listVocabWords(vocabulary)
+        .filter(other => other.word !== item.word && other.meaning !== item.meaning && !similar.has(other.word));
     return shuffled([item.meaning, ...new Set(shuffled(others).map(other => other.meaning))].slice(0, 4));
 }

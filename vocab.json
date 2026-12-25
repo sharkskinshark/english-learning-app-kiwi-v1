@@ -5369,5 +5369,264 @@
         "emoji": "0️⃣"
       }
     ]
+  },
+  "holidays": {
+    "holiday_words": [
+      {
+        "word": "bunny",
+        "meaning": "a child's word for a rabbit",
+        "emoji": "🐰"
+      },
+      {
+        "word": "basket",
+        "meaning": "a container for carrying things",
+        "emoji": "🧺"
+      },
+      {
+        "word": "chick",
+        "meaning": "a baby chicken",
+        "emoji": "🐥"
+      },
+      {
+        "word": "sunscreen",
+        "meaning": "cream that stops the sun from burning your skin",
+        "emoji": "🧴"
+      },
+      {
+        "word": "sandcastle",
+        "meaning": "a small building that children make on the beach",
+        "emoji": "🏰"
+      },
+      {
+        "word": "notebook",
+        "meaning": "empty pages held together, for writing in",
+        "emoji": "📓"
+      },
+      {
+        "word": "pumpkin",
+        "meaning": "a big, round, orange vegetable",
+        "emoji": "🎃"
+      },
+      {
+        "word": "ghost",
+        "meaning": "the spirit of a dead person in stories",
+        "emoji": "👻"
+      },
+      {
+        "word": "witch",
+        "meaning": "a woman in stories who does magic",
+        "emoji": "🧙‍♀️"
+      },
+      {
+        "word": "Santa",
+        "meaning": "the man in red who brings presents at Christmas",
+        "emoji": "🎅"
+      },
+      {
+        "word": "gift",
+        "meaning": "something that you give to someone",
+        "emoji": "🎁"
+      },
+      {
+        "word": "reindeer",
+        "meaning": "an animal with large horns that lives in cold places",
+        "emoji": "🦌"
+      },
+      {
+        "word": "sleigh",
+        "meaning": "something that animals pull over the snow, for people to ride in",
+        "emoji": "🛷"
+      },
+      {
+        "word": "cookie",
+        "meaning": "a small, flat, sweet food that is baked",
+        "emoji": "🍪"
+      },
+      {
+        "word": "stocking",
+        "meaning": "a long sock that you hang up for presents at Christmas",
+        "emoji": "🧦"
+      },
+      {
+        "word": "bell",
+        "meaning": "a metal thing that rings",
+        "emoji": "🔔"
+      },
+      {
+        "word": "wreath",
+        "meaning": "a ring of leaves or flowers that you hang on a door",
+        "emoji": ""
+      },
+      {
+        "word": "mistletoe",
+        "meaning": "a plant with white berries that people hang up at Christmas",
+        "emoji": ""
+      },
+      {
+        "word": "ornament",
+        "meaning": "a pretty thing that you hang on a Christmas tree",
+        "emoji": ""
+      },
+      {
+        "word": "chimney",
+        "meaning": "the part of a house that lets the smoke out",
+        "emoji": ""
+      },
+      {
+        "word": "carols",
+        "meaning": "songs that people sing at Christmas",
+        "emoji": "🎵"
+      },
+      {
+        "word": "turkey",
+        "meaning": "a large bird that many people eat at Thanksgiving",
+        "emoji": "🦃"
+      },
+      {
+        "word": "pie",
+        "meaning": "fruit or meat baked inside pastry",
+        "emoji": "🥧"
+      },
+      {
+        "word": "grateful",
+        "meaning": "feeling that you want to say thank you",
+        "emoji": "🙏"
+      },
+      {
+        "word": "feast",
+        "meaning": "a very big meal for many people",
+        "emoji": "🍽️"
+      },
+      {
+        "word": "firework",
+        "meaning": "something that makes bright colours and loud noises in the night sky",
+        "emoji": "🎆"
+      },
+      {
+        "word": "resolution",
+        "meaning": "a promise to yourself to do something better",
+        "emoji": "📝"
+      },
+      {
+        "word": "champagne",
+        "meaning": "a special wine with bubbles, for grown-ups",
+        "emoji": "🍾"
+      },
+      {
+        "word": "toast",
+        "meaning": "when people lift their glasses and drink to something good",
+        "emoji": "🥂"
+      },
+      {
+        "word": "countdown",
+        "meaning": "saying numbers backwards to zero",
+        "emoji": ""
+      },
+      {
+        "word": "celebration",
+        "meaning": "a party or other event for a special day",
+        "emoji": "🥳"
+      },
+      {
+        "word": "confetti",
+        "meaning": "small pieces of coloured paper that people throw",
+        "emoji": "🎊"
+      },
+      {
+        "word": "goal",
+        "meaning": "something that you hope to do in the future",
+        "emoji": "🎯"
+      },
+      {
+        "word": "fresh",
+        "meaning": "new, or made a short time ago",
+        "emoji": ""
+      },
+      {
+        "word": "beginning",
+        "meaning": "the first part of something",
+        "emoji": "🌅"
+      },
+      {
+        "word": "sparkler",
+        "meaning": "a small stick that burns with little bright lights",
+        "emoji": "🎇"
+      },
+      {
+        "word": "lantern",
+        "meaning": "a light with a cover, often made of paper",
+        "emoji": "🏮"
+      },
+      {
+        "word": "dragon",
+        "meaning": "a large, strong animal in old stories",
+        "emoji": "🐉"
+      },
+      {
+        "word": "dumpling",
+        "meaning": "a small piece of dough with meat or vegetables inside",
+        "emoji": "🥟"
+      },
+      {
+        "word": "red envelope",
+        "meaning": "children get money in this at Chinese New Year",
+        "emoji": "🧧"
+      },
+      {
+        "word": "zodiac",
+        "meaning": "a set of twelve signs, such as the rat, the ox and the tiger",
+        "emoji": "🐯"
+      },
+      {
+        "word": "firecracker",
+        "meaning": "something that makes a lot of loud bangs when it burns",
+        "emoji": "🧨"
+      },
+      {
+        "word": "reunion",
+        "meaning": "a meeting of family or friends after a long time",
+        "emoji": "👨‍👩‍👧‍👦"
+      },
+      {
+        "word": "prosperity",
+        "meaning": "having money and doing well",
+        "emoji": "💰"
+      },
+      {
+        "word": "fortune",
+        "meaning": "good luck, or a lot of money",
+        "emoji": "🥠"
+      },
+      {
+        "word": "ancestor",
+        "meaning": "a person in your family who lived long ago",
+        "emoji": "👴"
+      },
+      {
+        "word": "temple",
+        "meaning": "a building where people pray",
+        "emoji": "🛕"
+      },
+      {
+        "word": "blessing",
+        "meaning": "kind words that wish someone good things",
+        "emoji": "🙏"
+      },
+      {
+        "word": "tradition",
+        "meaning": "something that people have done in the same way for many years",
+        "emoji": "📜"
+      },
+      {
+        "word": "candle",
+        "meaning": "a stick of wax that burns and gives light",
+        "emoji": "🕯️"
+      },
+      {
+        "word": "surprise",
+        "meaning": "something that you did not expect",
+        "emoji": "😲"
+      }
+    ]
   }
 }

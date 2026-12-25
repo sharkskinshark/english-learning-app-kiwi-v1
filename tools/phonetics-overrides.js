@@ -9,7 +9,7 @@ const OVERRIDES = {
   earache: 'IH1 R . EY2 K', 'stomach-ache': 'S T AH1 M AH0 K . EY2 K', toothache: 'T UW1 TH . EY2 K',
   funfair: 'F AH1 N F EH2 R', pyjamas: 'P AH0 JH AA1 M AH0 Z', yoghurt: 'Y OW1 G ER0 T',
   "chemist's": 'K EH1 M IH0 S T S', maths: 'M AE1 TH S', snowboarding: 'S N OW1 B AO2 R D IH0 NG',
-  motorway: 'M OW1 T ER0 W EY2',
+  motorway: 'M OW1 T ER0 W EY2', sandcastle: 'S AE1 N D . K AE2 S AH0 L', sparkler: 'S P AA1 R K L ER0',
   // Homographs
   wind: 'W IH1 N D', live: 'L IH1 V', read: 'R IY1 D', close: 'K L OW1 Z', use: 'Y UW1 Z',
   // Letters and abbreviations
@@ -24,6 +24,8 @@ const OVERRIDES = {
   octopus: 'AA1 K T AH0 P AH0 S', february: 'F EH1 B R UW0 EH2 R IY0', tomorrow: 'T AH0 M AO1 R OW0',
   kilometre: 'K IH1 L AH0 M IY2 T ER0', lemonade: 'L EH2 M AH0 N EY1 D', email: 'IY1 M EY0 L',
   magazine: 'M AE2 G AH0 Z IY1 N', violin: 'V AY2 AH0 L IH1 N', july: 'JH UW0 L AY1', grandma: 'G R AE1 N D M AA2',
+  sunscreen: 'S AH1 N . S K R IY2 N', carols: 'K AE1 R AH0 L Z', firecracker: 'F AY1 R . K R AE2 K ER0', ancestor: 'AE1 N S EH0 S T ER0',
+  reunion: 'R IY0 Y UW1 N Y AH0 N', prosperity: 'P R AA0 S . P EH1 R AH0 T IY0',
   tyre: 'T AY1 R', tired: 'T AY1 R D', fire: 'F AY1 R', hour: 'AW1 R', flour: 'F L AW1 R', of: 'AH0 V',
   monday: 'M AH1 N D EY0', tuesday: 'T UW1 Z D EY0', wednesday: 'W EH1 N Z D EY0', thursday: 'TH ER1 Z D EY0',
   friday: 'F R AY1 D EY0', saturday: 'S AE1 T ER0 D EY0', sunday: 'S AH1 N D EY0',
@@ -44,7 +46,7 @@ const OVERRIDES = {
 
 // KK dictionaries write these weak endings with ɪ where CMU has AH0 (ə).
 const WEAK_I = ('chicken kitchen rabbit jacket glasses orange sausage tennis village message language ticket pocket rocket ' +
-  'market blanket basketball minute dentist bracelet helmet necklace forest biscuit penguin dolphin artist planet').split(' ');
+  'market blanket basket basketball minute dentist bracelet helmet necklace forest biscuit penguin dolphin artist planet').split(' ');
 
 // Letter groups that the aligner cannot find or would cut in a confusing place.
 const SPLITS = {
@@ -56,7 +58,8 @@ const SPLITS = {
   tortoise: 't:T or:AO1+R t:T oi:AH0 se:S',
   cupboard: 'c:K u:AH1 p: b:B oar:ER0 d:D',
   restaurant: 'r:R e:EH1 s:S t:T au:AH0 r:R a:AH0 n:N t:T',
-  ocean: 'o:OW1 ce:SH a:AH0 n:N'
+  ocean: 'o:OW1 ce:SH a:AH0 n:N',
+  mistletoe: 'm:M i:IH1 st:S le:AH0+L t:T oe:OW2'
 };
 
 module.exports = { OVERRIDES, SPLITS, WEAK_I };
