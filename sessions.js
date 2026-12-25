@@ -138,6 +138,7 @@ function logSessionAnswer(word, { mode, correct, hinted = false }) {
 function logSessionWordSeen() {
     if (!activeSessionLog || activeSessionLog.completed) return;
     touchSessionLog();
+    if (activeSessionLog.mode !== 'phonics') activeSessionLog.mode = 'mixed';
     activeSessionLog.seen++;
     saveActiveSessionLog();
 }
