@@ -14,7 +14,9 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 - **Google account sign-in (optional)** — Sign in and register a nickname to use cloud sync and the leaderboard. Each Google account can register once, and nicknames are unique
 - **Cloud sync** — Upload and download progress across devices via Vercel Functions backend. Both directions merge with the existing progress
 - **Seasonal events** — Themed animations and vocabulary for major holidays
-- **Full Shields Goal intro** — Animated entry experience that maps progress to a 3 × 5 shield board
+- **今天 (Today)** — One daily round of 9 words: earlier mistakes that are due, Movers warm-up, and new Flyers words
+- **筆記 (Notebook)** — Every missed word with its cause (sound, spelling, letter order), KK symbols, letter-to-sound groups, and next review date
+- **Full Shields animation** — Plays when the weekly practice goal is reached
 - **Text-to-speech** — English pronunciation via the browser's Web Speech API
 - **Mobile-friendly** — Responsive layout for phone, tablet, desktop
 
@@ -45,10 +47,14 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 ├── daily.js                # Daily challenges & streaks
 ├── environment.js          # Roaming kiwi family
 ├── events.js               # Seasonal event scheduling
-├── goal-intro.js           # Full-shields entry animation
+├── goal-intro.js           # Full-shields animation, played when the weekly goal is reached
 ├── leaderboard.js          # Leaderboard rendering
+├── notebook.js             # Mistake causes, review schedule, today's word list
+├── phonetics.js            # KK symbols and letter-to-sound groups (generated)
 ├── review.js               # Review system for missed words
 ├── sessions.js             # Practice session log (time, results, repeated mistakes)
+├── today.js                # 今天 and 筆記 screens
+├── tools/                  # Builds phonetics.js from the CMU Pronouncing Dictionary
 ├── vocab.json              # Cambridge vocabulary database
 ├── api/                    # Vercel serverless functions
 │   ├── auth/               #   Gmail OAuth + session
@@ -65,7 +71,7 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 - Signing in is optional. Guest practice progress is not sent to this app's backend
 - If you sign in and register, the backend stores your Google account ID, email, name, and profile picture URL, plus your nickname. Birthdays are no longer collected, but accounts registered earlier still have the one they entered
 - Practice progress in a browser is shared by everyone who uses that browser, including guest progress made before signing in
-- Practice progress is kept in browser `localStorage`. It includes misspelled answers as typed, and the time and result of each practice session. It is copied to the cloud only when you press upload or turn on automatic upload after each session. That copy also includes the registration profiles saved in the browser
+- Practice progress is kept in browser `localStorage`. It includes misspelled answers as typed, the cause chosen for each mistake, and the time and result of each practice session. It is copied to the cloud only when you press upload or turn on automatic upload after each session. That copy also includes the registration profiles saved in the browser
 - Leaderboard scores are sent to the backend automatically when a registered user finishes a session, and other signed-in users can see them together with your Google account name
 - Pronunciation uses the browser's Web Speech API, and the app does not record audio. Depending on the browser and the selected voice, the word may be sent to the voice provider's online service (for example, Microsoft "Online" voices in Edge)
 - The page loads resources from Google (sign-in and fonts) and jsDelivr (Chart.js)

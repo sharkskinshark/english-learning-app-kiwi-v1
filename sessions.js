@@ -84,6 +84,7 @@ function startSessionLog({ mode, isReview, level, category, total }) {
         wrongWords: [],
         fixedWords: [],
         repeatedWords: [],
+        correctedWords: [],
         completed: false
     };
 }
@@ -134,6 +135,14 @@ function logSessionAnswer(word, { mode, correct, hinted = false }) {
     saveActiveSessionLog();
 }
 
+// A missed word that was spelled right after looking at it again.
+function logSessionCorrection(word) {
+    if (!activeSessionLog || activeSessionLog.completed || !word) return;
+    touchSessionLog();
+    if (!activeSessionLog.correctedWords.includes(word)) activeSessionLog.correctedWords.push(word);
+    saveActiveSessionLog();
+}
+
 // Phonics has no answers, so moving on counts as having seen the word.
 function logSessionWordSeen() {
     if (!activeSessionLog || activeSessionLog.completed) return;
@@ -156,9 +165,17 @@ document.addEventListener('visibilitychange', () => {
     else lastSessionActivityAt = Date.now(); // time away is not practice time
 });
 
+// Keeps an unfinished round as it is and stops counting time for it.
+function closeSessionLog() {
+    flushSessionLog();
+    activeSessionLog = null;
+}
+
+// Returns the finished record, also when it could not be saved.
 function finishSessionLog() {
-    if (!activeSessionLog || activeSessionLog.completed) return;
+    if (!activeSessionLog || activeSessionLog.completed) return activeSessionLog;
     touchSessionLog();
     activeSessionLog.completed = true;
     saveActiveSessionLog();
+    return activeSessionLog;
 }
