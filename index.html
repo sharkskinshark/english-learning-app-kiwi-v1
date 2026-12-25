@@ -19,8 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261225-one-app-v1">
-  <script src="goal-intro.js?v=20261225-today-v1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261225-shields-v1">
   <!-- Vercel Speed Insights - Simplified working implementation -->
   <script defer src="/_vercel/speed-insights/script.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -140,10 +139,31 @@
 </head>
 <body class="learner-view">
 
+  <!-- Opening screen. goal-intro.js runs right here, so that the app does not flash up before it. -->
+  <section class="goal-intro-screen" id="goalIntroScreen" aria-label="Full shields entry" hidden>
+    <div class="goal-intro-content">
+      <button class="goal-crest-button" id="goalCrestButton" type="button" aria-label="Start full shields goal animation">
+        <span class="goal-tap-tooltip">Tap here</span>
+        <svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+          <circle cx="80" cy="80" r="72" fill="#fffdf5" stroke="#dfe6ef" stroke-width="4"></circle>
+          <path d="M44 32 H116 V78 C116 106 99 126 80 138 C61 126 44 106 44 78 Z" fill="#f7f9fc" stroke="#273142" stroke-width="5" stroke-linejoin="round"></path>
+          <path d="M50 38 H110 V77 C110 100 96 116 80 127 C64 116 50 100 50 77 Z" fill="#f7c948"></path>
+          <path d="M80 39 V127 M51 76 H109" stroke="#ffffff" stroke-width="5" stroke-linecap="round"></path>
+          <path d="M61 52 C68 58 69 68 60 75 M99 52 C92 58 91 68 100 75 M62 88 C70 94 70 105 62 112 M98 88 C90 94 90 105 98 112" fill="none" stroke="#273142" stroke-width="3" stroke-linecap="round"></path>
+          <path d="M64 83 L76 95 L99 66" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+      <h1 class="goal-intro-title">Full Shields Goal</h1>
+      <p class="goal-intro-subtitle">Tap the exam shield to see the encouragement animation before the main page appears.</p>
+    </div>
+    <button class="goal-skip-button" type="button">直接開始</button>
+  </section>
+  <script src="goal-intro.js?v=20261225-shields-v1"></script>
+
   <!-- The learner's screens and the account screens, drawn by today.js and settings.js. -->
   <div id="kiwiApp"><div id="accountGoogleButton" slot="google"></div></div>
 
-  <!-- Goal celebration, played by today.js when the weekly goal is reached -->
+  <!-- The shields, played by goal-intro.js after the opening screen and by today.js when the weekly goal is reached -->
   <section class="goal-stage" id="goalAnimationStage" aria-hidden="true" hidden>
     <div class="goal-stage-inner">
       <header class="goal-hero">
@@ -253,11 +273,12 @@
         <div class="goal-confetti" id="goalConfetti"></div>
       </section>
     </div>
+    <button class="goal-skip-button" type="button">略過</button>
   </section>
 
   <!-- Holiday animations will be injected here by JavaScript -->
 
-  <script src="account.js?v=20261225-holidays-v1"></script>
+  <script src="account.js?v=20261225-shields-v1"></script>
   <script src="sessions.js?v=20261225-holidays-v1"></script>
   <script src="review.js?v=20261225-flow-v3"></script>
   <script src="phonetics.js?v=20261225-holidays-v1"></script>
@@ -269,7 +290,7 @@
   <script src="calendar.js?v=20261225-one-app-v1"></script>
   <script src="leaderboard.js?v=20261225-one-app-v1"></script>
   <script src="app.js?v=20261225-one-app-v1"></script>
-  <script src="settings.js?v=20261225-one-app-v1"></script>
+  <script src="settings.js?v=20261225-shields-v1"></script>
   <script src="today.js?v=20261225-holidays-v1"></script>
 
   <!-- Test Buttons for Seasonal Animations and Events -->

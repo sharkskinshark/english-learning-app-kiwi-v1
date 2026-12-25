@@ -15,7 +15,7 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 - **紀錄 (Progress)** — Practice calendar, weekly recall, words per level, and own rounds ranked against each other
 - **點數 (Points)** — Points for finished rounds, words spelled right the first time and overcome mistakes, traded for rewards the parent sets and approves. Only the daily round gives points
 - **設定 (Settings)** — Account, voice, kiwi animation, and the pages for the parent: rewards, spelling analysis, monthly report, leaderboard
-- **Full Shields animation** — Plays when the weekly practice goal is reached
+- **Full Shields animation** — The app opens with the exam shield. A tap plays the animation, 直接開始 goes past it, and 設定 can switch it off. It also plays when the weekly practice goal is reached
 - **Text-to-speech** — Recorded American pronunciation for every vocabulary word, with the browser's Web Speech API as fallback
 - **Mobile-friendly** — Responsive layout for phone, tablet, desktop
 
@@ -45,7 +45,7 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 ├── calendar.js             # Practice days recorded before sessions.js existed
 ├── environment.js          # Roaming kiwi family
 ├── events.js               # Holidays: their dates and words
-├── goal-intro.js           # Full-shields animation, played when the weekly goal is reached
+├── goal-intro.js           # Opening screen and full-shields animation
 ├── leaderboard.js          # Leaderboard requests
 ├── notebook.js             # Mistake causes, review schedule, today's word list
 ├── points.js               # Encouragement points, rewards, and parent approval

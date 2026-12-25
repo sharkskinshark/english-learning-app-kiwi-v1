@@ -35,7 +35,10 @@ function createSettingsViews({ el, button, menuButton, row, say, openTab, render
             el('p.soft', {}, '每個單字都有美式錄音，跟 KK 音標一致。其他聲音來自這台裝置，要增加請看 ',
                 el('a', { href: 'https://support.apple.com/en-lamr/111798', target: '_blank', rel: 'noopener' }, 'Apple 的說明（英文）'), '。'),
             el('.row', {}, el('span', {}, '奇異果人動畫'),
-                button(kiwisHidden ? '顯示' : '隱藏', () => { window.toggleKiwiAnimation(); render(); })));
+                button(kiwisHidden ? '顯示' : '隱藏', () => { window.toggleKiwiAnimation(); render(); })),
+            el('.row', {}, el('span', {}, '打開時先看盾牌'),
+                button(shieldIntro.isEnabled() ? '隱藏' : '顯示', () => { shieldIntro.setEnabled(!shieldIntro.isEnabled()); render(); })),
+            button('播放盾牌動畫', () => playGoalCelebration()));
     }
 
     const settings = () => [

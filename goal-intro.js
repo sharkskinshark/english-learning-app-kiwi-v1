@@ -15,14 +15,18 @@
     'Full shields unlocked. Keep practicing.'
   ];
 
+  const TITLE = 'Full Shields Goal';
+  const SUBTITLE = 'Collect 5 shields in Reading & Writing, Listening, and Speaking.';
+
+  const INTRO_KEY = 'shield_intro_enabled'; // 'false': the app opens without the shields
+  const SKIP_ONCE_KEY = 'englishAppSkipIntro'; // sessionStorage, see reloadWithoutIntro
+
   const SHIELD_INTERVAL_MS = 310;
   const SHIELD_START_DELAY_MS = 520;
   const HOME_FADE_DELAY_MS = 2600;
   const FADE_MS = 520;
-  const SAFETY_FALLBACK_MS = 20000;
 
   let timers = [];
-  let safetyTimer = null;
   let resizeFrame = null;
   let resizeObserver = null;
 
@@ -52,6 +56,7 @@
   }
 
   function fitToViewport() {
+    fitOne(document.querySelector('.goal-intro-content'), 16);
     fitOne(document.querySelector('.goal-stage-inner'), 16);
   }
 
@@ -114,19 +119,12 @@
   }
 
   function exitToMainApp() {
-    if (safetyTimer) {
-      window.clearTimeout(safetyTimer);
-      safetyTimer = null;
-    }
+    clearTimers();
     disposeFitWatchers();
+    $('goalIntroScreen').classList.add('is-exiting');
     document.body.classList.remove('goal-animation-active');
     document.body.classList.add('goal-flow-fading');
-    timers.push(window.setTimeout(() => {
-      document.body.classList.remove('goal-flow-active', 'goal-flow-fading');
-      const stage = $('goalAnimationStage');
-      if (stage) stage.hidden = true;
-      window.dispatchEvent(new CustomEvent('goalIntro:done'));
-    }, FADE_MS));
+    timers.push(window.setTimeout(closeStage, FADE_MS));
   }
 
   function playAnimation() {
@@ -156,45 +154,75 @@
     });
   }
 
-  function abortToMainApp() {
+  function closeStage() {
     clearTimers();
     disposeFitWatchers();
     document.body.classList.remove('goal-flow-active', 'goal-animation-active', 'goal-flow-fading');
-    const stage = $('goalAnimationStage');
-    if (stage) stage.hidden = true;
+    $('goalIntroScreen').hidden = true;
+    $('goalAnimationStage').hidden = true;
   }
 
-  // Played when a goal is reached, not on every visit.
-  function playGoalCelebration(title, subtitle) {
-    const stage = $('goalAnimationStage');
-    if (!stage || document.body.classList.contains('goal-flow-active')) return;
-    try {
-      stage.hidden = false;
-      $('goalTitle').textContent = title;
-      $('goalSubtitle').textContent = subtitle;
-      document.body.classList.add('goal-flow-active');
-      buildShields();
-      watchFit();
-      // Start one frame later, so that the stage fades in.
-      window.requestAnimationFrame(playAnimation);
-      safetyTimer = window.setTimeout(abortToMainApp, SAFETY_FALLBACK_MS);
-    } catch (err) {
-      console.error('[goal-intro] celebration failed', err);
-      abortToMainApp();
-    }
+  function playShields(title, subtitle) {
+    $('goalTitle').textContent = title;
+    $('goalSubtitle').textContent = subtitle;
+    $('goalAnimationStage').hidden = false;
+    document.body.classList.add('goal-flow-active');
+    buildShields();
+    watchFit();
+    // Start one frame later, so that the stage fades in.
+    window.requestAnimationFrame(playAnimation);
+  }
+
+  // Played when the weekly goal is reached, and from 設定.
+  function playGoalCelebration(title = TITLE, subtitle = SUBTITLE) {
+    if (!document.body.classList.contains('goal-flow-active')) playShields(title, subtitle);
+  }
+
+  /* ---------- Opening screen ---------- */
+
+  const isIntroEnabled = () => localStorage.getItem(INTRO_KEY) !== 'false';
+  const setIntroEnabled = enabled => localStorage.setItem(INTRO_KEY, String(enabled));
+
+  // For the reloads that the app does itself, such as signing out: nobody has just opened it.
+  function reloadWithoutIntro() {
+    sessionStorage.setItem(SKIP_ONCE_KEY, '1');
+    window.location.reload();
+  }
+
+  function openIntro() {
+    const skipOnce = sessionStorage.getItem(SKIP_ONCE_KEY);
+    sessionStorage.removeItem(SKIP_ONCE_KEY);
+    if (skipOnce || !isIntroEnabled()) return;
+    const intro = $('goalIntroScreen');
+    intro.hidden = false;
+    document.body.classList.add('goal-flow-active');
+    watchFit();
+    $('goalCrestButton').addEventListener('click', () => {
+      intro.classList.add('is-exiting');
+      playShields(TITLE, SUBTITLE);
+    }, { once: true });
+    $('goalCrestButton').focus({ preventScroll: true });
   }
 
   function watchFit() {
+    disposeFitWatchers();
     fitToViewport();
     window.requestAnimationFrame(fitToViewport);
     window.addEventListener('resize', scheduleFit);
     window.addEventListener('orientationchange', scheduleFit);
     if (window.ResizeObserver) {
       resizeObserver = new ResizeObserver(scheduleFit);
-      const stageInner = document.querySelector('.goal-stage-inner');
-      if (stageInner) resizeObserver.observe(stageInner);
+      $$('.goal-intro-content, .goal-stage-inner').forEach((el) => resizeObserver.observe(el));
     }
   }
 
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('.goal-skip-button')) exitToMainApp();
+  });
+
   window.playGoalCelebration = playGoalCelebration;
+  window.shieldIntro = { isEnabled: isIntroEnabled, setEnabled: setIntroEnabled };
+  window.reloadWithoutIntro = reloadWithoutIntro;
+
+  openIntro();
 })();
