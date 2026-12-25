@@ -57,14 +57,15 @@ function mergePointsData(localValue, remoteValue) {
 }
 
 // The session log drops its oldest rounds, the points must not. So each 今天
-// round is copied here while it is still in the log.
+// round is copied here while it is still in the log. Until then the log is right:
+// after a sync it drops a fix that two devices both recorded.
 function getPointsEntries() {
     const stored = readStoredObject(POINTS_KEY);
     const fromSessions = {};
     getPracticeSessions().filter(session => session.category === 'today' && session.seen > 0).forEach((session) => {
         fromSessions[session.id] = toPointsEntry(session);
     });
-    const entries = mergePointsData(fromSessions, stored);
+    const entries = { ...stored, ...fromSessions };
     if (JSON.stringify(entries) !== JSON.stringify(stored)) writeStoredObject(POINTS_KEY, entries);
     return entries;
 }
@@ -160,12 +161,14 @@ function listRewardRequests() {
 }
 
 // Points of an open request are set aside, and come back if the parent says no.
+// Two devices can ask for the same points before they sync, so the requests can
+// add up to more than there is. Then nothing is left, and not all can be approved.
 function getPointsBalance() {
     const { earned } = getPointsSummary();
     const sum = status => listRewardRequests().filter(request => request.status === status).reduce((total, request) => total + request.cost, 0);
     const spent = sum('approved');
     const held = sum('pending');
-    return { earned, spent, held, available: earned - spent - held };
+    return { earned, spent, held, available: Math.max(0, earned - spent - held) };
 }
 
 // The title and cost are copied, so a later change of the reward does not alter it.
@@ -177,8 +180,14 @@ function requestReward(rewardId) {
     });
 }
 
+function canApproveRequest(request) {
+    const { earned, spent } = getPointsBalance();
+    return request.cost <= earned - spent;
+}
+
 function decideRewardRequest(id, approved) {
-    if (getRewardData().requests[id]?.status !== 'pending') return false;
+    const request = getRewardData().requests[id];
+    if (request?.status !== 'pending' || (approved && !canApproveRequest(request))) return false;
     return saveRewardItem('requests', id, { status: approved ? 'approved' : 'declined', decidedAt: Date.now() });
 }
 

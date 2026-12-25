@@ -5,13 +5,14 @@
 function getWeeklyRecall(reviews = getReviewWords()) {
     const weeks = {};
     Object.values(reviews).forEach((entry) => {
-        const seenDays = new Set();
+        let firstDay = '';
+        const spelledDays = new Set();
         entry.history.slice().sort((a, b) => a.ts - b.ts).forEach((evt) => {
             const day = getLocalDateKey(new Date(evt.ts));
-            if (seenDays.has(day)) return;
-            const isLater = seenDays.size > 0;
-            seenDays.add(day);
-            if (!isLater || evt.mode !== 'spelling' || evt.hinted) return;
+            firstDay ||= day;
+            if (evt.mode !== 'spelling' || spelledDays.has(day)) return;
+            spelledDays.add(day);
+            if (day === firstDay || evt.hinted) return;
             const week = weeks[getWeekStart(day)] ||= { total: 0, correct: 0 };
             week.total++;
             if (evt.correct) week.correct++;
@@ -33,6 +34,8 @@ function getWeekReport(weekStart, sessions = getPracticeSessions(), recall = get
     };
 }
 
+const countAnswers = entry => entry.correct + (entry.wrongWords || []).length;
+
 const ROUND_ORDERS = {
     recent: { label: '最近', compare: (a, b) => b.startedAt - a.startedAt },
     fixed: { label: '克服最多', compare: (a, b) => b.fixed - a.fixed || a.repeated - b.repeated || b.startedAt - a.startedAt },
@@ -41,16 +44,16 @@ const ROUND_ORDERS = {
 };
 
 // Finished rounds only: a round left after one right answer would rank as 100%.
-// Phonics rounds have no answers, so they have nothing to rank.
+// Phonics words have no answers, so they count neither as right nor as wrong.
 function rankRounds(order, sessions = getPracticeSessions()) {
-    return sessions.filter(entry => entry.completed && entry.seen > 0 && entry.mode !== 'phonics').map(entry => ({
+    return sessions.filter(entry => entry.completed && countAnswers(entry) > 0).map(entry => ({
         id: entry.id,
         date: entry.date,
         startedAt: Number(entry.startedAt) || 0,
         activeMs: Number(entry.activeMs) || 0,
-        total: entry.seen,
+        total: countAnswers(entry),
         correct: entry.correct,
-        accuracy: entry.correct / entry.seen,
+        accuracy: entry.correct / countAnswers(entry),
         fixed: (entry.fixedWords || []).length,
         repeated: (entry.repeatedWords || []).length,
         repeatedWords: entry.repeatedWords || [],

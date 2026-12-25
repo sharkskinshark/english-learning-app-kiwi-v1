@@ -613,7 +613,9 @@
                 el('section.card', {}, el('h2', {}, '等您確認的兌換'),
                     pending.length === 0 && el('p', {}, '目前沒有。'),
                     pending.map(request => el('.grid.reward', {}, row(request.title, `${request.cost} 點`), el('.pair', {},
-                        button('同意', () => { decideRewardRequest(request.id, true); render(); }),
+                        canApproveRequest(request)
+                            ? button('同意', () => { decideRewardRequest(request.id, true); render(); })
+                            : el('span.soft', {}, '點數不夠，現在不能同意。'),
                         button('不同意，退回點數', () => { decideRewardRequest(request.id, false); render(); }))))),
                 el('section.card', {}, el('h2', {}, '獎勵項目'),
                     listRewards().map(reward => el('.row.reward', {}, el('span', {}, `${reward.title}，${reward.cost} 點`),
