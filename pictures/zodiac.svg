@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <path id="slice" d="M64 64V3a61 61 0 0 1 30.5 8.17z"/>
+  </defs>
+  <circle cx="64" cy="64" r="63" fill="#a83a20"/>
+  <g stroke="#fff6e0" stroke-width="2">
+    <use href="#slice" fill="#f7c948"/>
+    <use href="#slice" fill="#f08a24" transform="rotate(30 64 64)"/>
+    <use href="#slice" fill="#f7c948" transform="rotate(60 64 64)"/>
+    <use href="#slice" fill="#f08a24" transform="rotate(90 64 64)"/>
+    <use href="#slice" fill="#f7c948" transform="rotate(120 64 64)"/>
+    <use href="#slice" fill="#f08a24" transform="rotate(150 64 64)"/>
+    <use href="#slice" fill="#f7c948" transform="rotate(180 64 64)"/>
+    <use href="#slice" fill="#f08a24" transform="rotate(210 64 64)"/>
+    <use href="#slice" fill="#f7c948" transform="rotate(240 64 64)"/>
+    <use href="#slice" fill="#f08a24" transform="rotate(270 64 64)"/>
+    <use href="#slice" fill="#f7c948" transform="rotate(300 64 64)"/>
+    <use href="#slice" fill="#f08a24" transform="rotate(330 64 64)"/>
+  </g>
+  <g fill="#fffaf0" stroke="#a83a20" stroke-width="3">
+    <circle cx="64" cy="35" r="27"/>
+    <circle cx="36" cy="82" r="27"/>
+    <circle cx="92" cy="82" r="27"/>
+  </g>
+  <g>
+    <circle cx="50" cy="25" r="9" fill="#8b959e"/>
+    <circle cx="78" cy="25" r="9" fill="#8b959e"/>
+    <circle cx="50" cy="25" r="5" fill="#f3b3b3"/>
+    <circle cx="78" cy="25" r="5" fill="#f3b3b3"/>
+    <path fill="#a3adb5" d="M64 19c11 0 17 8 16 17-1 8-9 20-16 20s-15-12-16-20c-1-9 5-17 16-17z"/>
+    <circle cx="57" cy="36" r="2.6" fill="#2a1a10"/>
+    <circle cx="71" cy="36" r="2.6" fill="#2a1a10"/>
+    <path stroke="#5b6b78" stroke-width="1.6" stroke-linecap="round" d="m56 48-12-3M56 51l-11 2M72 48l12-3M72 51l11 2"/>
+    <circle cx="64" cy="53" r="4" fill="#e5727c"/>
+  </g>
+  <g>
+    <path fill="#efe0c0" stroke="#b89a6a" stroke-width="1.5" d="M27 70c-9 0-13-5-11-13 3 5 8 6 15 6zM45 70c9 0 13-5 11-13-3 5-8 6-15 6z"/>
+    <path fill="#7c4f2b" d="M25 74c-6-3-10-2-12 1 3 5 8 6 13 4zM47 74c6-3 10-2 12 1-3 5-8 6-13 4z"/>
+    <path fill="#9c683d" d="M36 63c9 0 13 5 12 13l-3 15H27l-3-15c-1-8 3-13 12-13z"/>
+    <ellipse cx="36" cy="94" rx="14" ry="10" fill="#f0c9ae"/>
+    <circle cx="30.5" cy="78" r="2.6" fill="#2a1a10"/>
+    <circle cx="41.5" cy="78" r="2.6" fill="#2a1a10"/>
+    <ellipse cx="31" cy="93" rx="2" ry="3" fill="#8a4b3a"/>
+    <ellipse cx="41" cy="93" rx="2" ry="3" fill="#8a4b3a"/>
+  </g>
+  <g>
+    <circle cx="78" cy="68" r="7" fill="#f08a24"/>
+    <circle cx="106" cy="68" r="7" fill="#f08a24"/>
+    <circle cx="78" cy="68" r="3.5" fill="#fff"/>
+    <circle cx="106" cy="68" r="3.5" fill="#fff"/>
+    <circle cx="92" cy="83" r="19" fill="#f39a2e"/>
+    <path fill="#fff" d="M92 87c7-3 14 0 14 5-2 6-8 10-14 10s-12-4-14-10c0-5 7-8 14-5z"/>
+    <path fill="none" stroke="#2a1a10" stroke-width="3" stroke-linecap="round" d="M92 66v9M85 67l2 6M99 67l-2 6M75 80l6 1M75 87l5-1M109 80l-6 1M109 87l-5-1"/>
+    <circle cx="85" cy="82" r="2.6" fill="#2a1a10"/>
+    <circle cx="99" cy="82" r="2.6" fill="#2a1a10"/>
+    <path fill="#e5727c" d="M88 88h8l-4 5z"/>
+    <path fill="none" stroke="#2a1a10" stroke-width="1.8" stroke-linecap="round" d="M92 93c-1 3-4 4-6 3M92 93c1 3 4 4 6 3"/>
+  </g>
+</svg>

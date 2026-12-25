@@ -831,7 +831,8 @@
       {
         "word": "garden",
         "meaning": "a piece of land next to a house",
-        "emoji": "🌳"
+        "emoji": "🌳",
+        "picture": "garden.svg"
       },
       {
         "word": "hall",
@@ -1271,7 +1272,8 @@
       {
         "word": "classroom",
         "meaning": "room for learning",
-        "emoji": "🏫"
+        "emoji": "🏫",
+        "picture": "classroom.svg"
       },
       {
         "word": "close",
@@ -3138,7 +3140,8 @@
       {
         "word": "costume",
         "meaning": "a set of clothes worn in order to look like someone else",
-        "emoji": "🎭"
+        "emoji": "🎭",
+        "picture": "costume.svg"
       },
       {
         "word": "crown",
@@ -5396,7 +5399,8 @@
       {
         "word": "sandcastle",
         "meaning": "a small building that children make on the beach",
-        "emoji": "🏰"
+        "emoji": "🏰",
+        "picture": "sandcastle.svg"
       },
       {
         "word": "notebook",
@@ -5499,12 +5503,14 @@
       {
         "word": "grateful",
         "meaning": "feeling that you want to say thank you",
-        "emoji": "🙏"
+        "emoji": "🙏",
+        "picture": "grateful.svg"
       },
       {
         "word": "feast",
         "meaning": "a very big meal for many people",
-        "emoji": "🍽️"
+        "emoji": "🍽️",
+        "picture": "feast.svg"
       },
       {
         "word": "firework",
@@ -5589,7 +5595,8 @@
       {
         "word": "zodiac",
         "meaning": "a set of twelve signs, such as the rat, the ox and the tiger",
-        "emoji": "🐯"
+        "emoji": "🐯",
+        "picture": "zodiac.svg"
       },
       {
         "word": "firecracker",
@@ -5609,27 +5616,32 @@
       {
         "word": "fortune",
         "meaning": "good luck, or a lot of money",
-        "emoji": "🥠"
+        "emoji": "🥠",
+        "picture": "fortune.svg"
       },
       {
         "word": "ancestor",
         "meaning": "a person in your family who lived long ago",
-        "emoji": "👴"
+        "emoji": "👴",
+        "picture": "ancestor.svg"
       },
       {
         "word": "temple",
         "meaning": "a building where people pray",
-        "emoji": "🛕"
+        "emoji": "🛕",
+        "picture": "temple.svg"
       },
       {
         "word": "blessing",
         "meaning": "kind words that wish someone good things",
-        "emoji": "🙏"
+        "emoji": "🙏",
+        "picture": "blessing.svg"
       },
       {
         "word": "tradition",
         "meaning": "something that people have done in the same way for many years",
-        "emoji": "📜"
+        "emoji": "📜",
+        "picture": "tradition.svg"
       },
       {
         "word": "candle",
