@@ -6,7 +6,9 @@ let currentQuestionHinted = false;
 let currentQuestionMode = '';
 let currentQuestionKey = '';
 const synth = window.speechSynthesis;
-const SELECTED_VOICE_KEY = 'englishAppSelectedSpeechVoice';
+// New key when recordings became the default, so voices picked for the old
+// browser-only speech do not keep the recordings from playing.
+const SELECTED_VOICE_KEY = 'englishAppSelectedSpeechVoiceV2';
 const SPELLING_LETTERS_VISIBLE_KEY = 'englishAppSpellingLettersVisible';
 let spellingLettersVisible = localStorage.getItem(SPELLING_LETTERS_VISIBLE_KEY) === '1';
 let currentSpellingHintWord = '';
@@ -193,12 +195,6 @@ function getVoiceBrowserProfile() {
   if (/CriOS|Chrome/i.test(ua) && !/Edg\//i.test(ua)) return 'chrome';
   if (/Safari/i.test(ua) && !/CriOS|Chrome|Edg\//i.test(ua)) return 'safari';
   return 'default';
-}
-
-function shouldOfferDefaultIpadVoiceFallback(voices) {
-  const profile = getVoiceBrowserProfile();
-  if (profile !== 'ios-chrome') return false;
-  return getDisplayableEnglishVoices(voices || []).length === 0;
 }
 
 function isHumanPremiumEnglishVoice(voice) {
@@ -395,15 +391,12 @@ function populateVoiceSelect() {
 
   const rawVoices = synth.getVoices() || [];
   const voices = sortVoicesForDisplay(getDisplayableEnglishVoices(rawVoices));
-  const useDefaultIpadFallback = shouldOfferDefaultIpadVoiceFallback(rawVoices);
   const saved = localStorage.getItem(SELECTED_VOICE_KEY) || 'auto';
   voiceSelect.innerHTML = '';
 
   const autoOption = document.createElement('option');
   autoOption.value = 'auto';
-  autoOption.textContent = useDefaultIpadFallback
-    ? 'Use iPad default voice'
-    : voices.length ? 'Auto filtered English voice' : 'No matching English voice exposed';
+  autoOption.textContent = 'Recorded American voice';
   voiceSelect.appendChild(autoOption);
 
   voices.forEach((voice) => {
@@ -427,7 +420,7 @@ function initVoiceSelector() {
     if (selected) {
       setSpeechFeedback(`Voice selected: ${selected.name}`);
     } else {
-      setSpeechFeedback('Voice selected: Auto');
+      setSpeechFeedback('Voice selected: Recorded American voice');
     }
   });
 
@@ -866,7 +859,8 @@ function selectReliableSpeechVoice() {
 
 // Listen and spell functionality
 let speechAttemptId = 0;
-let currentWordAudio = null;
+let recordedWordAudio = null;
+let recordedWordPlayId = 0;
 const failedSpeechVoiceKeys = new Map();
 const FAILED_VOICE_COOLDOWN_MS = 5 * 60 * 1000;
 
@@ -950,69 +944,50 @@ function formatSpeechCandidate(candidate) {
   return `browser default (${candidate?.lang || 'en-GB'})`;
 }
 
-function buildRemoteSpeechUrls(text) {
-  const q = encodeURIComponent(text);
-  return [
-    `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-GB&q=${q}`,
-    `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-US&q=${q}`
-  ];
+// "ice cream" -> audio/words/ice-cream.mp3. tools/audio/README.md says how the
+// files are made; every word in vocab.json has one.
+function getRecordedWordUrl(text) {
+  const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return slug ? `audio/words/${slug}.mp3` : null;
 }
 
-function playRemoteWordAudio(text, attemptId, onFallback = null) {
-  const urls = buildRemoteSpeechUrls(text);
-  let urlIndex = 0;
+// One element plays every recording: Safari allows playback without a tap per
+// element, so the timed repeat in speakSoundOut must reuse the tapped one.
+function stopRecordedWord() {
+  recordedWordPlayId++;
+  recordedWordAudio?.pause();
+}
 
-  const tryNext = () => {
-    if (speechAttemptId !== attemptId) return;
-
-    if (urlIndex >= urls.length) {
-      if (typeof onFallback === 'function') {
-        onFallback();
-      } else {
-        setSpeechFeedback('Audio playback failed (remote-audio-failed). Please try Chrome or check browser audio permissions.', true);
-      }
-      return;
-    }
-
-    try {
-      if (currentWordAudio) {
-        currentWordAudio.pause();
-        currentWordAudio.removeAttribute('src');
-        currentWordAudio.load();
-      }
-    } catch {}
-
-    const audio = new Audio(urls[urlIndex]);
-    currentWordAudio = audio;
-    urlIndex += 1;
-    audio.preload = 'auto';
-    audio.volume = 1;
-
-    audio.onplaying = () => {
-      if (speechAttemptId === attemptId) setWordPlaybackFeedback(text);
-    };
-    audio.onended = () => {
-      if (speechAttemptId === attemptId && !hasAnsweredCurrentQuestion) {
-        setTimeout(() => {
-          if (speechAttemptId === attemptId && !hasAnsweredCurrentQuestion) clearWordPlaybackFeedback(text);
-        }, 350);
-      }
-    };
-    audio.onerror = () => {
-      console.warn('Remote word audio failed, trying next source');
-      tryNext();
-    };
-
-    const playPromise = audio.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch((error) => {
-        console.warn('Remote word audio play rejected:', error);
-        tryNext();
-      });
-    }
+// Play the recording of a word. onUnavailable runs once if it cannot be played.
+function playRecordedWord(url, { rateScale, onStart, onEnd, onUnavailable }) {
+  recordedWordAudio ||= new Audio();
+  const audio = recordedWordAudio;
+  const playId = ++recordedWordPlayId;
+  const isCurrent = () => recordedWordPlayId === playId;
+  const fail = (reason) => {
+    if (!isCurrent()) return;
+    console.warn('Word recording unavailable, using browser speech:', url, reason);
+    recordedWordPlayId++;
+    onUnavailable();
   };
 
-  tryNext();
+  audio.onplaying = () => { if (isCurrent()) onStart(); };
+  audio.onended = () => { if (isCurrent()) onEnd(); };
+  audio.onerror = () => fail(audio.error?.message || 'load error');
+
+  audio.src = url;
+  audio.preservesPitch = true;
+  audio.defaultPlaybackRate = rateScale;
+  audio.playbackRate = rateScale;
+  audio.play().catch(fail);
+}
+
+// Recordings are the default. A voice picked in the Voice menu wins, also while
+// the browser is still loading its voice list.
+function shouldUseRecordings() {
+  if ((localStorage.getItem(SELECTED_VOICE_KEY) || 'auto') === 'auto') return true;
+  const voices = (typeof synth?.getVoices === 'function') ? synth.getVoices() : [];
+  return voices.length > 0 && !getSelectedSpeechVoice(voices);
 }
 
 function speakWord(word, { rateScale = 1, onDone = null } = {}) {
@@ -1023,6 +998,42 @@ function speakWord(word, { rateScale = 1, onDone = null } = {}) {
     return;
   }
 
+  const attemptId = ++speechAttemptId;
+  const handleStart = () => {
+    if (speechAttemptId === attemptId) setWordPlaybackFeedback(text);
+  };
+  const handleEnd = () => {
+    if (speechAttemptId !== attemptId) return;
+    if (onDone) {
+      onDone(attemptId);
+      return;
+    }
+    if (hasAnsweredCurrentQuestion) return;
+    setTimeout(() => {
+      if (speechAttemptId === attemptId && !hasAnsweredCurrentQuestion) clearWordPlaybackFeedback(text);
+    }, 350);
+  };
+  const speakWithBrowser = () => {
+    if (speechAttemptId === attemptId) speakWordWithBrowser(text, { attemptId, rateScale, handleStart, handleEnd });
+  };
+
+  stopRecordedWord();
+  try { window.speechSynthesis?.cancel(); } catch {}
+
+  const recordingUrl = shouldUseRecordings() ? getRecordedWordUrl(text) : null;
+  if (!recordingUrl) {
+    speakWithBrowser();
+    return;
+  }
+  playRecordedWord(recordingUrl, {
+    rateScale,
+    onStart: handleStart,
+    onEnd: handleEnd,
+    onUnavailable: speakWithBrowser
+  });
+}
+
+function speakWordWithBrowser(text, { attemptId, rateScale, handleStart, handleEnd }) {
   const speech = window.speechSynthesis;
   if (!speech || typeof SpeechSynthesisUtterance !== 'function') {
     console.error('Speech synthesis not supported in this browser');
@@ -1030,7 +1041,6 @@ function speakWord(word, { rateScale = 1, onDone = null } = {}) {
     return;
   }
 
-  const attemptId = ++speechAttemptId;
   // Enhanced settings for iPad/iPhone with human-like British female voice
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const isMobile = /Mobile|Android|iPhone|iPad/.test(navigator.userAgent);
@@ -1093,19 +1103,9 @@ function speakWord(word, { rateScale = 1, onDone = null } = {}) {
 
     utterance.onstart = () => {
       didStart = true;
-      if (speechAttemptId === attemptId) setWordPlaybackFeedback(text);
+      handleStart();
     };
-    utterance.onend = () => {
-      if (onDone && speechAttemptId === attemptId) {
-        onDone(attemptId);
-        return;
-      }
-      if (speechAttemptId === attemptId && !hasAnsweredCurrentQuestion) {
-        setTimeout(() => {
-          if (speechAttemptId === attemptId && !hasAnsweredCurrentQuestion) clearWordPlaybackFeedback(text);
-        }, 350);
-      }
-    };
+    utterance.onend = handleEnd;
     utterance.onerror = (event) => {
       const code = event?.error || 'unknown';
       if (speechAttemptId !== attemptId || movedToNextCandidate) return;
@@ -2502,6 +2502,7 @@ function speakEventWord(word) {
   utterance.pitch = 1.05;
   const voice = pickBritishFemaleVoice();
   if (voice) utterance.voice = voice;
+  stopRecordedWord();
   try { synth.cancel(); } catch {}
   synth.speak(utterance);
 }

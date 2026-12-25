@@ -17,7 +17,7 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 - **今天 (Today)** — One daily round of 9 words: earlier mistakes that are due, Movers warm-up, and new Flyers words
 - **筆記 (Notebook)** — Every missed word with its cause (sound, spelling, letter order), KK symbols, letter-to-sound groups, and next review date
 - **Full Shields animation** — Plays when the weekly practice goal is reached
-- **Text-to-speech** — English pronunciation via the browser's Web Speech API
+- **Text-to-speech** — Recorded American pronunciation for every vocabulary word, with the browser's Web Speech API as fallback
 - **Mobile-friendly** — Responsive layout for phone, tablet, desktop
 
 ## 🚀 Run locally
@@ -73,7 +73,7 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 - Practice progress in a browser is shared by everyone who uses that browser, including guest progress made before signing in
 - Practice progress is kept in browser `localStorage`. It includes misspelled answers as typed, the cause chosen for each mistake, and the time and result of each practice session. It is copied to the cloud only when you press upload or turn on automatic upload after each session. That copy also includes the registration profiles saved in the browser
 - Leaderboard scores are sent to the backend automatically when a registered user finishes a session, and other signed-in users can see them together with your Google account name
-- Pronunciation uses the browser's Web Speech API, and the app does not record audio. Depending on the browser and the selected voice, the word may be sent to the voice provider's online service (for example, Microsoft "Online" voices in Edge)
+- Vocabulary words play the recordings in `audio/words/`. Holiday event words, a voice picked in the Voice menu, and any recording that fails to play use the browser's Web Speech API. The app does not record audio. With browser speech, depending on the browser and the selected voice, the word may be sent to the voice provider's online service (for example, Microsoft "Online" voices in Edge)
 - The page loads resources from Google (sign-in and fonts) and jsDelivr (Chart.js)
 - No third-party analytics beyond Vercel Speed Insights
 

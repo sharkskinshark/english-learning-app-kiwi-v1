@@ -429,7 +429,7 @@
             entries.length > 0 && shown.length === 0 && el('.card', {}, el('p', {}, '這個原因目前沒有字。')),
             el('p', { 'data-speech': true, role: 'status' }),
             el('.grid.cols', {}, shown.map(noteCard)),
-            entries.length > 0 && el('p.soft', {}, '上面是字母，下面是它在這個字裡的 KK 音標。KK 是美式發音，App 的聲音預設是英式，有些字聽起來會不一樣。')
+            entries.length > 0 && el('p.soft', {}, '上面是字母，下面是它在這個字裡的 KK 音標。KK 和 App 預設的錄音都是美式發音。')
         ];
     }
 
