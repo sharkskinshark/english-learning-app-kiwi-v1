@@ -2,6 +2,8 @@ let vocab = {};
 let session = { words: [], index: 0, score: 0, level: '', category: '' };
 let currentWord = '';
 let hasAnsweredCurrentQuestion = false;
+let currentQuestionHinted = false;
+let currentQuestionMode = '';
 let currentQuestionKey = '';
 const synth = window.speechSynthesis;
 const SELECTED_VOICE_KEY = 'englishAppSelectedSpeechVoice';
@@ -477,6 +479,7 @@ const MAX_REPORT_ARCHIVE = 80;
 const CLOUD_SYNC_KEYS = [
   'englishAppProgress',
   'englishAppReview',
+  'englishAppSessions',
   'englishAppLeaderboard',
   'englishAppDaily',
   'englishAppDailyStreak',
@@ -751,6 +754,12 @@ function setSpeechFeedback(message, isError = false) {
   feedbackEl.className = isError ? 'feedback bad' : 'feedback';
 }
 
+// Any feedback that spells out the current word before it is answered is a hint.
+function markSpellingHintShown(word) {
+  if (hasAnsweredCurrentQuestion || currentQuestionMode !== 'spelling') return;
+  if (word === session.words[session.index]?.word) currentQuestionHinted = true;
+}
+
 function isSpellingPracticeVisible() {
   return modeSelect?.value === 'spelling' && !spellingArea?.classList.contains('hidden');
 }
@@ -767,10 +776,12 @@ function setWordPlaybackFeedback(word) {
   if (cleanWord) currentSpellingHintWord = cleanWord;
 
   if (isSpellingPracticeVisible() && cleanWord) {
+    if (spellingLettersVisible) markSpellingHintShown(cleanWord);
     setSpeechFeedback(spellingLettersVisible ? `Playing: ${cleanWord}` : 'Playing word');
     return;
   }
 
+  markSpellingHintShown(cleanWord);
   setSpeechFeedback(cleanWord ? `Playing: ${cleanWord}` : 'Playing word');
 }
 
@@ -780,6 +791,7 @@ function clearWordPlaybackFeedback(word = '') {
 
   activePlaybackWord = '';
   if (isSpellingPracticeVisible() && spellingLettersVisible && currentSpellingHintWord && !hasAnsweredCurrentQuestion) {
+    markSpellingHintShown(currentSpellingHintWord);
     setSpeechFeedback(`Spelling: ${currentSpellingHintWord}`);
     return;
   }
@@ -797,6 +809,7 @@ function refreshSpellingHintFeedback() {
   }
 
   if (spellingLettersVisible && currentSpellingHintWord && !hasAnsweredCurrentQuestion) {
+    markSpellingHintShown(currentSpellingHintWord);
     setSpeechFeedback(`Spelling: ${currentSpellingHintWord}`);
     return;
   }
@@ -1303,7 +1316,8 @@ function ensurePhonicsHelper(wordObj, container){
 function buildQuestionKey(mode, current) {
   const phase = session.isReview ? 'review' : 'learn';
   const word = current?.word || 'unknown';
-  return `${phase}|${mode}|${session.index}|${word}`;
+  // The time keeps the same word in the same position of a later round apart.
+  return `${phase}|${mode}|${session.index}|${word}|${Date.now()}`;
 }
 
 function checkSpelling() {
@@ -1344,12 +1358,18 @@ function checkSpelling() {
     updateChallengesForAction('review_complete');
   }
 
+  if (typeof logSessionAnswer === 'function') {
+    logSessionAnswer(current.word, { mode: 'spelling', correct, hinted: currentQuestionHinted });
+  }
+
   // Persist learn/review outcome so review lists and future analytics have data.
   if (typeof saveForReview === 'function') {
     saveForReview(current, correct, {
       mode: 'spelling',
       phase: session.isReview ? 'review' : 'learn',
-      questionKey: currentQuestionKey
+      questionKey: currentQuestionKey,
+      typedAnswer: spellingInput.value.trim(),
+      hinted: currentQuestionHinted
     });
   }
   
@@ -1929,6 +1949,15 @@ function startSession(){
       isReview: false
     };
   }
+  if (typeof startSessionLog === 'function') {
+    startSessionLog({
+      mode: modeSelect.value,
+      isReview: session.isReview,
+      level: session.level,
+      category: session.category,
+      total: session.words.length
+    });
+  }
   exercise.classList.remove('hidden');
   
   // Enhanced iPhone auto-scroll for all browsers (Safari, Edge, Chrome)
@@ -2047,6 +2076,8 @@ function showCurrent(){
   const current = session.words[session.index];
   currentQuestionKey = buildQuestionKey(mode, current);
   hasAnsweredCurrentQuestion = mode === 'phonics';
+  currentQuestionHinted = false;
+  currentQuestionMode = mode;
 
   feedbackEl.textContent = '';
   nextBtn.classList.add('hidden');
@@ -2154,6 +2185,10 @@ function checkMeaning(selected,current){
     feedbackEl.className='feedback bad';
   }
 
+  if (typeof logSessionAnswer === 'function') {
+    logSessionAnswer(current.word, { mode: 'meaning', correct: isCorrect });
+  }
+
   // Persist learn/review outcome for review queue and cycle-based analytics.
   if (typeof saveForReview === 'function') {
     saveForReview(current, isCorrect, {
@@ -2186,8 +2221,12 @@ function checkMeaning(selected,current){
 }
 
 function next(){
-  const mode = modeSelect.value;
+  // The Type menu may have changed since this question was shown.
+  const mode = currentQuestionMode;
   if ((mode === 'spelling' || mode === 'meaning') && !hasAnsweredCurrentQuestion) return;
+
+  if (typeof touchSessionLog === 'function') touchSessionLog();
+  if (mode === 'phonics' && typeof logSessionWordSeen === 'function') logSessionWordSeen();
 
   session.index++;
   updateSessionProgress();
@@ -2206,6 +2245,8 @@ function createCelebrationRibbons() {
 }
 
 function finishSession(){
+  if (typeof finishSessionLog === 'function') finishSessionLog();
+
   promptEl.textContent = 'Session complete!';
   feedbackEl.textContent = `Final score: ${session.score} / ${session.words.length}`;
   feedbackEl.className='feedback';
@@ -2247,6 +2288,10 @@ function finishSession(){
   triggerAutoCloudSync('session complete').catch(() => {
     // Auto sync is best-effort; keep UX responsive even if upload fails.
   });
+}
+
+if (typeof touchSessionLog === 'function') {
+  ['click', 'touchend', 'input'].forEach(type => exercise.addEventListener(type, touchSessionLog));
 }
 
 startBtn.addEventListener('click', (e)=>{
@@ -3387,7 +3432,7 @@ async function pushCloudSnapshotToBackend(options = {}) {
       if (!result.ok) break;
 
       const remotePayload = result.data?.payload;
-      const payload = remotePayload ? mergeCloudPayload(localPayload, remotePayload) : localPayload;
+      const payload = fitCloudPayload(remotePayload ? mergeCloudPayload(localPayload, remotePayload) : localPayload);
       result = await fetchBackendJson('/api/sync/push', {
         method: 'POST',
         body: { payload, baseUpdatedAt: result.data?.updatedAt || null }
@@ -3465,9 +3510,10 @@ function mergeReviewData(localValue, remoteValue) {
       const mode = evt.mode === 'meaning' ? 'meaning' : 'spelling';
       const correct = !!evt.correct;
       const k = `${ts}|${phase}|${mode}|${correct ? 1 : 0}`;
-      if (!mergedHistoryMap.has(k)) {
-        mergedHistoryMap.set(k, { ...evt, ts, phase, mode, correct });
-      }
+      // Copies saved by an older app version lack typedAnswer and hinted, so combine both.
+      const combined = { ...evt, ...mergedHistoryMap.get(k), ts, phase, mode, correct };
+      ['selectedAnswer', 'correctAnswer'].forEach((field) => { if (!combined[field]) delete combined[field]; });
+      mergedHistoryMap.set(k, combined);
     });
 
     const history = Array.from(mergedHistoryMap.values())
@@ -3700,6 +3746,8 @@ function mergeCloudDataForKey(key, localValue, remoteValue) {
       return mergeProgressData(localValue, remoteValue);
     case 'englishAppReview':
       return mergeReviewData(localValue, remoteValue);
+    case 'englishAppSessions':
+      return mergePracticeSessions(localValue, remoteValue);
     case 'englishAppLeaderboard':
       return mergeLeaderboardData(localValue, remoteValue);
     case 'englishAppDaily':
@@ -3753,6 +3801,23 @@ function mergeCloudPayload(localPayload, remotePayload) {
     },
     data: mergedData
   };
+}
+
+// api/sync/push.js rejects payloads over 1.5 MB. Leave out the oldest practice
+// sessions if needed, so the log can never block the rest of the progress.
+const CLOUD_PAYLOAD_BUDGET_BYTES = 1_450_000;
+function fitCloudPayload(payload) {
+  const byteLength = value => new TextEncoder().encode(JSON.stringify(value)).length;
+  const sessions = payload?.data?.englishAppSessions;
+  let excess = byteLength(payload) - CLOUD_PAYLOAD_BUDGET_BYTES;
+  if (excess <= 0 || !Array.isArray(sessions)) return payload;
+
+  let dropped = 0;
+  while (excess > 0 && dropped < sessions.length) {
+    excess -= byteLength(sessions[dropped]) + 1;
+    dropped++;
+  }
+  return { ...payload, data: { ...payload.data, englishAppSessions: sessions.slice(dropped) } };
 }
 
 function getCloudNickname() {
