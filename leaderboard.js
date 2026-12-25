@@ -1,5 +1,6 @@
 // Ranking of the registered users, kept by the server. Scores are sent after every
-// finished round, see updateLeaderboardsOnFinish() in app.js.
+// finished round, see updateLeaderboardsOnFinish() in app.js, and the holiday score after
+// every sync, because the other device's words and rounds count too.
 const LEADERBOARD_TYPES = {
     WORDS_LEARNED: 'wordsLearned',
     PERFECT_SCORES: 'perfectScores',
@@ -20,4 +21,13 @@ async function fetchLeaderboard() {
 
 function submitLeaderboardScore(boardType, score) {
     return fetchBackendJson('/api/leaderboard/submit', { method: 'POST', body: { boardType, score } });
+}
+
+let sentHolidayScore = 0;
+
+async function sendHolidayScore() {
+    const score = getHolidayScore();
+    if (!isRegisteredSession() || score <= sentHolidayScore) return;
+    const { ok } = await submitLeaderboardScore(LEADERBOARD_TYPES.EVENT_POINTS, score);
+    if (ok) sentHolidayScore = score;
 }

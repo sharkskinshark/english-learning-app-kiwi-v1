@@ -38,11 +38,11 @@ function readAwardRecords(vocabulary) {
     const reviews = getReviewWords();
     const rounds = getPracticeSessions().filter(round => round.completed);
     const progress = getProgress();
-    const wasRight = word => !!reviews[word]?.history.some(evt => evt.correct);
+    const wasRight = word => reviews[word]?.correct > 0;
     const wordsOf = items => [...new Set(items.map(item => item.word))];
     return {
         rounds,
-        finishedDays: Object.values(getPointsEntries()).filter(entry => entry.done).map(entry => entry.date),
+        finishedDays: [...new Set(Object.values(getPointsEntries()).filter(entry => entry.done).map(entry => entry.date))],
         wasRight,
         wasPractised: word => !!reviews[word],
         levelWords: level => wordsOf(Object.values(vocabulary[level] || {}).flat()),
@@ -106,7 +106,7 @@ const CHALLENGE_KINDS = {
 
 function getLearnedHolidayWords(id, reviews = getReviewWords()) {
     const { wordsLearned } = getHolidayProgress(id);
-    return EVENTS[id].words.filter(word => wordsLearned.includes(word) || reviews[word]?.history.some(evt => evt.correct));
+    return EVENTS[id].words.filter(word => wordsLearned.includes(word) || reviews[word]?.correct > 0);
 }
 
 function listHolidayChallenges(id, reviews = getReviewWords()) {

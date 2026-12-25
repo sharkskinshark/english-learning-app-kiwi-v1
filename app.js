@@ -640,8 +640,6 @@ function updateLeaderboardsOnFinish(words) {
     .reduce((sum, category) => sum + category.correct, 0);
   if (correct > 0) submitLeaderboardScore(LEADERBOARD_TYPES.WORDS_LEARNED, correct);
   if (perfectScores > 0) submitLeaderboardScore(LEADERBOARD_TYPES.PERFECT_SCORES, perfectScores);
-  const holidayScore = getHolidayScore();
-  if (holidayScore > 0) submitLeaderboardScore(LEADERBOARD_TYPES.EVENT_POINTS, holidayScore);
 }
 
 // ---------- Who is signed in ----------
