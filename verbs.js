@@ -1,10 +1,11 @@
 // 動詞變化: the change rules of English verbs (-s, -ing and the past), one round a day.
 // This file has the verbs, works out their forms, plans the questions, tells what went
 // wrong and keeps the records. verbteach.js explains, verbsviews.js draws the screens.
-const VERBS_KEY = 'englishAppVerbs'; // { answers: [answer], days: { date: { done, clean: [], fixed: [rule] } }, learned: { rule: date }, check: { ts, right: { stage: count } } }
+const VERBS_KEY = 'englishAppVerbs'; // { answers: [answer], days: { date: { done, clean: [], fixed: [rule], seen: [] } }, learned: { rule: date }, check: { ts, right: { stage: count } } }
 // answer: { ts, base, form, rule, ok, typed, cause, kind: 'check' | 'main' | 'retest' | 'note', hinted? }
-// hinted: the rule was chosen from a list, or the answer was typed again after a slip.
-// Neither shows that the form was remembered, so it never makes a rule learned.
+// hinted: the rule was chosen from a list, the answer was typed again after a slip, or it was on screen
+// earlier that day. None of these shows that the form was remembered, so it never makes a rule learned.
+// seen: what lessons and classrooms showed that day, words ("study") and forms ("study|ied"). Only the last day is kept.
 const VERB_ANSWER_LIMIT = 2500;
 const VERB_ROUND_SIZE = 8;
 const VERB_RECENT = 10; // answers of a rule that its score looks at
@@ -250,10 +251,14 @@ function listVerbsOfRule(rule) {
 
 /* ---------- Questions ---------- */
 
+const HABIT_QUESTIONS = 4; // of the eight in a round
+const OTHER_SUBJECTS = ['Grandma', 'My uncle', 'Jane'];
+
 // parts: the sentence, with { cue } for what tells the form and { blank } for the verb.
-function makeVerbQuestion(base, rule) {
+// variant: the same verb with somebody else, for rules with too few verbs to practise a habit.
+function makeVerbQuestion(base, rule, variant = 0) {
     const { form } = VERB_STAGES.find(({ rules }) => rules.includes(rule));
-    const verb = VERBS[base];
+    const verb = variant ? { ...VERBS[base], subject: OTHER_SUBJECTS[variant - 1] } : VERBS[base];
     const answer = inflect(base, form, rule);
     const text = value => (value ? [{ text: value }] : []);
     const cue = value => (value ? [{ text: value, cue: true }] : []);
@@ -269,7 +274,13 @@ const getVerbSentence = ({ parts, answer }) => `${parts.map(part => (part.blank 
 
 // The recorded words and sentences: tools/audio/build_verbs.py reads this list.
 function listVerbSentences() {
-    return VERB_STAGES.flatMap(({ rules }) => rules).flatMap(rule => listVerbsOfRule(rule).map(base => getVerbSentence(makeVerbQuestion(base, rule))));
+    return VERB_STAGES.flatMap(({ rules }) => rules).flatMap(rule => [...listVerbsOfRule(rule).map(base => makeVerbQuestion(base, rule)), ...listExtraQuestions(rule)]).map(getVerbSentence);
+}
+
+// Rules with fewer verbs than a habit gets questions (have) ask the same verbs again with other people.
+function listExtraQuestions(rule) {
+    const verbs = listVerbsOfRule(rule);
+    return Array.from({ length: Math.max(HABIT_QUESTIONS - verbs.length, 0) }, (_, i) => makeVerbQuestion(verbs[i % verbs.length], rule, Math.floor(i / verbs.length) + 1));
 }
 
 /* ---------- What went wrong ---------- */
@@ -334,7 +345,7 @@ function mergeVerbsData(localValue, remoteValue) {
         Object.entries(data?.days || {}).forEach(([date, day]) => {
             const other = merged.days[date];
             const union = key => [...new Set([...(day[key] || []), ...(other?.[key] || [])])].sort();
-            merged.days[date] = { done: !!(day.done || other?.done), clean: union('clean'), fixed: union('fixed') };
+            merged.days[date] = { done: !!(day.done || other?.done), clean: union('clean'), fixed: union('fixed'), seen: union('seen') };
         });
         Object.entries(data?.learned || {}).forEach(([rule, date]) => {
             const other = merged.learned[rule];
@@ -343,6 +354,8 @@ function mergeVerbsData(localValue, remoteValue) {
         // The first check decides, so that both devices start at the same stage.
         if (data?.check && (!merged.check || data.check.ts < merged.check.ts)) merged.check = data.check;
     });
+    const lastDay = Object.keys(merged.days).sort().at(-1);
+    Object.entries(merged.days).forEach(([date, day]) => { if (date !== lastDay) day.seen = []; });
     merged.answers = [...answers.values()].sort((a, b) => a.ts - b.ts || a.base.localeCompare(b.base) || a.rule.localeCompare(b.rule)).slice(-VERB_ANSWER_LIMIT);
     return merged;
 }
@@ -364,7 +377,7 @@ function recordVerbAnswer({ base, form, rule }, { typed = '', ok, kind, cause = 
     if (!ok || !isFirstTry(answer)) return result;
     const wasHabit = getRuleState(rule, before).isHabit;
     const state = getRuleState(rule);
-    if (wasHabit && !state.isHabit) {
+    if (wasHabit && !state.isHabit && !hinted) {
         result.fixed = true;
         saveVerbDay(date, { fixed: [rule] });
     }
@@ -381,7 +394,31 @@ function removeVerbAnswer(ts) {
     writeStoredObject(VERBS_KEY, { ...data, answers: data.answers.filter(answer => answer.ts !== ts) });
 }
 
-const getVerbWordsOn = date => [...new Set(getVerbsData().answers.filter(answer => dayOf(answer.ts) === date).map(answer => answer.base))];
+const getSeenOn = (date, { days } = getVerbsData()) => days[date]?.seen || [];
+const isFormSeen = ({ base, rule }, date = getLocalDateKey()) => getSeenOn(date).includes(`${base}|${rule}`);
+const getVerbWordsOn = date => [...new Set([...getVerbsData().answers.filter(answer => dayOf(answer.ts) === date).map(answer => answer.base), ...getSeenOn(date).filter(item => !item.includes('|'))])];
+
+// { studied: ['study', 'study|ied'], study: ['study'], ... }
+let verbForms = null;
+function getVerbForms() {
+    if (verbForms) return verbForms;
+    verbForms = Object.fromEntries(Object.keys(VERBS).map(base => [base, [base]]));
+    Object.keys(VERBS).forEach(base => ['s', 'ing', 'past'].forEach((form) => {
+        const answer = inflect(base, form);
+        if (answer !== base) (verbForms[answer] ||= [base]).push(`${base}|${ruleOf(base, form)}`);
+    }));
+    return verbForms;
+}
+
+// Keeps what a page showed. forms: questions with their answer; words: only the verb itself; text: fixed text of a page.
+function markVerbsSeen({ forms = [], words = [], text = '' }) {
+    const known = getVerbForms();
+    const found = (text.toLowerCase().match(/[a-z]+/g) || []).flatMap(word => known[word] || [word]);
+    const date = getLocalDateKey();
+    const before = new Set(getSeenOn(date));
+    const seen = [...new Set([...forms.flatMap(({ base, rule }) => [base, `${base}|${rule}`]), ...words, ...found])].filter(item => !before.has(item));
+    if (seen.length) saveVerbDay(date, { seen });
+}
 
 /* ---------- How well a rule is known ---------- */
 
@@ -429,21 +466,27 @@ const listIrregularLearned = ({ answers } = getVerbsData()) => listVerbsOfRule('
 
 /* ---------- Mistakes ---------- */
 
-// Every verb form that was missed. It is corrected once it was right the first time on a later day.
+// Every verb form that was missed, once for each kind of cause. It is corrected once it was right
+// the first time on a later day, without having seen the answer that day.
 function listVerbMistakes({ answers } = getVerbsData()) {
     const items = {};
     answers.filter(answer => VERBS[answer.base]).forEach((answer) => {
-        const key = `${answer.base}|${answer.rule}`;
-        const item = items[key];
-        if (!answer.ok && answer.kind !== 'note') {
-            const next = items[key] ||= { base: answer.base, form: answer.form, rule: answer.rule, answer: inflect(answer.base, answer.form, answer.rule), misses: 0, typed: '' };
+        const { ts, base, form, rule, ok, kind, typed = '', cause, hinted } = answer;
+        const same = Object.values(items).filter(item => item.base === base && item.rule === rule);
+        if (ok) {
+            if (isFirstTry(answer) && !hinted) same.filter(item => dayOf(ts) > dayOf(item.missedAt)).forEach((item) => { item.corrected = true; });
+        } else if (isFirstTry(answer)) {
+            const group = getCauseGroup(cause, rule);
+            const item = items[`${base}|${rule}|${group}`] ||= { base, form, rule, group, answer: inflect(base, form, rule), misses: 0, typed: '' };
+            Object.assign(item, { misses: item.misses + 1, missedAt: ts, corrected: false });
+            if (typed || !item.cause) Object.assign(item, { typed, cause });
+        } else if (kind === 'retest') {
             // Missing it again right after the lesson is the same mistake.
-            if (isFirstTry(answer)) next.misses++;
-            Object.assign(next, { missedAt: answer.ts, corrected: false });
-            if (answer.typed || !next.cause) Object.assign(next, { typed: answer.typed || '', cause: answer.cause });
-        } else if (item && answer.ok && isFirstTry(answer) && dayOf(answer.ts) > dayOf(item.missedAt)) item.corrected = true;
+            const last = same.sort((a, b) => b.missedAt - a.missedAt)[0];
+            if (last) Object.assign(last, { missedAt: ts, corrected: false });
+        }
     });
-    return Object.values(items).map(item => ({ ...item, group: getCauseGroup(item.cause, item.rule) })).sort((a, b) => b.missedAt - a.missedAt);
+    return Object.values(items).sort((a, b) => b.missedAt - a.missedAt);
 }
 
 const sumMisses = items => items.reduce((sum, item) => sum + item.misses, 0);
@@ -466,7 +509,8 @@ const VERB_CHECK = [
 function planVerbCheck() {
     const used = new Set();
     return VERB_CHECK.flatMap(({ rules }) => shuffled(rules)).map((rule) => {
-        const base = shuffled(listVerbsOfRule(rule)).find(item => !used.has(item));
+        const free = shuffled(listVerbsOfRule(rule)).filter(item => !used.has(item));
+        const base = free.find(item => !isFormSeen({ base: item, rule })) || free[0];
         used.add(base);
         return makeVerbQuestion(base, rule);
     });
@@ -482,7 +526,8 @@ function rankVerbs(rule, { answers }, avoid = new Set()) {
     const last = {};
     answers.filter(answer => answer.rule === rule && isFirstTry(answer)).forEach((answer) => { last[answer.base] = answer; });
     const isMissed = base => (last[base] && !last[base].ok ? 1 : 0);
-    return shuffled(listVerbsOfRule(rule)).sort((a, b) => isMissed(b) - isMissed(a) || avoid.has(a) - avoid.has(b) || (last[a]?.ts || 0) - (last[b]?.ts || 0));
+    const isSeen = base => (isFormSeen({ base, rule }) ? 1 : 0);
+    return shuffled(listVerbsOfRule(rule)).sort((a, b) => isMissed(b) - isMissed(a) || isSeen(a) - isSeen(b) || avoid.has(a) - avoid.has(b) || (last[a]?.ts || 0) - (last[b]?.ts || 0));
 }
 
 // The rule to teach before the round, and its questions. group: practise one kind of mistake.
@@ -509,9 +554,11 @@ function planVerbRound(vocabulary, { group = '', today = getLocalDateKey() } = {
         used.add(base);
         picked.push(makeVerbQuestion(base, rule));
     });
-    take(focus, reason === 'habit' ? 4 : 3);
+    take(focus, reason === 'habit' ? HABIT_QUESTIONS : 3);
+    if (reason === 'habit') picked.push(...listExtraQuestions(focus));
     const focusCount = picked.length;
-    listVerbMistakes(data).filter(item => !item.corrected && item.rule !== focus && dayOf(item.missedAt) < today && byRule[item.rule] && !used.has(item.base) && canAsk(VERBS[item.base], item.form)).slice(0, 2).forEach((item) => {
+    listVerbMistakes(data).filter(item => !item.corrected && item.rule !== focus && dayOf(item.missedAt) < today && byRule[item.rule] && !used.has(item.base) && canAsk(VERBS[item.base], item.form)).forEach((item) => {
+        if (used.has(item.base) || picked.length >= focusCount + 2) return;
         used.add(item.base);
         picked.push(makeVerbQuestion(item.base, item.rule));
     });
@@ -530,7 +577,12 @@ function planVerbRound(vocabulary, { group = '', today = getLocalDateKey() } = {
     const questions = [];
     while (own.length || rest.length) questions.push(...own.splice(0, 1), ...rest.splice(0, 1));
     if (reason === 'fresh' && VERB_PICKS[questions[0].form].some(option => option.rules.includes(focus))) questions[0] = { ...questions[0], pick: true };
-    return { focus, reason, stage, questions, habits: questions.filter(question => question.rule === focus).length };
+    // The example before the round is a verb that the round does not ask. have is the only verb of its rule:
+    // it is shown only while it is new or often wrong.
+    const spare = listVerbsOfRule(focus).filter(base => !used.has(base));
+    const shown = VERB_RULES[focus].example.split(' → ')[0];
+    const example = spare.includes(shown) ? shown : spare[0] || (reason === 'review' ? '' : questions.find(question => question.rule === focus).base);
+    return { focus, reason, stage, example: example && makeVerbQuestion(example, focus), questions, habits: questions.filter(question => question.rule === focus).length };
 }
 
 // Choosing the rule: the first question about a rule that was just explained.

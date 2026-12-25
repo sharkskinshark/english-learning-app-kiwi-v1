@@ -128,7 +128,8 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
     function startRound(group = '') {
         const plan = planVerbRound(vocab, { group });
         openGame('round', plan.questions, { plan });
-        show({ step: 'warm' });
+        if (plan.example) show({ step: 'warm' });
+        else ask(game.questions[0], 'main');
     }
 
     function startOne(item) {
@@ -150,7 +151,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
         if (phase === 'main') logSessionAnswer(question.answer, { mode: 'verbs', correct: isRight });
         else touchSessionLog();
         const kind = phase === 'retest' ? 'retest' : { check: 'check', round: 'main', note: 'note' }[mode];
-        const saved = phase !== 'drill' && recordVerbAnswer(question, { typed: isRight ? '' : typed, ok: isRight, kind, cause: isRight ? '' : cause, hinted: isPick || slipped });
+        const saved = phase !== 'drill' && recordVerbAnswer(question, { typed: isRight ? '' : typed, ok: isRight, kind, cause: isRight ? '' : cause, hinted: isPick || slipped || isFormSeen(question) });
         if (saved && (saved.learned || saved.fixed)) game.achieved.push({ rule: question.rule, learned: saved.learned });
         Object.assign(game, { typed: normalizeVerbAnswer(typed), cause, answer: saved && saved.answer });
 
@@ -245,18 +246,15 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
 
     // Before the round: the rule that the day is about.
     function warmView() {
-        const { focus, reason, habits } = game.plan;
+        const { focus, reason, habits, example } = game.plan;
         const rule = VERB_RULES[focus];
-        const model = game.questions.find(question => question.rule === focus);
-        const [base] = rule.example.split(' → ');
-        const example = VERBS[base] && focus !== 'plain' ? makeVerbQuestion(base, focus) : model;
         const group = RULE_GROUPS[focus];
         return [
             el('.row', {}, button('離開', () => leave(), 'plain'), el('span', {}, '開始前先看')),
             el('h1', {}, `${{ habit: '你最近常錯', fresh: '今天學一條規則', review: '先複習一條規則' }[reason]}：${rule.name}`),
             el('.grid.cols', {},
                 el('section.card', {}, el('p.soft', {}, `${VERB_FORMS[example.form]}，${example.base} 怎麼變`), stepList(getVerbSteps(example))),
-                el('section.card', {}, el('h2', {}, '和很像的字比一比'), compareCard(example), el('h2', {}, '怎麼記住'), el('p', {}, VERB_WHY[group].remember),
+                el('section.card', {}, el('h2', {}, '和很像的字比一比'), compareCard(example), el('h2', {}, '怎麼記住'), el('p', {}, explainVerbWhy(example, group).remember),
                     el('p.soft', {}, `今天 ${game.questions.length} 題裡，有 ${habits} 題練這條規則。`),
                     reason === 'habit' && button('為什麼我一直錯這個', () => openSide('why', group)))),
             button(`開始 ${game.questions.length} 題`, () => ask(game.questions[0], 'main'), 'primary')
@@ -389,7 +387,20 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
     }
 
     const STEPS = { warm: warmView, ask: askView, lesson: lessonView, guide: guideView, right: rightView, done: doneView };
-    const gameView = () => (side.length ? sideView() : STEPS[game.step]());
+
+    // Whatever explains an answer also shows it. A later answer to the same question is not remembered then.
+    function markShown() {
+        const { step, question, plan, missed, phase, mode } = game;
+        const rules = { warm: () => [plan.example], lesson: () => [question], guide: () => [question], right: () => [question], done: () => missed }[step]?.() || [];
+        const compared = ['warm', 'lesson'].includes(step) ? rules.map(item => [VERB_RULES[item.rule].like, explainVerbWhy(item, step === 'warm' ? RULE_GROUPS[item.rule] : getCauseGroup(game.cause, item.rule)).remember]) : [];
+        markVerbsSeen({ forms: rules, words: step === 'ask' && (phase === 'drill' || mode === 'check') ? [question.base] : [], text: JSON.stringify(compared) });
+    }
+
+    function gameView() {
+        if (side.length) return sideView();
+        markShown();
+        return STEPS[game.step]();
+    }
 
     /* ---------- Classrooms and explanations ---------- */
 
@@ -487,13 +498,27 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
     }
 
     const PAGES = { rooms: roomsPage, vowels: vowelsPage, change: changePage, sounds: soundsPage, why: whyPage };
-    const sideView = () => (side.length ? PAGES[side.at(-1).page](side.at(-1).arg) : roomsPage());
+    // The fixed texts of the pages that show verbs with their endings.
+    const PAGE_TEXTS = {
+        vowels: () => [VOWEL_PAIRS, ENDING_SAMPLES, ENDING_SAMPLES.map(base => inflect(base, 'past')), 'hopped hoped visited'],
+        change: () => VERB_FAMILIES[family],
+        sounds: () => [ENDING_SOUNDS, ENDING_QUIZ],
+        why: group => VERB_WHY[group]
+    };
+
+    function sideView() {
+        if (!side.length) return roomsPage();
+        const { page, arg } = side.at(-1);
+        markVerbsSeen({ forms: page === 'why' ? listVerbMistakes().filter(item => item.group === arg).slice(0, 6) : [], text: JSON.stringify(PAGE_TEXTS[page]?.(arg) || '') });
+        return PAGES[page](arg);
+    }
 
     /* ---------- 筆記 and 紀錄 ---------- */
 
     function notes() {
         const all = listVerbMistakes();
-        const corrected = all.filter(item => item.corrected);
+        const isOpen = ({ base, rule }) => all.some(item => !item.corrected && item.base === base && item.rule === rule);
+        const corrected = all.filter((item, i) => item.corrected && !isOpen(item) && all.findIndex(({ base, rule }) => base === item.base && rule === item.rule) === i);
         const groups = groupVerbMistakes();
         return [
             all.length === 0 && el('.card', {}, el('p', {}, '還沒有動詞的錯誤。練習時答錯的動詞，會自動記到這裡。')),
@@ -505,7 +530,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
                 button('為什麼會錯，怎麼分辨', () => openSide('why', group), 'primary'),
                 button(`馬上練 ${items[0].base}`, () => startOne(items[0]))))),
             corrected.length > 0 && el('section.card', {}, el('h2', {}, `已經改好的 ${corrected.length} 個`), el('p', { lang: 'en' }, corrected.map((item, i) => [i > 0 && '、', el('span', { style: 'white-space: nowrap' }, `${item.base} → ${item.answer}`)]))),
-            all.length > 0 && el('p.soft', {}, '隔天以後第一次就答對，就會移到「已經改好的」。')
+            all.length > 0 && el('p.soft', {}, '隔天以後，當天還沒看過答案就第一次答對，就會移到「已經改好的」。')
         ];
     }
 

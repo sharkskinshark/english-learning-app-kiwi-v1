@@ -215,7 +215,7 @@ const VERB_WHY = {
 function explainVerbWhy({ base, rule, answer }, group) {
     const { why, remember, room } = VERB_WHY[group];
     if (group === 'over') return { why, remember: `連著唸三次，再蓋起來說：${base}, ${answer}。`, room: base === 'buy' ? room : '' };
-    if (rule === 'es' && base.endsWith('o')) return { why: 'go 和 do 沒有「嘶」的聲音，也不照一般的規則。he、she、it 的時候，這兩個字都要加 es。', remember: 'go, goes。do, does。', room: '' };
+    if (group === 'es' && rule === 'es' && base.endsWith('o')) return { why: 'go 和 do 沒有「嘶」的聲音，也不照一般的規則。he、she、it 的時候，這兩個字都要加 es。', remember: 'go, goes。do, does。', room: '' };
     return { why, remember, room };
 }
 
