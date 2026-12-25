@@ -36,7 +36,8 @@ function getLongestDayRun(days) {
 
 function readAwardRecords(vocabulary) {
     const reviews = getReviewWords();
-    const rounds = getPracticeSessions().filter(round => round.completed);
+    // In Spelling Buds part of the word is on screen, so those rounds earn no badges.
+    const rounds = getPracticeSessions().filter(round => round.completed && round.category !== 'buds');
     const progress = getProgress();
     const wasRight = word => reviews[word]?.correct > 0;
     const wordsOf = items => [...new Set(items.map(item => item.word))];
@@ -55,7 +56,7 @@ function readAwardRecords(vocabulary) {
         longestRightRun: () => {
             let longest = 0;
             let run = 0;
-            Object.values(reviews).flatMap(entry => entry.history).sort((a, b) => a.ts - b.ts).forEach((evt) => {
+            Object.values(reviews).flatMap(entry => entry.history).filter(evt => !evt.fromBuds).sort((a, b) => a.ts - b.ts).forEach((evt) => {
                 run = evt.correct ? run + 1 : 0;
                 longest = Math.max(longest, run);
             });

@@ -11,7 +11,10 @@ const POINT_RULES = {
     corrected: { each: 1, dailyMax: 5 },
     fixed: { each: 3, dailyMax: 15 },
     mastered: { each: 5, dailyMax: 15 },
-    week: { days: 4, points: 20 }
+    week: { days: 4, points: 20 },
+    buds: 5, // the daily Spelling Buds, once a day
+    budsClean: { each: 1, dailyMax: 5 }, // words without a wrong guess
+    cards: 5 // all flashcards of a week, once a week
 };
 
 function readStoredObject(key) {
@@ -99,7 +102,7 @@ function getPointsSummary(entries = getPointsEntries()) {
     });
 
     const capped = (rule, count) => Math.min(rule.each * count, rule.dailyMax);
-    const byReason = { rounds: 0, first: 0, corrected: 0, fixed: 0, mastered: 0, week: 0 };
+    const byReason = { rounds: 0, first: 0, corrected: 0, fixed: 0, mastered: 0, week: 0, buds: 0, budsClean: 0, cards: 0 };
     const byDay = {};
     Object.entries(days).forEach(([date, day]) => {
         const points = {
@@ -118,6 +121,16 @@ function getPointsSummary(entries = getPointsEntries()) {
         const reachedOn = [...dates].sort()[POINT_RULES.week.days - 1];
         byDay[reachedOn] += POINT_RULES.week.points;
     });
+    const add = (reason, date, points) => {
+        byReason[reason] += points;
+        if (points) byDay[date] = (byDay[date] || 0) + points;
+    };
+    const buds = getBudsData();
+    Object.entries(buds.days).forEach(([date, day]) => {
+        add('buds', date, day.done ? POINT_RULES.buds : 0);
+        add('budsClean', date, capped(POINT_RULES.budsClean, day.clean.length));
+    });
+    Object.values(buds.cardWeeks).forEach(date => add('cards', date, POINT_RULES.cards));
     return { byReason, byDay, earned: Object.values(byReason).reduce((sum, value) => sum + value, 0) };
 }
 

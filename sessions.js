@@ -209,11 +209,11 @@ function logSessionMastered(word) {
     saveActiveSessionLog();
 }
 
-// Phonics has no answers, so moving on counts as having seen the word.
+// Phonics and flashcards have no answers, so moving on counts as having seen the word.
 function logSessionWordSeen() {
     if (!activeSessionLog || activeSessionLog.completed) return;
     touchSessionLog();
-    if (activeSessionLog.mode !== 'phonics') activeSessionLog.mode = 'mixed';
+    if (!['phonics', 'cards'].includes(activeSessionLog.mode)) activeSessionLog.mode = 'mixed';
     activeSessionLog.seen++;
     saveActiveSessionLog();
 }

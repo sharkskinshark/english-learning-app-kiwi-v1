@@ -12,7 +12,7 @@ function getRecall(toPeriod, reviews = getReviewWords()) {
         entry.history.slice().sort((a, b) => a.ts - b.ts).forEach((evt) => {
             const day = getLocalDateKey(new Date(evt.ts));
             firstDay ||= day;
-            if (evt.mode !== 'spelling' || spelledDays.has(day)) return;
+            if (evt.mode !== 'spelling' || evt.fromBuds || spelledDays.has(day)) return;
             spelledDays.add(day);
             if (day === firstDay || evt.hinted) return;
             const period = periods[toPeriod(day)] ||= { total: 0, correct: 0 };
@@ -47,6 +47,7 @@ const ROUND_ORDERS = {
 // What was practised in a round. Rounds of the older practice page are named the same way.
 function describeRoundSource({ category, level, phase }) {
     if (category === 'today') return '今天的練習';
+    if (category === 'buds') return '每日 Spelling Buds';
     if (phase === 'review') return '還沒記牢的字';
     return [LEVEL_LABELS[level], category && getTopicLabel(category)].filter(Boolean).join(' ') || '自己選主題';
 }
