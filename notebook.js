@@ -196,7 +196,7 @@ function getMemoryTip(word, typed, cause) {
     const tips = missed.slice(0, 2).map(({ letters, sound }) => (sound
         ? `${letters} 在這個字裡唸 [${sound}]。`
         : `${letters} 要寫出來，但是不發音。`));
-    if (cause === 'sound') tips.unshift('按「慢慢聽」，邊聽邊指著下面的字母。');
+    if (cause === 'sound') tips.unshift('按「慢慢聽」，邊聽邊指著上面的字母。');
     if (!tips.length && typed) {
         const extra = compareSpelling(typed, word).typed.filter(mark => mark.differs).map(mark => mark.letter).join('、').trim();
         if (extra) tips.push(`這個字沒有多出來的 ${extra}。`);
@@ -212,7 +212,9 @@ function getNotebookEntries() {
         const schedule = getWordSchedule(entry.history);
         const missed = entry.history.filter(evt => !evt.correct);
         const typedAnswers = missed.map(evt => evt.typedAnswer).filter(Boolean).reverse();
-        const causes = (book[entry.word] || []).filter(cause => cause.chosen !== 'slip');
+        const saved = book[entry.word] || [];
+        const known = saved.filter(cause => cause.chosen !== 'slip');
+        const causes = known.length ? known : saved;
         const lastMiss = missed[missed.length - 1];
         const cause = causes.length ? causes[causes.length - 1].chosen : (lastMiss?.mode === 'meaning' ? 'meaning' : '');
         return {

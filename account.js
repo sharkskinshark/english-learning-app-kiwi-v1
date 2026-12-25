@@ -302,6 +302,7 @@ async function runSync() {
             return false;
         }
 
+        await answerSettled();
         const local = buildCloudPayload();
         const remote = pulled.data.payload;
         const merged = remote ? mergeCloudPayload(local, remote) : local;

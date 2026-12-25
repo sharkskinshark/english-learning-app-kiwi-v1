@@ -159,6 +159,27 @@ function saveForReview(word, correct, meta = {}) {
     saveReviewStore(reviews);
 }
 
+// While a mistake can still be taken back as a slip, it must not reach the cloud: a
+// later sync would bring it back. account.js waits for answerSettled() before it reads.
+let settleAnswer = null;
+let answerOpen = null;
+const answerSettled = () => answerOpen || Promise.resolve();
+
+function holdSyncForAnswer(isOpen) {
+    if (isOpen && !answerOpen) answerOpen = new Promise((resolve) => { settleAnswer = resolve; });
+    if (isOpen || !answerOpen) return;
+    answerOpen = null;
+    settleAnswer();
+}
+
+// Puts a word back as it was before an answer. `previous` is its earlier entry, if any.
+function restoreReviewEntry(word, previous) {
+    const reviews = getReviewWords();
+    if (previous) reviews[word] = previous;
+    else delete reviews[word];
+    saveReviewStore(reviews);
+}
+
 function getReviewWords() {
     return loadReviewStore();
 }
