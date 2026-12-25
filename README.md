@@ -7,12 +7,14 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 ## ✨ Features
 
 - **Three levels** — Starters, Movers, Flyers with categorized vocabulary
-- **Four practice modes** — Spelling, Meaning Match, Phonics, Learn New Words
+- **Three exercise types** — Spelling, Meaning, Phonics Helper
+- **Two practice modes** — Learn New Words, or Review Mode for missed words
 - **Progress tracking** — Streaks, mastered words, achievements, calendar view, leaderboard
-- **Gmail sign-in + cloud sync** — Save progress across devices via Vercel Functions backend
+- **Google account sign-in (required)** — Practice unlocks after signing in and registering a nickname and birthday
+- **Cloud sync** — Upload and download progress across devices via Vercel Functions backend
 - **Seasonal events** — Themed animations and vocabulary for major holidays
 - **Full Shields Goal intro** — Animated entry experience that maps progress to a 3 × 5 shield board
-- **Text-to-speech** — Native English pronunciation via Web Speech API
+- **Text-to-speech** — English pronunciation via the browser's Web Speech API
 - **Mobile-friendly** — Responsive layout for phone, tablet, desktop
 
 ## 🚀 Run locally
@@ -24,7 +26,7 @@ npm run dev
 
 Then open `http://localhost:3000`.
 
-> Local preview cannot reach the Gmail sign-in service. Use the deployed Vercel URL to test sign-in, registration, and cloud sync end to end.
+> This serves the static files only, without the `api/` backend. Sign-in is unavailable, so the practice screens stay locked. Use the deployed Vercel URL to test sign-in, registration, practice, and cloud sync end to end.
 
 ## 🚢 Deployment
 
@@ -58,10 +60,13 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 
 ## 🔒 Privacy
 
-- Personal progress is stored in browser `localStorage` by default
-- Gmail sign-in is optional and only used to power cloud sync + leaderboard identity
+- Signing in with a Google account and registering a nickname and birthday are required before practicing
+- The backend stores your Google account ID, email, name, and profile picture URL, plus your nickname and birthday
+- Practice progress is kept in browser `localStorage`. It is copied to the cloud only when you press upload or turn on automatic upload after each session. That copy also includes the registration profiles saved in the browser
+- Leaderboard scores are sent to the backend automatically when you finish a session, and other signed-in users can see them
+- Pronunciation uses the browser's Web Speech API, and the app does not record audio. Depending on the browser and the selected voice, the word may be sent to the voice provider's online service (for example, Microsoft "Online" voices in Edge)
+- The page loads resources from Google (sign-in and fonts) and jsDelivr (Chart.js)
 - No third-party analytics beyond Vercel Speed Insights
-- Web Speech API runs locally in the browser; no audio is uploaded
 
 ## 📄 License
 
