@@ -14,17 +14,43 @@ import sys
 
 import numpy as np
 
-from build_words import OUT, OVERRIDES, ROOT, SAMPLES_PER_FRAME, Recorder, save, slug
+from build_words import LEAD_INS, OUT, OVERRIDES, ROOT, SAMPLES_PER_FRAME, TAKES, Recorder, save, slug
 
 SENTENCE_SPEED = 0.85
-VOICELESS = "pkfθsʃʧ"
+VOICELESS = "ptkfθsʃʧ"
 HISSING = "szʃʒʧʤ"
 VOWEL_SOUNDS = "aeiouAIOWYæɑɔəɛɜɪʊʌ"
 
 # The verb, where the dictionary has the noun or another word.
-VERB_READINGS = {"lives": "lˈɪvz", "lived": "lˈɪvd", "Pete": "pˈit"}
+VERB_READINGS = {"lives": "lˈɪvz", "lived": "lˈɪvd", "Pete": "pˈit", "putting": "pˈʊtɪŋ"}
 # How little words sound inside a sentence.
 WEAK = {"a": "ə", "an": "ən", "to": "tə", "in": "ɪn", "at": "æt", "on": "ˌɑn", "us": "ʌs", "me": "mi", "its": "ɪts", "it": "ɪt", "It": "ɪt"}
+
+
+# Said alone, these lost their first sound or were heard as another word.
+# (phrase before, speed), as in LEAD_INS of build_words.py.
+REPEAT_AFTER_ME = "lˈɪsᵊn, ænd ɹəpˈit ˈæftəɹ mˌi: "
+THE_WORD_IS = "ðə wˈɜɹd ɪz: "
+THE_NEXT_WORD_IS = "ðə nˈɛkst wˈɜɹd ɪz… "
+VERB_LEAD_INS = {
+    (REPEAT_AFTER_ME, 0.9): "Pete borrows bought came fetched fetches fished glued have kicked laugh looks phoned pick pulls puts putting repeated repeats ridden scores see shopping shout sings sits sitting skated skates skipped skips skis sledged slept starts stops swum ticking tidied visits walked watering",
+    (REPEAT_AFTER_ME, 0.75): "grew mixed ticked",
+}
+# (copies spoken, which copy to keep, speed), as in TAKES.
+VERB_TAKES = {
+    "carry": (3, 1, 0.75),
+    "climbs": (3, 1, 0.75),
+    "gets": (3, 1, 0.75),
+    "kept": (3, 1, 0.9),
+    "met": (3, 1, 0.9),
+    "pulled": (2, 1, 0.75),
+    "riding": (3, 1, 0.75),
+    "shopped": (2, 1, 0.75),
+    "wants": (3, 1, 0.75),
+}
+for take, listed_words in VERB_LEAD_INS.items():
+    LEAD_INS.update(dict.fromkeys(listed_words.split(), take))
+TAKES.update(VERB_TAKES)
 
 
 def with_ending(recorder, word):
@@ -37,10 +63,10 @@ def with_ending(recorder, word):
         return None
 
     if word.endswith("ing"):
-        sound = base_sound([word[:-3], word[:-3] + "e", word[:-4]])
+        sound = base_sound([word[:-3] + "e", word[:-3], word[:-4]])
         return sound and sound + "ɪŋ"
     if word.endswith("ed"):
-        sound = base_sound([word[:-3] + "y"] if word.endswith("ied") else [word[:-2], word[:-1], word[:-3]])
+        sound = base_sound([word[:-3] + "y"] if word.endswith("ied") else [word[:-1], word[:-2], word[:-3]])
         return sound and sound + ("ɪd" if sound[-1] in "td" else "t" if sound[-1] in VOICELESS else "d")
     if word.endswith("s"):
         sound = base_sound([word[:-3] + "y"] if word.endswith("ies") else [word[:-1], word[:-2]])
