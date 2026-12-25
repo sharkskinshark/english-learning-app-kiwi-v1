@@ -33,7 +33,7 @@ REPEAT_AFTER_ME = "lˈɪsᵊn, ænd ɹəpˈit ˈæftəɹ mˌi: "
 THE_WORD_IS = "ðə wˈɜɹd ɪz: "
 THE_NEXT_WORD_IS = "ðə nˈɛkst wˈɜɹd ɪz… "
 VERB_LEAD_INS = {
-    (REPEAT_AFTER_ME, 0.9): "Pete borrows bought came fetched fetches fished glued have kicked laugh looks phoned pick pulls puts putting repeated repeats ridden scores see shopping shout sings sits sitting skated skates skipped skips skis sledged slept starts stops swum ticking tidied visits walked watering",
+    (REPEAT_AFTER_ME, 0.9): "Pete borrows bought came fetched fetches fished glued have kicked laugh looks phoned pick pulls puts putting repeated repeats ridden scores see shopping shout showing sings sits sitting skated skates skipped skips skis sledged sleeps slept starts stayed stopping stops swum ticking tidied visits walked watering",
     (REPEAT_AFTER_ME, 0.75): "grew mixed ticked",
 }
 # (copies spoken, which copy to keep, speed), as in TAKES.
