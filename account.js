@@ -83,7 +83,7 @@ function askToSignIn() {
 const getDataOwner = () => localStorage.getItem(DATA_OWNER_KEY) || '';
 
 function clearAccountRecords() {
-    [...CLOUD_SYNC_KEYS, 'englishAppWeekGoalCelebrated', DATA_OWNER_KEY].forEach(key => localStorage.removeItem(key));
+    [...CLOUD_SYNC_KEYS, 'englishAppWeekGoalCelebrated', BUDS_DRAFT_KEY, DATA_OWNER_KEY].forEach(key => localStorage.removeItem(key));
 }
 
 // Moves the records out of the way without losing them. Throws when the browser is

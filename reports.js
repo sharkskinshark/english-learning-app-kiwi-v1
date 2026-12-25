@@ -8,7 +8,7 @@ function getMonthReport(month) {
     const missed = {};
     Object.values(getReviewWords()).forEach(entry => entry.history.forEach((evt) => {
         if (getLocalDateKey(new Date(evt.ts)).slice(0, 7) !== month) return;
-        answers++;
+        if (!evt.fromBuds) answers++;
         words.add(entry.word);
         if (evt.correct) correct++;
         else missed[entry.word] = (missed[entry.word] || 0) + 1;

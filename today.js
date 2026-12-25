@@ -12,7 +12,7 @@
     const KIND_LABELS = { mistake: '以前錯過的字', learned: '複習學過的 Flyers 字', warmup: 'Movers 保溫', new: 'Flyers 新字', topic: '這個主題的字' };
     const TABS = [['today', '今天'], ['notes', '筆記'], ['progress', '紀錄'], ['points', '點數'], ['settings', '設定']];
     // Pages that open from a tab, and the tab that stays marked.
-    const SUB_PAGES = { topics: 'today', holiday: 'today', badges: 'today', analysis: 'settings', reports: 'settings', ranking: 'settings' };
+    const SUB_PAGES = { weekly: 'progress', cards: 'notes', topics: 'today', holiday: 'today', badges: 'today', analysis: 'settings', reports: 'settings', ranking: 'settings' };
     const FILTERS = [['', '全部'], ['sound', '發音'], ['spelling', '拼法'], ['order', '順序'], ['meaning', '意思']];
     const MODES = [['spelling', '聽發音拼字'], ['meaning', '看字選意思']];
 
@@ -23,7 +23,7 @@
         min-height: 100vh; min-height: 100dvh; background: #e9f2dc; color: var(--ink);
         font: 400 16px/1.5 'Andika', 'Noto Sans TC', sans-serif; -webkit-text-size-adjust: 100%;
         padding: calc(20px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
-      .app.round { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+      .app.round, .app.buds { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
       main { max-width: 860px; margin: 0 auto; display: grid; gap: 14px; }
       h1, h2, p { margin: 0; }
       h1 { font-size: 24px; line-height: 1.35; }
@@ -117,6 +117,7 @@
       .google { min-height: 44px; display: grid; justify-items: center; }
       @media (max-height: 500px) { .lane { display: none; } }
       ${MARQUEE_CSS}
+      ${BUDS_CSS}
       .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
       .badge { align-content: start; justify-items: center; text-align: center; gap: 4px; padding: 14px 10px; border: 2px solid transparent; }
       .badge.earned { background: #fff8d6; border-color: #e0b400; }
@@ -319,6 +320,7 @@
             el('.row', {}, el('h1', {}, '今天的練習'), button(`${getPointsBalance().available} 點`, () => openTab('points'), 'pill')),
             kiwiLane(),
             holidays.map(id => holidayMarquee(el, id, mayBeAsked)),
+            budsViews.reportCard(),
             el('.grid.cols', {},
                 el('section.card', {},
                     totalsPanel(),
@@ -328,7 +330,7 @@
                         : el('p', {}, '今天沒有要練的字，明天再來。'),
                     plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`)),
                 // No spellings here: these words may come up as soon as a round starts.
-                el('.grid', {}, holidays.map(holidayCard), extraCard(waiting.length), weekCard(), badgesCard()))
+                el('.grid', {}, budsViews.todayCard(), holidays.map(holidayCard), extraCard(waiting.length), weekCard(), badgesCard()))
         ];
     }
 
@@ -468,8 +470,8 @@
         const item = round.words[round.index];
         const correct = normalizeAnswer(typed) === normalizeAnswer(item.word);
         // A new word was on screen a moment ago, so it does not count as recalled yet.
-        // After a slip the right spelling has been on screen too.
-        const hinted = item.kind === 'new' || round.slipped;
+        // After a slip the right spelling has been on screen too, and so it was in today's Spelling Buds.
+        const hinted = item.kind === 'new' || round.slipped || getBudsWordsOn(getLocalDateKey()).includes(item.word);
         const phase = item.kind === 'new' ? 'learn' : 'review';
         const wasMastered = isWordMastered(item.word);
         round.entryBefore = getReviewWords()[item.word];
@@ -750,6 +752,7 @@
         const shown = entries.filter(entry => entry.mastered === showMastered && (!filter || entry.cause === filter));
         return [
             el('h1', {}, '我的學習筆記'),
+            budsViews.notesCard(),
             entries.length > 0 && choices('.two', '記牢了沒有', [[false, `還沒記牢 ${count(false)}`], [true, `記牢了 ${count(true)}`]], showMastered, (key) => { showMastered = key; }),
             entries.length > 0 && choices('', '依錯誤原因篩選', FILTERS, filter, (key) => { filter = key; }),
             !showMastered && shown.length > 0 && button(shown.length > EXTRA_ROUND_SIZE ? `練其中 ${EXTRA_ROUND_SIZE} 個字` : `練這 ${shown.length} 個字`, () => startWeakRound(shown), 'primary'),
@@ -800,6 +803,7 @@
         const compare = (label, pick) => el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, pick(previous)), el('td', {}, pick(current)));
         return [
             el('h1', {}, '練習紀錄'),
+            budsViews.progressCard(),
             el('.grid.cols', {},
                 calendarCard(),
                 el('section.card', {}, el('h2', {}, '隔天以後還記得的比例'),
@@ -842,23 +846,24 @@
 
     /* ---------- 點數 ---------- */
 
-    const REASON_LABELS = { rounds: '完成一回練習', first: '第一次就拼對', corrected: '當場訂正', fixed: '克服以前的錯誤', mastered: '把字記牢', week: `一週有 ${WEEK_GOAL_DAYS} 天練完一回` };
+    const REASON_LABELS = { rounds: '完成一回練習', first: '第一次就拼對', corrected: '當場訂正', fixed: '克服以前的錯誤', mastered: '把字記牢', week: `一週有 ${WEEK_GOAL_DAYS} 天練完一回`,
+        buds: '完成每日 Spelling Buds', budsClean: 'Spelling Buds 沒有猜錯的字', cards: '背完一輪本週字卡' };
     const REQUEST_LABELS = { pending: '等家長確認', approved: '已兌換', declined: '沒有兌換，點數已退回' };
 
-    function pointsEarnedCard(before) {
+    function pointsEarnedCard(before, emptyText = '每天前兩回才有完成點數。多練還是會記在紀錄裡。') {
         const after = getPointsSummary().byReason;
         const gained = Object.keys(REASON_LABELS).map(reason => [reason, after[reason] - before[reason]]).filter(([, points]) => points > 0);
         const total = gained.reduce((sum, [, points]) => sum + points, 0);
         return el('section.card', {}, el('h2', {}, total ? `這一回得到 ${total} 點` : '這一回沒有新的點數'),
             gained.map(([reason, points]) => row(REASON_LABELS[reason], `+${points}`)),
-            !total && el('p.soft', {}, '每天前兩回才有完成點數。多練還是會記在紀錄裡。'));
+            !total && el('p.soft', {}, emptyText));
     }
 
     function pointsView() {
         const balance = getPointsBalance();
         const rewards = listRewards();
         const requests = listRewardRequests();
-        const { rounds, first, corrected, fixed, mastered, week } = POINT_RULES;
+        const { rounds, first, corrected, fixed, mastered, week, buds, budsClean, cards } = POINT_RULES;
         return [
             el('h1', {}, '我的點數'),
             el('section.card.balance', {}, el('span', {}, '現在可以用'), el('strong', {}, String(balance.available)),
@@ -878,7 +883,9 @@
                     row('當天第一回練完', `${rounds[0]} 點`), row('當天第二回練完', `${rounds[1]} 點`),
                     row('第一次就拼對一個字', `${first.each} 點`), row('當場訂正一個字', `${corrected.each} 點`), row('克服一個舊錯誤', `${fixed.each} 點`),
                     row('把一個字記牢', `${mastered.each} 點`), row(REASON_LABELS.week, `${week.points} 點`),
-                    el('p.soft', {}, `答錯不會扣點。每天最多：第一次拼對 ${first.dailyMax} 點、訂正 ${corrected.dailyMax} 點、克服 ${fixed.dailyMax} 點、記牢 ${mastered.dailyMax} 點。只算「今天」的練習。`))),
+                    el('p.soft', {}, `答錯不會扣點。每天最多：第一次拼對 ${first.dailyMax} 點、訂正 ${corrected.dailyMax} 點、克服 ${fixed.dailyMax} 點、記牢 ${mastered.dailyMax} 點。以上只算「今天」的練習。`),
+                    row(REASON_LABELS.buds, `${buds} 點`), row('Spelling Buds 沒有猜錯的字，每個', `${budsClean.each} 點`), row(REASON_LABELS.cards, `${cards} 點`),
+                    el('p.soft', {}, `猜錯不會扣點。Spelling Buds 每天算一次，沒猜錯的字每天最多 ${budsClean.dailyMax} 點。字卡每週算一次。`))),
             requests.length > 0 && el('section.card', {}, el('h2', {}, '兌換紀錄'), requests.slice(0, 10).map(request =>
                 el('.row.reward', {}, el('span', {}, request.title, el('br'), el('span.soft', {}, `${shortDate(getLocalDateKey(new Date(request.askedAt)))}　${REQUEST_LABELS[request.status]}`)),
                     el('strong', {}, `${request.cost} 點`)))),
@@ -1008,30 +1015,36 @@
         window.stopConfetti?.();
         if (next !== 'parent') parentOpen = false;
         if (next !== 'points') notice = '';
+        if (next !== 'cards') budsViews.closeCards();
         render();
         window.scrollTo(0, 0);
     }
 
+    const budsViews = createBudsViews({
+        el, button, menuButton, row, say, openTab, render, wordPicture, listenPair, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard
+    });
     const settingsViews = createSettingsViews({
-        el, button, menuButton, row, say, openTab, render, refresh,
+        el, button, menuButton, row, say, openTab, render, refresh, budsCard: budsViews.analysisCard,
         openRewards: () => { parentFrom = 'settings'; openTab('parent'); }
     });
     const VIEWS = {
         round: roundView, account: accountView, today: todayView, topics: topicsView, holiday: holidayView, badges: badgesView, notes: notesView,
-        progress: progressView, points: pointsView, parent: parentView, ...settingsViews
+        progress: progressView, points: pointsView, parent: parentView, ...budsViews.views, ...settingsViews
     };
 
     function render() {
         const typing = round && ['spell', 'again'].includes(round.step) ? '.typing' : '';
         // Until the child says why, the answer can still be taken back.
         holdSyncForAnswer(!!round && round.step === 'why' && canBeSlip());
-        const view = round ? 'round' : getAccountScreen() ? 'account' : tab;
+        const view = round ? 'round' : budsViews.isPlaying() ? 'buds' : getAccountScreen() ? 'account' : tab;
         const markedTab = tab === 'parent' ? parentFrom : SUB_PAGES[tab] || tab;
         const app = el(`.app.${view}${typing}`, { lang: 'zh-Hant' },
             el('main', {}, VIEWS[view]()),
-            !round && view !== 'account' && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
+            !['round', 'buds', 'account'].includes(view) && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
                 el('button', { type: 'button', 'aria-current': markedTab === key ? 'page' : null, onclick: () => openTab(key) }, label))));
+        const letter = root.activeElement?.dataset.letter;
         root.replaceChildren(el('style', {}, CSS), app);
+        if (letter) root.querySelector(`[data-letter="${letter}"]:enabled`)?.focus({ preventScroll: true });
         placeKiwis();
         if (round) {
             window.scrollTo(0, 0);
@@ -1054,7 +1067,7 @@
     // Draws the page again when its data changed. Not during a round, and not while
     // something is being typed or chosen: that would be lost.
     function refresh(...tabs) {
-        if (round || getAccountScreen() || root.activeElement?.matches('input, select')) return;
+        if (round || budsViews.isPlaying() || getAccountScreen() || root.activeElement?.matches('input, select')) return;
         if (!tabs.length || tabs.includes(tab)) render();
     }
 
@@ -1074,7 +1087,7 @@
     root.host.addEventListener('click', touchSessionLog);
     root.host.addEventListener('input', touchSessionLog);
     window.addEventListener('vocab:loaded', () => refresh());
-    window.addEventListener('account:changed', () => { if (!round) { render(); window.scrollTo(0, 0); } });
+    window.addEventListener('account:changed', () => { if (!round && !budsViews.isPlaying()) { render(); window.scrollTo(0, 0); } });
     window.addEventListener('account:status', () => refresh('settings'));
     window.addEventListener('cloud:applied', () => refresh());
     // A tab left open overnight must not show yesterday's round.
