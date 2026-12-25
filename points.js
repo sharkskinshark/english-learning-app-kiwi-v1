@@ -1,0 +1,190 @@
+// Encouragement points for 今天 rounds, and the rewards they can be traded for.
+// Each round is kept as one short entry and all totals are worked out from the
+// entries, so merging two devices can never count a round twice.
+const POINTS_KEY = 'englishAppPoints'; // { sessionId: { date, start, done, corrected, fixed, mastered: [] } }
+const REWARDS_KEY = 'englishAppRewards'; // { rewards: { id: {...} }, requests: { id: {...} } }
+const PARENT_PIN_KEY = 'englishAppParentPin'; // stays on this device, never synced
+
+const POINT_RULES = {
+    rounds: [10, 5], // first and second finished round of a day, later ones earn nothing
+    corrected: { each: 1, dailyMax: 5 },
+    fixed: { each: 3, dailyMax: 15 },
+    mastered: { each: 5, dailyMax: 15 },
+    week: { days: 4, points: 20 }
+};
+
+function readStoredObject(key) {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(key) || '{}');
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+function writeStoredObject(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch {
+        return false; // private mode / quota
+    }
+}
+
+/* ---------- Earning ---------- */
+
+function toPointsEntry(session) {
+    return {
+        date: session.date,
+        start: Number(session.startedAt) || 0,
+        done: !!session.completed,
+        corrected: (session.correctedWords || []).length,
+        fixed: (session.fixedWords || []).length,
+        mastered: session.masteredWords || []
+    };
+}
+
+function mergePointsData(localValue, remoteValue) {
+    const merged = { ...(remoteValue || {}) };
+    Object.entries(localValue || {}).forEach(([id, entry]) => {
+        const other = merged[id];
+        // The same round can only have grown since the other copy was made.
+        const isOlder = other && ((other.done && !entry.done) || (other.done === entry.done &&
+            other.corrected + other.fixed + other.mastered.length > entry.corrected + entry.fixed + entry.mastered.length));
+        if (!isOlder) merged[id] = entry;
+    });
+    return merged;
+}
+
+// The session log drops its oldest rounds, the points must not. So each 今天
+// round is copied here while it is still in the log.
+function getPointsEntries() {
+    const stored = readStoredObject(POINTS_KEY);
+    const fromSessions = {};
+    getPracticeSessions().filter(session => session.category === 'today' && session.seen > 0).forEach((session) => {
+        fromSessions[session.id] = toPointsEntry(session);
+    });
+    const entries = mergePointsData(fromSessions, stored);
+    if (JSON.stringify(entries) !== JSON.stringify(stored)) writeStoredObject(POINTS_KEY, entries);
+    return entries;
+}
+
+function getWeekStart(dateKey) {
+    const [year, month, day] = dateKey.split('-').map(Number);
+    return addDays(dateKey, -((new Date(year, month - 1, day).getDay() + 6) % 7));
+}
+
+// Points of every day and week, by reason.
+function getPointsSummary(entries = getPointsEntries()) {
+    const days = {};
+    const weekDays = {};
+    const masteredBefore = new Set();
+    Object.values(entries).sort((a, b) => a.start - b.start).forEach((entry) => {
+        const day = days[entry.date] ||= { rounds: 0, corrected: 0, fixed: 0, mastered: 0 };
+        if (entry.done) {
+            day.rounds++;
+            (weekDays[getWeekStart(entry.date)] ||= new Set()).add(entry.date);
+        }
+        day.corrected += entry.corrected;
+        day.fixed += entry.fixed;
+        entry.mastered.forEach((word) => {
+            if (masteredBefore.has(word)) return; // once per word
+            masteredBefore.add(word);
+            day.mastered++;
+        });
+    });
+
+    const capped = (rule, count) => Math.min(rule.each * count, rule.dailyMax);
+    const byReason = { rounds: 0, corrected: 0, fixed: 0, mastered: 0, week: 0 };
+    const byDay = {};
+    Object.entries(days).forEach(([date, day]) => {
+        const points = {
+            rounds: POINT_RULES.rounds.slice(0, day.rounds).reduce((sum, value) => sum + value, 0),
+            corrected: capped(POINT_RULES.corrected, day.corrected),
+            fixed: capped(POINT_RULES.fixed, day.fixed),
+            mastered: capped(POINT_RULES.mastered, day.mastered)
+        };
+        byDay[date] = Object.values(points).reduce((sum, value) => sum + value, 0);
+        Object.keys(points).forEach((reason) => { byReason[reason] += points[reason]; });
+    });
+    Object.entries(weekDays).forEach(([, dates]) => {
+        if (dates.size < POINT_RULES.week.days) return;
+        byReason.week += POINT_RULES.week.points;
+        const reachedOn = [...dates].sort()[POINT_RULES.week.days - 1];
+        byDay[reachedOn] += POINT_RULES.week.points;
+    });
+    return { byReason, byDay, earned: Object.values(byReason).reduce((sum, value) => sum + value, 0) };
+}
+
+/* ---------- Rewards ---------- */
+
+function getRewardData() {
+    const data = readStoredObject(REWARDS_KEY);
+    return { rewards: data.rewards || {}, requests: data.requests || {} };
+}
+
+function mergeRewardData(localValue, remoteValue) {
+    const newest = (a = {}, b = {}) => {
+        const merged = { ...a };
+        Object.entries(b).forEach(([id, item]) => {
+            if (!merged[id] || item.updatedAt > merged[id].updatedAt) merged[id] = item;
+        });
+        return merged;
+    };
+    return {
+        rewards: newest(remoteValue?.rewards, localValue?.rewards),
+        requests: newest(remoteValue?.requests, localValue?.requests)
+    };
+}
+
+function saveRewardItem(kind, id, changes) {
+    const data = getRewardData();
+    data[kind][id] = { ...data[kind][id], ...changes, updatedAt: Date.now() };
+    return writeStoredObject(REWARDS_KEY, data);
+}
+
+const newItemId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+const addReward = (title, cost) => saveRewardItem('rewards', newItemId(), { title, cost });
+// Kept as a marker, so that another device does not bring the reward back.
+const removeReward = id => saveRewardItem('rewards', id, { removed: true });
+
+function listRewards() {
+    return Object.entries(getRewardData().rewards).map(([id, reward]) => ({ id, ...reward }))
+        .filter(reward => !reward.removed).sort((a, b) => a.cost - b.cost);
+}
+
+function listRewardRequests() {
+    return Object.entries(getRewardData().requests).map(([id, request]) => ({ id, ...request }))
+        .sort((a, b) => b.askedAt - a.askedAt);
+}
+
+// Points of an open request are set aside, and come back if the parent says no.
+function getPointsBalance() {
+    const { earned } = getPointsSummary();
+    const sum = status => listRewardRequests().filter(request => request.status === status).reduce((total, request) => total + request.cost, 0);
+    const spent = sum('approved');
+    const held = sum('pending');
+    return { earned, spent, held, available: earned - spent - held };
+}
+
+// The title and cost are copied, so a later change of the reward does not alter it.
+function requestReward(rewardId) {
+    const reward = listRewards().find(item => item.id === rewardId);
+    if (!reward || reward.cost > getPointsBalance().available) return false;
+    return saveRewardItem('requests', newItemId(), {
+        rewardId, title: reward.title, cost: reward.cost, askedAt: Date.now(), status: 'pending'
+    });
+}
+
+function decideRewardRequest(id, approved) {
+    if (getRewardData().requests[id]?.status !== 'pending') return false;
+    return saveRewardItem('requests', id, { status: approved ? 'approved' : 'declined', decidedAt: Date.now() });
+}
+
+/* ---------- Parent PIN ---------- */
+
+// A light lock against taps by the child, not real security.
+const getParentPin = () => readStoredObject(PARENT_PIN_KEY);
+const setParentPin = pin => writeStoredObject(PARENT_PIN_KEY, { ...getParentPin(), pin });
+const resetParentPin = () => writeStoredObject(PARENT_PIN_KEY, { resetAt: Date.now() });

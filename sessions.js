@@ -85,6 +85,7 @@ function startSessionLog({ mode, isReview, level, category, total }) {
         fixedWords: [],
         repeatedWords: [],
         correctedWords: [],
+        masteredWords: [],
         completed: false
     };
 }
@@ -140,6 +141,13 @@ function logSessionCorrection(word) {
     if (!activeSessionLog || activeSessionLog.completed || !word) return;
     touchSessionLog();
     if (!activeSessionLog.correctedWords.includes(word)) activeSessionLog.correctedWords.push(word);
+    saveActiveSessionLog();
+}
+
+// A word that has now been recalled often enough to count as mastered.
+function logSessionMastered(word) {
+    if (!activeSessionLog || activeSessionLog.completed || !word) return;
+    if (!activeSessionLog.masteredWords.includes(word)) activeSessionLog.masteredWords.push(word);
     saveActiveSessionLog();
 }
 
