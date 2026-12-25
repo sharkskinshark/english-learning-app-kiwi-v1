@@ -63,7 +63,7 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 - Signing in with a Google account and registering a nickname and birthday are required before practicing
 - The backend stores your Google account ID, email, name, and profile picture URL, plus your nickname and birthday
 - Practice progress is kept in browser `localStorage`. It is copied to the cloud only when you press upload or turn on automatic upload after each session. That copy also includes the registration profiles saved in the browser
-- Leaderboard scores are sent to the backend automatically when you finish a session, and other signed-in users can see them
+- Leaderboard scores are sent to the backend automatically when you finish a session, and other signed-in users can see them together with your Google account name (not your email)
 - Pronunciation uses the browser's Web Speech API, and the app does not record audio. Depending on the browser and the selected voice, the word may be sent to the voice provider's online service (for example, Microsoft "Online" voices in Edge)
 - The page loads resources from Google (sign-in and fonts) and jsDelivr (Chart.js)
 - No third-party analytics beyond Vercel Speed Insights
