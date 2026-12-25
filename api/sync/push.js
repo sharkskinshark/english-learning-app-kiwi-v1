@@ -1,6 +1,6 @@
 const { sendJson, methodNotAllowed, readJsonBody } = require('../_lib/http.js');
 const { requireUser } = require('../_lib/auth-required.js');
-const { pushUserState } = require('../_lib/db.js');
+const { pushUserState, pushUserStateIfUnchanged } = require('../_lib/db.js');
 
 const MAX_PAYLOAD_BYTES = 1_500_000;
 
@@ -23,7 +23,19 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 413, { error: 'Payload too large.' });
     }
 
-    const row = await pushUserState(user.id, payload);
+    // Pages opened before this field existed do not send it.
+    const baseUpdatedAt = body.baseUpdatedAt;
+    let row;
+    if (typeof baseUpdatedAt === 'undefined') {
+      row = await pushUserState(user.id, payload);
+    } else {
+      if (baseUpdatedAt !== null && Number.isNaN(Date.parse(baseUpdatedAt))) {
+        return sendJson(res, 400, { error: 'Invalid baseUpdatedAt.' });
+      }
+      row = await pushUserStateIfUnchanged(user.id, payload, baseUpdatedAt && new Date(baseUpdatedAt).toISOString());
+      if (!row) return sendJson(res, 409, { error: '雲端資料剛被另一個裝置更新，請再試一次。' });
+    }
+
     return sendJson(res, 200, { ok: true, updatedAt: row?.updated_at || new Date().toISOString() });
   } catch (error) {
     return sendJson(res, 500, { error: error?.message || 'Failed to push cloud state.' });

@@ -22,7 +22,8 @@ const leaderboardState = {
     cache: { types: {}, currentUser: null },
     inFlight: null,
     lastFetchedAt: 0,
-    refreshTimer: null
+    refreshTimer: null,
+    generation: 0
 };
 
 function getUsername() {
@@ -56,6 +57,7 @@ async function fetchLeaderboardSnapshot({ force = false, limit = 20 } = {}) {
         return leaderboardState.inFlight;
     }
 
+    const generation = leaderboardState.generation;
     const query = `?boardType=all&limit=${Math.min(Math.max(Number(limit) || 20, 1), 100)}`;
     leaderboardState.inFlight = fetch(`${LEADERBOARD_API_BASE}/list${query}`, {
         method: 'GET',
@@ -73,6 +75,9 @@ async function fetchLeaderboardSnapshot({ force = false, limit = 20 } = {}) {
             throw new Error(data?.error || 'Failed to fetch leaderboard.');
         }
 
+        // The user signed in or out while this request was pending.
+        if (generation !== leaderboardState.generation) return null;
+
         leaderboardState.cache = {
             types: data?.types || {},
             currentUser: data?.currentUser || null
@@ -83,7 +88,7 @@ async function fetchLeaderboardSnapshot({ force = false, limit = 20 } = {}) {
         console.warn('Leaderboard fetch failed:', error?.message || error);
         return null;
     }).finally(() => {
-        leaderboardState.inFlight = null;
+        if (generation === leaderboardState.generation) leaderboardState.inFlight = null;
     });
 
     return leaderboardState.inFlight;
@@ -225,6 +230,11 @@ async function displayLeaderboards(options = {}) {
     const container = document.getElementById('leaderboardsContent');
     if (!container) return;
 
+    if (typeof isRegisteredSession === 'function' && !isRegisteredSession()) {
+        container.innerHTML = '<div class="leaderboard-empty-hint">登入 Gmail 並完成註冊後，才能查看排行榜。</div>';
+        return;
+    }
+
     const force = !!options.force;
     const snapshot = await fetchLeaderboardSnapshot({ force, limit: 20 });
     if (!snapshot) {
@@ -240,6 +250,17 @@ async function displayLeaderboards(options = {}) {
     container.innerHTML = Object.values(LEADERBOARD_TYPES)
         .map(type => generateLeaderboardHTML(type, snapshot.types?.[type] || []))
         .join('');
+}
+
+// Call when the user signs in or out, so nothing loaded for the previous state is shown.
+function resetLeaderboards() {
+    leaderboardState.generation++;
+    leaderboardState.inFlight = null;
+    leaderboardState.cache = { types: {}, currentUser: null };
+    leaderboardState.lastFetchedAt = 0;
+    const container = document.getElementById('leaderboardsContent');
+    if (container) container.innerHTML = '';
+    displayLeaderboards({ force: true });
 }
 
 if (document.readyState === 'loading') {

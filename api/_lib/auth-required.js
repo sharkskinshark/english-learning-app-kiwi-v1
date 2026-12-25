@@ -1,5 +1,5 @@
 const { getSessionFromRequest } = require('./session.js');
-const { ensureSchema, getUserById } = require('./db.js');
+const { ensureSchema, getUserById, getIdentityProfileByUserId } = require('./db.js');
 
 async function requireUser(req) {
   const session = getSessionFromRequest(req);
@@ -9,6 +9,11 @@ async function requireUser(req) {
   return await getUserById(session.uid);
 }
 
+async function isRegistered(user) {
+  return !!(await getIdentityProfileByUserId(user.id));
+}
+
 module.exports = {
-  requireUser
+  requireUser,
+  isRegistered
 };
