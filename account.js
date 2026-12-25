@@ -22,6 +22,17 @@ const NICKNAME_ERRORS = {
     'email-mismatch': '這個暱稱已經綁定另一個 Gmail。'
 };
 
+// For the reloads that the app does itself, such as signing out: nobody has just opened
+// it, so goal-intro.js leaves the opening screen out. The reload matters more than that.
+function reloadWithoutIntro() {
+    try {
+        sessionStorage.setItem('englishAppSkipIntro', '1');
+    } catch (error) {
+        console.warn('The opening screen will show again:', error);
+    }
+    location.reload();
+}
+
 // null: nothing to ask, the learner can practise. Otherwise what today.js shows instead:
 // { kind: 'sign-in', message, trial, optional }, { kind: 'first', profile, records }
 // or { kind: 'loading', message }
@@ -210,7 +221,7 @@ function switchRecords(from, to) {
         return showSignedOut('這台裝置的儲存空間不夠，沒辦法換帳號。');
     }
     localStorage.setItem(DATA_OWNER_KEY, to);
-    return location.reload();
+    return reloadWithoutIntro();
 }
 
 // The answers on the first sign-in screen.
@@ -307,7 +318,7 @@ async function runSync() {
         if (!pulled.ok) break;
         // Another tab signed out or changed the account.
         if (getDataOwner() !== owner || String(pulled.data.userId) !== owner) {
-            location.reload();
+            reloadWithoutIntro();
             return false;
         }
 
@@ -361,7 +372,7 @@ async function signOutAccount() {
     }
     window.google?.accounts?.id?.disableAutoSelect();
     if (getDataOwner()) clearAccountRecords();
-    location.reload();
+    reloadWithoutIntro();
 }
 
 /* ---------- Page events ---------- */
@@ -372,4 +383,4 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - lastSyncedAt > RESYNC_AFTER_MS) syncAccount();
 });
 // Another tab signed out or in: this one must not go on with the old records.
-window.addEventListener('storage', (event) => { if (event.key === DATA_OWNER_KEY) location.reload(); });
+window.addEventListener('storage', (event) => { if (event.key === DATA_OWNER_KEY) reloadWithoutIntro(); });

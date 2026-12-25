@@ -53,6 +53,7 @@
         font: 400 28px 'Andika', sans-serif; letter-spacing: 2px; -webkit-appearance: none; appearance: none; }
       label { font-weight: 700; }
       .emoji { font-size: 56px; line-height: 1.15; }
+      img.emoji { display: block; flex: none; width: 1.2em; height: 1.2em; }
       .blanks { font-family: 'Andika', monospace; font-size: 26px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .meaning { font-size: 22px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
       .clue { display: grid; gap: 12px; }
@@ -186,6 +187,10 @@
     const choices = (kind, label, options, selected, choose) => el(`.filters${kind}`, { role: 'group', 'aria-label': label }, options.map(([key, text]) =>
         el('button', { type: 'button', 'aria-pressed': String(key === selected), onclick: () => { choose(key); render(); } }, text)));
     const kindLabel = item => (item.kind === 'new' && item.level === HOLIDAY_LEVEL ? '節日新字' : KIND_LABELS[item.kind]);
+    // Words that no emoji fits have a drawing of their own, in pictures/.
+    const wordPicture = ({ picture, emoji }) => (picture
+        ? el('img.emoji', { src: `pictures/${picture}`, alt: '' })
+        : emoji && el('span.emoji', { 'aria-hidden': 'true' }, emoji));
     const row = (label, value) => el('.row', {}, el('span', {}, label), el('strong', {}, value));
 
     function say(word, slow = false) {
@@ -336,9 +341,9 @@
             el('section.card', {}, el('h2', {}, '練習'),
                 el('.pair', {}, MODES.map(([mode, label]) => button(label, practise(mode)))),
                 el('p.soft', {}, `一回最多 ${EXTRA_ROUND_SIZE} 個字，先出最久沒練的。${dates} 會出現在「今天」，其他日子也可以從「自己選」進來。`)),
-            el('.grid.cols', {}, listTopicWords(vocab, HOLIDAY_LEVEL, shownHoliday).map(({ word, meaning, emoji: picture }) => el('article.card', {},
-                el('.row', {}, el('p.word', { lang: 'en' }, word), picture && el('span.emoji', { 'aria-hidden': 'true' }, picture)),
-                kkText(word), el('p', { lang: 'en' }, meaning), chunkRow(word), listenPair(word)))),
+            el('.grid.cols', {}, listTopicWords(vocab, HOLIDAY_LEVEL, shownHoliday).map(item => el('article.card', {},
+                el('.row', {}, el('p.word', { lang: 'en' }, item.word), wordPicture(item)),
+                kkText(item.word), el('p', { lang: 'en' }, item.meaning), chunkRow(item.word), listenPair(item.word)))),
             el('p', { 'data-speech': true, role: 'status' })
         ];
     }
@@ -487,7 +492,7 @@
 
     const clueCard = item => el('section.card', {},
         el('p.soft', {}, kindLabel(item)),
-        el('.clue', {}, item.emoji && el('.emoji', { 'aria-hidden': 'true' }, item.emoji),
+        el('.clue', {}, wordPicture(item),
             el('p.meaning', { lang: 'en' }, item.meaning)),
         listenButtons(item.word));
 
@@ -513,7 +518,7 @@
         el('h2', {}, label), round.options.map(meaning => button(el('span', { lang: 'en' }, meaning), () => choose(meaning), 'left')), note);
 
     const wordCard = (item, missed, ...extra) => el('section.card', {},
-        el('.row', {}, el('p.word', { lang: 'en' }, item.word), item.emoji && el('span.emoji', { 'aria-hidden': 'true' }, item.emoji)),
+        el('.row', {}, el('p.word', { lang: 'en' }, item.word), wordPicture(item)),
         kkText(item.word), chunkRow(item.word, missed), ...extra, listenButtons(item.word));
 
     const STEPS = {
@@ -662,11 +667,11 @@
     function noteCard(entry, vocabWord) {
         const typed = entry.typedAnswers[0] || '';
         // The saved copy can still hold a picture that the word list no longer has.
-        const { emoji, meaning } = vocabWord || entry;
+        const { meaning } = vocabWord || entry;
         const causeText = MISTAKE_CAUSES[entry.cause]?.label;
         const tip = getMemoryTip(entry.word, typed, entry.cause);
         return el('article.card', {},
-            el('.row', {}, el('p.word', { lang: 'en' }, entry.word), emoji && el('span.emoji', { 'aria-hidden': 'true' }, emoji)),
+            el('.row', {}, el('p.word', { lang: 'en' }, entry.word), wordPicture(vocabWord || entry)),
             kkText(entry.word),
             meaning && el('p', { lang: 'en' }, meaning),
             chunkRow(entry.word, entry.cause === 'meaning' ? [] : getMissedChunks(entry.word, typed)),

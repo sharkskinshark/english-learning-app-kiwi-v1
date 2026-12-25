@@ -25,6 +25,7 @@ function createSettingsViews({ el, button, menuButton, row, say, openTab, render
     function displayCard() {
         const selected = getSelectedVoiceKey();
         const options = [{ key: 'auto', label: '美式錄音' }, ...listVoiceChoices()];
+        const shields = window.shieldIntro; // missing if goal-intro.js did not load
         const kiwisHidden = document.getElementById('kiwi-container')?.style.display === 'none';
         return el('section.card.tall', {}, el('h2', {}, '聲音和畫面'),
             el('label', { for: 'voice' }, '發音'),
@@ -35,7 +36,10 @@ function createSettingsViews({ el, button, menuButton, row, say, openTab, render
             el('p.soft', {}, '每個單字都有美式錄音，跟 KK 音標一致。其他聲音來自這台裝置，要增加請看 ',
                 el('a', { href: 'https://support.apple.com/en-lamr/111798', target: '_blank', rel: 'noopener' }, 'Apple 的說明（英文）'), '。'),
             el('.row', {}, el('span', {}, '奇異果人動畫'),
-                button(kiwisHidden ? '顯示' : '隱藏', () => { window.toggleKiwiAnimation(); render(); })));
+                button(kiwisHidden ? '顯示' : '隱藏', () => { window.toggleKiwiAnimation(); render(); })),
+            shields && el('.row', {}, el('span', {}, '打開時先看盾牌'),
+                button(shields.isEnabled() ? '隱藏' : '顯示', () => { shields.setEnabled(!shields.isEnabled()); render(); })),
+            shields && button('播放盾牌動畫', () => playGoalCelebration()));
     }
 
     const settings = () => [

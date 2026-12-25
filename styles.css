@@ -6797,7 +6797,8 @@ button:hover, .btn:hover { opacity: 0.6 !important; transform: none !important; 
 }
 
 /* =======================================================
-   GOAL ANIMATION (full shields, played when a goal is reached)
+   GOAL ANIMATION (full shields, played when the app opens and
+   when the weekly goal is reached)
    All classes are namespaced with .goal- to avoid collision
    with existing .kiwi / .kiwi-family / .confetti rules.
    ======================================================= */
@@ -6817,30 +6818,169 @@ body.goal-flow-active {
   height: 100dvh;
 }
 
-body.goal-flow-active #mainContent {
+body.goal-flow-active #kiwiApp {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
 }
 
-body.goal-flow-fading #mainContent {
+body.goal-flow-fading #kiwiApp {
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
   transition: opacity 520ms ease;
 }
+.goal-intro-screen,
 .goal-stage {
   font-family: "Segoe UI", Arial, sans-serif !important;
   color: var(--goal-ink);
   box-sizing: border-box;
 }
+.goal-intro-screen *,
+.goal-intro-screen *::before,
+.goal-intro-screen *::after,
 .goal-stage *,
 .goal-stage *::before,
 .goal-stage *::after {
   box-sizing: border-box;
 }
+.goal-intro-screen[hidden],
 .goal-stage[hidden] {
   display: none !important;
+}
+
+.goal-intro-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  grid-template-rows: 100%;
+  place-items: center;
+  padding: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(247, 201, 72, 0.2), transparent 28%),
+    repeating-linear-gradient(135deg, rgba(39, 49, 66, 0.035) 0 2px, transparent 2px 18px),
+    var(--goal-paper);
+  transition: opacity 520ms ease, transform 520ms ease, visibility 520ms;
+}
+
+.goal-intro-screen.is-exiting {
+  opacity: 0;
+  transform: scale(1.02);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.goal-intro-content {
+  width: min(680px, 100%);
+  text-align: center;
+  --goal-fit-scale: 1;
+  transform: scale(var(--goal-fit-scale));
+  transform-origin: center center;
+}
+
+.goal-crest-button {
+  position: relative;
+  width: min(260px, 68vw);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 22px 62px rgba(54, 63, 77, 0.18);
+  cursor: pointer;
+  animation: goal-breathe 2.2s ease-in-out infinite;
+}
+
+.goal-crest-button::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border: 2px solid rgba(247, 201, 72, 0.54);
+  border-radius: 50%;
+  opacity: 0.8;
+  animation: goal-ripple 2.2s ease-out infinite;
+  pointer-events: none;
+}
+
+.goal-crest-button:hover,
+.goal-crest-button:focus-visible {
+  outline: none;
+  border: 0;
+  transform: translateY(-2px);
+}
+
+.goal-crest-button svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 14px 18px rgba(39, 49, 66, 0.12));
+}
+
+.goal-tap-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  transform: translateX(-50%) translateY(8px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: rgba(39, 49, 66, 0.92);
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.goal-tap-tooltip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-top-color: rgba(39, 49, 66, 0.92);
+}
+
+.goal-crest-button:hover .goal-tap-tooltip,
+.goal-crest-button:focus-visible .goal-tap-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  animation: goal-tap-nudge 760ms ease-in-out infinite;
+}
+
+.goal-intro-title {
+  margin: 22px 0 0;
+  font-size: clamp(26px, 5vw, 46px);
+  font-weight: 750;
+  line-height: 1.1;
+  color: var(--goal-ink);
+}
+
+.goal-intro-subtitle {
+  margin: 12px 0 0;
+  color: var(--goal-muted);
+  font-size: clamp(16px, 2.2vw, 22px);
+  line-height: 1.45;
+}
+
+/* On both screens. Outside the part that is scaled to fit, so that it stays easy to tap. */
+.goal-skip-button {
+  position: absolute;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: auto;
+  min-height: 48px;
+  /* The general button style above is all !important. */
+  margin: 0 !important;
+  padding: 0 22px !important;
+  border: 1px solid #b8c3d1 !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  text-decoration: none !important;
 }
 
 .goal-stage {
@@ -6848,6 +6988,7 @@ body.goal-flow-fading #mainContent {
   inset: 0;
   z-index: 99998;
   display: grid;
+  grid-template-rows: 100%; /* keeps content that is taller than the screen centred, fitOne scales it */
   place-items: center;
   padding: 16px;
   background:
@@ -7239,6 +7380,11 @@ body.goal-animation-active .goal-stage-inner {
   100% { opacity: 0; transform: translateY(760px) rotate(420deg); }
 }
 
+@keyframes goal-tap-nudge {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-5px); }
+}
+
 @keyframes goal-breathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.055); }
@@ -7254,6 +7400,9 @@ body.goal-animation-active .goal-stage-inner {
     width: min(100vw - 20px, 560px);
     padding: 12px 0 16px;
   }
+  .goal-intro-screen { padding: 14px; }
+  .goal-crest-button { width: min(188px, 58vw); padding: 18px; }
+  .goal-tap-tooltip { font-size: 15px; }
   .goal-hero { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; margin-bottom: 10px; }
   .goal-hero h1 { font-size: clamp(26px, 8vw, 36px); }
   .goal-subtitle { margin-top: 6px; font-size: clamp(13px, 3.6vw, 16px); line-height: 1.28; }
@@ -7271,6 +7420,13 @@ body.goal-animation-active .goal-stage-inner {
   .goal-kiwi.goal-dad { width: 96px; margin-left: 8px; }
   .goal-kiwi.goal-son { width: 64px; }
   .goal-football { left: 138px; bottom: 8px; width: 30px; height: 30px; border-width: 3px; }
+}
+
+/* A phone on its side. */
+@media (max-height: 500px) {
+  .goal-crest-button { width: 150px; padding: 14px; }
+  .goal-intro-title { margin-top: 14px; font-size: 26px; }
+  .goal-intro-subtitle { margin-top: 6px; font-size: 15px; }
 }
 
 @media (min-width: 761px) and (max-height: 900px) {
@@ -7295,6 +7451,8 @@ body.goal-animation-active .goal-stage-inner {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .goal-intro-screen,
+  .goal-intro-screen *,
   .goal-stage,
   .goal-stage * {
     animation-duration: 1ms !important;

@@ -5430,12 +5430,14 @@
       {
         "word": "reindeer",
         "meaning": "an animal with large horns that lives in cold places",
-        "emoji": "🦌"
+        "emoji": "🦌",
+        "picture": "reindeer.svg"
       },
       {
         "word": "sleigh",
         "meaning": "something that animals pull over the snow, for people to ride in",
-        "emoji": "🛷"
+        "emoji": "🛷",
+        "picture": "sleigh.svg"
       },
       {
         "word": "cookie",
@@ -5445,7 +5447,8 @@
       {
         "word": "stocking",
         "meaning": "a long sock that you hang up for presents at Christmas",
-        "emoji": "🧦"
+        "emoji": "🧦",
+        "picture": "stocking.svg"
       },
       {
         "word": "bell",
@@ -5455,27 +5458,32 @@
       {
         "word": "wreath",
         "meaning": "a ring of leaves or flowers that you hang on a door",
-        "emoji": ""
+        "emoji": "",
+        "picture": "wreath.svg"
       },
       {
         "word": "mistletoe",
         "meaning": "a plant with white berries that people hang up at Christmas",
-        "emoji": ""
+        "emoji": "",
+        "picture": "mistletoe.svg"
       },
       {
         "word": "ornament",
         "meaning": "a pretty thing that you hang on a Christmas tree",
-        "emoji": ""
+        "emoji": "",
+        "picture": "ornament.svg"
       },
       {
         "word": "chimney",
         "meaning": "the part of a house that lets the smoke out",
-        "emoji": ""
+        "emoji": "",
+        "picture": "chimney.svg"
       },
       {
         "word": "carols",
         "meaning": "songs that people sing at Christmas",
-        "emoji": "🎵"
+        "emoji": "🎵",
+        "picture": "carols.svg"
       },
       {
         "word": "turkey",
