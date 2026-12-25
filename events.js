@@ -340,19 +340,8 @@ const EVENTS = {
 };
 
 function getCurrentEvent() {
-    const today = new Date();
-    const month = (today.getMonth() + 1).toString().padStart(2, '0');
-    const day = today.getDate().toString().padStart(2, '0');
-    const currentDate = `${month}-${day}`;
-
-    return Object.values(EVENTS).find(event => {
-        const [startMonth, startDay] = event.period.start.split('-');
-        const [endMonth, endDay] = event.period.end.split('-');
-        const start = `${startMonth.padStart(2, '0')}-${startDay.padStart(2, '0')}`;
-        const end = `${endMonth.padStart(2, '0')}-${endDay.padStart(2, '0')}`;
-        
-        return currentDate >= start && currentDate <= end;
-    });
+    // isHolidayActive() handles periods that cross the year boundary (New Year)
+    return Object.values(EVENTS).find(event => isHolidayActive(event.id));
 }
 
 // Event progress tracking
