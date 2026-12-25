@@ -32,7 +32,7 @@ function createSettingsViews({ el, button, menuButton, row, say, openTab, render
             button('試聽', () => say(SAMPLE_WORD)),
             el('p', { 'data-speech': true, role: 'status' }),
             el('p.soft', {}, '兩個都是電腦合成的聲音。KK 音標是美式發音，選英式男聲時，有些字會和音標不同，例如 bath 和 tomato。英式男聲以 ',
-                el('a', { href: 'https://huggingface.co/kyutai/pocket-tts-without-voice-cloning', target: '_blank', rel: 'noopener' }, 'Pocket TTS'), ' 和 ',
+                el('a', { href: 'https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/vctk/medium', target: '_blank', rel: 'noopener' }, 'Piper'), ' 和 ',
                 el('a', { href: 'https://datashare.ed.ac.uk/handle/10283/3443', target: '_blank', rel: 'noopener' }, 'VCTK 語料'), ' 製作（CC BY 4.0）。'),
             el('.row', {}, el('span', {}, '奇異果人動畫'),
                 button(kiwisHidden ? '顯示' : '隱藏', () => { window.toggleKiwiAnimation(); render(); })),
