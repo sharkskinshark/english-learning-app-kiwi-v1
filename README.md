@@ -11,6 +11,7 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 - **Practice without an account** — Still possible while `SIGN_IN_REQUIRED` in `account.js` is `false`. At the first sign-in the app asks once whether to add those records to the account
 - **今天 (Today)** — One daily round of 9 words: earlier mistakes that are due, Movers warm-up, and new Flyers words. A Flyers word that was spelled from its sound comes back with only its English meaning. The top of the screen shows the total days and time practised. More practice starts here too: only the words not mastered yet, or a level and topic of your own choice
 - **每日 Spelling Buds** — Eight words a day with some letters missing. The learner fills one letter at a time and guesses until it is right; every wrong guess is counted. The score of a word is blanks / (blanks + wrong guesses), averaged over its last three plays. A play under 50 goes to the notebook, and a right one never counts towards mastering a word. A separate Win Win area opens once `vocab.json` has a `winwin` level
+- **動詞變化** — The change rules of verbs: -s/-es/-ies, -ing, and the past with -ed/-ied and ten common irregular verbs. A 12-question check skips what is known, then there are eight questions a day. Every wrong answer opens a lesson, two more questions with the same rule, and a last question at the end of the round. A rule missed twice in its last ten answers gets half of the next round. A rule is learned after five different verbs right on three days. Small classrooms explain vowels, sound changes and endings, and 筆記 groups the mistakes by cause. The answers have their own synced record (`englishAppVerbs`) and never count as spelled words
 - **每週六總統計 and 本週字卡** — Every Saturday the seven days before it are summed up, and up to 15 words that are not known yet become flashcards
 - **節日 (Holiday words)** — Words for ten holidays and seasons, with the same recordings, KK symbols and question screens as every other word. During a holiday they are on 今天, and all year under 節日 next to the three levels. Missed ones go to the notebook. Every holiday has its own marquee and two or three challenges. The dates, words and challenges are in `events.js`
 - **徽章 (Badges)** — Twelve badges and what is still missing for each, worked out from the practice records by `awards.js`. The result of a round shows the badges and holiday challenges it completed. Holiday words and challenges also give a score for the 節日冠軍 leaderboard
@@ -48,6 +49,9 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 ├── awards.js               # Badges, holiday challenges and the holiday score
 ├── buds.js                 # Spelling Buds: records, scores, Saturday report, flashcard words
 ├── budsviews.js            # Spelling Buds: the screens
+├── verbs.js                # 動詞變化: verbs, rules, questions, causes of mistakes, records
+├── verbteach.js            # 動詞變化: lessons, reasons for mistakes, classrooms
+├── verbsviews.js           # 動詞變化: the screens
 ├── calendar.js             # Practice days recorded before sessions.js existed
 ├── environment.js          # Roaming kiwi family
 ├── events.js               # Holidays: their dates, words and challenges

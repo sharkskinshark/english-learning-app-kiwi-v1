@@ -17,4 +17,11 @@ After adding a word to `vocab.json`, record it:
 4. Listen to the new file. If it sounds wrong, add another take to `TAKES` and
    run the command again with the word at the end.
 
+## 動詞變化
+
+The changed verbs (`studied`) and the sentences of 動詞變化 are in `audio/words/`
+too. After changing a verb or a sentence in `verbs.js`, run
+`python tools/audio/build_verbs.py THAT_FOLDER`. It asks `list_verb_audio.js`
+(Node.js) what the app plays and records what has no file yet.
+
 A word without a recording still works: the app falls back to browser speech.
