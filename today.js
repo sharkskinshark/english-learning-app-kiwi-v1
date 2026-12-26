@@ -217,9 +217,11 @@
     window.addEventListener('speech:feedback', (event) => {
         const note = root.querySelector('[data-speech]');
         if (!note) return;
-        note.textContent = event.detail.isError ? '聲音沒有播出來，請再按一次，或到「設定」換一個英文聲音。' : '';
+        const { isError, source } = event.detail;
+        note.textContent = isError ? '聲音沒有播出來，請再按一次，或到「設定」換一個英文聲音。'
+            : tab === 'settings' && source ? `剛才播放的是：${source}` : '';
         clearTimeout(speechNoteTimer);
-        speechNoteTimer = setTimeout(() => { note.textContent = ''; }, 5000);
+        speechNoteTimer = setTimeout(() => { note.textContent = ''; }, tab === 'settings' ? 30000 : 5000);
     });
 
     const listenPair = word => el('.pair', {}, button('聽發音', () => say(word)), button('慢慢聽', () => say(word, true)));
