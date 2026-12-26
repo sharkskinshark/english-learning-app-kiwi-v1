@@ -71,13 +71,16 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
     ]), end);
 
     // A whole story. Gaps before the current one are filled in, later ones show the plain verb.
+    // isShort: only the sentences around the current one.
     // isAnswered: the current one is filled in too, and the words that show its form are marked.
-    function passage(story, { current = null, isDone = false, isAnswered = false } = {}) {
+    function passage(story, { current = null, isDone = false, isAnswered = false, isShort = false } = {}) {
         const questions = makeStoryQuestions(story);
         const hasCue = ([text]) => markCue(text.replace(/\{[^}]+\}/, '|'), current.cue).some(part => part.cue);
         const cueLine = !isAnswered ? -1 : hasCue(story.lines[current.line]) ? current.line : story.lines.findIndex(hasCue);
         const marked = (text, line) => (line === cueLine ? markCue(text, current.cue).map((part, i) => [i > 0 && !/^[,.!]/.test(part.text) && ' ', part.cue ? el('span.cue', {}, part.text) : part.text]) : text);
+        const isListed = line => !isShort || Math.abs(line - current.line) <= 1 || line === cueLine;
         return el('.passage', {}, story.lines.map(([text, zh], line) => {
+            if (!isListed(line)) return line > 0 && isListed(line - 1) && el('p.soft', { 'aria-hidden': 'true' }, '⋯');
             const question = questions.find(item => item.line === line);
             const isNow = current?.line === line;
             const isFilled = isDone || (current && (line < current.line || (isNow && isAnswered)));
@@ -141,7 +144,8 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
     function openGame(mode, questions, more = {}) {
         side = [];
         quizzes = {};
-        game = { mode, questions, index: 0, phase: 'main', step: 'ask', results: [], missed: [], retests: [], achieved: [], cleanLessons: 0, date: getLocalDateKey(), pointsBefore: getPointsSummary().byReason, ...more };
+        // A phone shows only the sentences around a gap until the child asks for the whole story.
+        game = { isWhole: window.innerWidth >= 700, mode, questions, index: 0, phase: 'main', step: 'ask', results: [], missed: [], retests: [], achieved: [], cleanLessons: 0, date: getLocalDateKey(), pointsBefore: getPointsSummary().byReason, ...more };
         startSessionLog({ mode: 'verbs', isReview: true, level: 'mixed', category: 'verbs', total: questions.length });
     }
 
@@ -325,7 +329,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
         };
         const input = wordInput('verb-answer', check);
         return [heading(), el('.grid.cols', {},
-            isInStory ? el('section.card', {}, el('p.soft', {}, `${findStory(question.story).zh}：從前後的句子找時間`), passage(findStory(question.story), { current: question }), zhButton())
+            isInStory ? el('section.card', {}, el('p.soft', {}, `${findStory(question.story).zh}：從前後的句子找時間`), passage(findStory(question.story), { current: question, isShort: !game.isWhole }), el('.pair', {}, button(game.isWhole ? '只看前後句' : '看整篇', () => { game.isWhole = !game.isWhole; render(); }), zhButton()))
                 : el('section.card', {}, el('p.soft', {}, '先看黃色的地方，再改動詞'), sentence(question), verbName(question)),
             el('section.card', {}, isInStory && [sentence(question, false, false), verbName(question)], el('label', { for: 'verb-answer' }, slipped ? '沒關係，再打一次' : phase === 'retest' ? '這次沒有提示，打出變化後的動詞' : '打出變化後的動詞'),
                 el('.answer', {}, input, button('檢查', check, 'primary')),
@@ -357,7 +361,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
                     typedPair({ typed, answer: question.answer }),
                     tip(el('strong', {}, `這次錯在：${VERB_CAUSES[cause]}`), earlier.length > 0 && [el('br'), '同樣的錯以前也有：', english(earlier.map(item => item.typed).join('、'))]),
                     question.story ? el('p', {}, el('strong', {}, '線索：'), question.clue) : ['time', 'bare', 'subject'].includes(cause) && el('p', {}, explainForm(question)),
-                    question.story ? passage(findStory(question.story), { current: question, isAnswered: true }) : sentence(question, true),
+                    question.story ? passage(findStory(question.story), { current: question, isAnswered: true, isShort: true }) : sentence(question, true),
                     canBeSlip() && button('我只是按錯，重打一次', retypeAfterSlip)),
                 el('section.card', {}, el('h2', {}, '一步一步變'), stepList(steps, shown),
                     !isRead && button(shown < steps.length ? '下一步' : '看完了，和像的字比一比', () => { game.shown++; render(); }, 'primary'))),
@@ -409,7 +413,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
         const isReady = (quizzes[`time${story.id}`]?.at || 0) >= times.length;
         return [heading(), el('h1', {}, story.zh),
             el('.grid.cols', {},
-                el('section.card', {}, el('p.soft', {}, '先讀一次。括號裡是還沒有變化的動詞。'), passage(story), zhButton()),
+                el('section.card', {}, el('p.soft', {}, '先讀一次。括號裡是還沒有變化的動詞。故事中間會換時間，要小心。'), passage(story), zhButton()),
                 el('section.card', {}, el('h2', {}, '先找時間'), quiz(`time${story.id}`, times))),
             isReady && button('開始填動詞', () => ask(game.question, 'main'), 'primary')];
     }
@@ -426,9 +430,12 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
 
     function wholeView() {
         const story = findStory(game.questions[game.index - 1].story);
+        const [text, options, right, explanation] = story.ask;
         return [heading(), el('h1', {}, `讀完了：${story.zh}`),
-            el('section.card', {}, passage(story, { isDone: true }), el('.pair', {}, button('聽整個故事', () => playStory(story)), zhButton())),
-            button(game.index < game.questions.length ? '下一篇' : game.missed.length ? '最後再考錯過的動詞' : '完成', leaveStory, 'primary'),
+            el('.grid.cols', {},
+                el('section.card', {}, passage(story, { isDone: true }), el('.pair', {}, button('聽整個故事', () => playStory(story)), zhButton())),
+                el('section.card', {}, el('h2', {}, '讀懂了嗎？'), quiz(`ask${story.id}`, [[text, options, right, explanation]]), el('p.soft', {}, '這一題不算分。'))),
+            (quizzes[`ask${story.id}`]?.at || 0) > 0 && button(game.index < game.questions.length ? '下一篇' : game.missed.length ? '最後再考錯過的動詞' : '完成', leaveStory, 'primary'),
             el('p', { 'data-speech': true, role: 'status' })];
     }
 
@@ -588,11 +595,11 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
         const plan = planStories();
         return [sideHeading('生活短文'),
             el('p', {}, '先讀故事，找出是什麼時候的事，再把動詞寫對。'),
-            button(`開始今天的 ${plan.length} 篇：${plan.map(({ zh }) => zh).join('、')}`, () => startStories(), 'primary'),
+            button(`開始今天的短文：${plan.map(({ zh }) => zh).join('、')}`, () => startStories(), 'primary'),
             Object.entries(STORY_TOPICS).map(([topic, name]) => el('section.card', {}, el('h2', {}, name), VERB_STORIES.filter(story => story.topic === topic).map(({ id, zh }) => {
                 const date = getStoryDate(id, data);
                 return menuButton(zh, date ? `${shortDate(date)} 練過` : '還沒練', () => startStories(id));
-            }), el('p.soft', {}, `點一篇，就從那一篇開始，一次練 ${STORIES_A_DAY} 篇。`)))];
+            }), el('p.soft', {}, '一天練一篇，每篇 8 個空格。也可以自己選。')))];
     }
 
     const PAGES = { stories: storiesPage, rooms: roomsPage, vowels: vowelsPage, change: changePage, sounds: soundsPage, why: whyPage };

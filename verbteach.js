@@ -27,7 +27,7 @@ const VERB_FORMS = { s: 'he、she、it 的時候', ing: '正在做的時候', pa
 const IRREGULAR_HINTS = {
     go: 'went 和 go 長得完全不一樣，要整個記住。', have: '把 ve 換成 d，就是 had。', see: '把 ee 換成 aw，就是 saw。', eat: '把最前面的 e 搬到最後面，就是 ate。',
     come: '把 o 換成 a，就是 came。', get: '把 e 換成 o，就是 got。', make: '把 k 換成 d，就是 made。', take: '把 ake 換成 ook，就是 took。',
-    give: '把 i 換成 a，就是 gave。', buy: '它住在 -ought 家族：bought、brought、thought。', run: '把 u 換成 a，就是 ran。', throw: '把 o 換成 e，就是 threw。'
+    give: '把 i 換成 a，就是 gave。', buy: '它住在 -ought 家族：bought、brought、thought。', run: '把 u 換成 a，就是 ran。', throw: '把 o 換成 e，就是 threw。', say: '把 y 換成 id，就是 said。唸短短的 [sɛd]。', win: '把 i 換成 o，就是 won。'
 };
 
 const isShortEnding = base => base.length > 2 && !isVowel(base.at(-1)) && isVowel(base.at(-2)) && !isVowel(base.at(-3));

@@ -167,7 +167,7 @@ do|做|Jack|his homework|every evening|-|y
 catch|接住|The dog|the ball|every day|-|y
 teach|教|Mrs Brown|music|every day|-|y
 fly|飛|The bird|over the lake|every morning|-|y
-say|說|The boy|hello|every morning|-|
+say|說|The boy|hello|every morning|yesterday|
 write|寫|Kate|a story|every week|-|y
 ride|騎|Harry|a horse|every weekend|-|y
 drive|開車|My aunt|a bus|every day|-|y
@@ -177,7 +177,7 @@ swim|游泳|Paul|in the sea|every summer|-|y
 sit|坐|Grandpa|on the sofa|every evening|-|y
 put|放|Lily|the books on the table|every day|-|y
 cut|切|Dad|the bread|every morning|-|y
-win|贏|Sam|a race|every year|-|
+win|贏|Sam|a race|every year|last year|
 drink|喝|The cat|some milk|every morning|-|y
 read|讀|Grandpa|a book|every night|-|y
 sing|唱歌|Vicky||every day|-|y
@@ -191,7 +191,7 @@ const VERBS = Object.fromEntries(VERB_LINES.trim().split('\n').map((line) => {
     return [base, { base, zh, subject, restNow, restPast, present, past, now: now === 'y' }];
 }));
 
-const IRREGULAR_PAST = { go: 'went', have: 'had', see: 'saw', eat: 'ate', come: 'came', get: 'got', make: 'made', take: 'took', give: 'gave', buy: 'bought', run: 'ran', throw: 'threw' };
+const IRREGULAR_PAST = { go: 'went', have: 'had', see: 'saw', eat: 'ate', come: 'came', get: 'got', make: 'made', take: 'took', give: 'gave', buy: 'bought', run: 'ran', throw: 'threw', say: 'said', win: 'won' };
 const DOUBLED = ['clap', 'stop', 'drop', 'hop', 'shop', 'skip', 'chat', 'run', 'swim', 'sit', 'put', 'cut', 'win', 'get'];
 const OTHER_SPELLINGS = { dreamed: ['dreamt'], burned: ['burnt'] };
 
@@ -288,7 +288,7 @@ function listExtraQuestions(rule) {
 /* ---------- What went wrong ---------- */
 
 const VERB_CAUSES = {
-    none: '還不知道這條規則', pick: '選錯了字尾規則', bare: '忘了改字尾', y: 'y 沒有變成 i', yv: '這個 y 不用變', dbl: '最後一個字母少寫一次',
+    none: '還不知道這條規則', pick: '選錯了字尾規則', bare: '忘了變化動詞', y: 'y 沒有變成 i', yv: '這個 y 不用變', dbl: '最後一個字母少寫一次',
     dblx: '最後一個字母不用寫兩次', es: '要加 es，不是只加 s', esx: '加 s 就好，不用加 es', keptE: '最後的 e 沒有去掉', twoE: '字尾已經有 e，只要加 d',
     noE: '少了一個 e', over: '特別的動詞，不能照一般規則變', time: '時間看錯了', subject: 'they 後面的動詞不用加 s', spell: '有一個地方拼錯了'
 };
