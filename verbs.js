@@ -1,7 +1,7 @@
 // 動詞變化: the change rules of English verbs (-s, -ing and the past), one round a day.
 // This file has the verbs, works out their forms, plans the questions, tells what went
 // wrong and keeps the records. verbteach.js explains, verbsviews.js draws the screens.
-const VERBS_KEY = 'englishAppVerbs'; // { answers: [answer], days: { date: { done, clean: [], fixed: [rule], seen: [] } }, learned: { rule: date }, check: { ts, right: { stage: count } } }
+const VERBS_KEY = 'englishAppVerbs'; // { answers: [answer], days: { date: { done, clean: [], fixed: [rule], seen: [], stories: [id] } }, learned: { rule: date }, check: { ts, right: { stage: count } } }
 // answer: { ts, base, form, rule, ok, typed, cause, kind: 'check' | 'main' | 'retest' | 'note', hinted? }
 // hinted: the rule was chosen from a list, the answer was typed again after a slip, or it was on screen
 // earlier that day. None of these shows that the form was remembered, so it never makes a rule learned.
@@ -171,7 +171,8 @@ say|說|The boy|hello|every morning|-|
 write|寫|Kate|a story|every week|-|y
 ride|騎|Harry|a horse|every weekend|-|y
 drive|開車|My aunt|a bus|every day|-|y
-run|跑|The dog|in the park|every day|-|y
+run|跑|The dog|in the park|every day|yesterday|y
+throw|丟|Tom|the ball|every day|yesterday|y
 swim|游泳|Paul|in the sea|every summer|-|y
 sit|坐|Grandpa|on the sofa|every evening|-|y
 put|放|Lily|the books on the table|every day|-|y
@@ -190,7 +191,7 @@ const VERBS = Object.fromEntries(VERB_LINES.trim().split('\n').map((line) => {
     return [base, { base, zh, subject, restNow, restPast, present, past, now: now === 'y' }];
 }));
 
-const IRREGULAR_PAST = { go: 'went', have: 'had', see: 'saw', eat: 'ate', come: 'came', get: 'got', make: 'made', take: 'took', give: 'gave', buy: 'bought' };
+const IRREGULAR_PAST = { go: 'went', have: 'had', see: 'saw', eat: 'ate', come: 'came', get: 'got', make: 'made', take: 'took', give: 'gave', buy: 'bought', run: 'ran', throw: 'threw' };
 const DOUBLED = ['clap', 'stop', 'drop', 'hop', 'shop', 'skip', 'chat', 'run', 'swim', 'sit', 'put', 'cut', 'win', 'get'];
 const OTHER_SPELLINGS = { dreamed: ['dreamt'], burned: ['burnt'] };
 
@@ -270,7 +271,8 @@ function makeVerbQuestion(base, rule, variant = 0) {
     return { base, zh: verb.zh, form, rule, answer, accepted: [answer, ...(OTHER_SPELLINGS[answer] || [])], parts };
 }
 
-const getVerbSentence = ({ parts, answer }) => `${parts.map(part => (part.blank ? answer : part.text)).join(' ')}.`;
+const getVerbSentence = ({ parts, answer, end = '.' }) => joinWords(parts.map(part => (part.blank ? answer : part.text)).join(' ')) + end;
+const joinWords = text => text.replace(/ ([,.!])/g, '$1');
 
 // The recorded words and sentences: tools/audio/build_verbs.py reads this list.
 function listVerbSentences() {
@@ -345,7 +347,7 @@ function mergeVerbsData(localValue, remoteValue) {
         Object.entries(data?.days || {}).forEach(([date, day]) => {
             const other = merged.days[date];
             const union = key => [...new Set([...(day[key] || []), ...(other?.[key] || [])])].sort();
-            merged.days[date] = { done: !!(day.done || other?.done), clean: union('clean'), fixed: union('fixed'), seen: union('seen') };
+            merged.days[date] = { done: !!(day.done || other?.done), clean: union('clean'), fixed: union('fixed'), seen: union('seen'), stories: union('stories') };
         });
         Object.entries(data?.learned || {}).forEach(([rule, date]) => {
             const other = merged.learned[rule];
@@ -534,7 +536,8 @@ function rankVerbs(rule, { answers }, avoid = new Set()) {
 function planVerbRound(vocabulary, { group = '', today = getLocalDateKey() } = {}) {
     const data = getVerbsData();
     const stage = getVerbStage(data);
-    const states = VERB_STAGES.filter(item => item.stage <= stage).flatMap(({ rules }) => rules).map(rule => getRuleState(rule, data));
+    // Stories use verbs of every stage: a habit of a later one is practised as soon as it shows.
+    const states = VERB_STAGES.flatMap(({ rules }) => rules).map(rule => getRuleState(rule, data)).filter(state => stageOfRule(state.rule) <= stage || state.isHabit);
     const byRule = Object.fromEntries(states.map(state => [state.rule, state]));
     const isMet = rule => !!byRule[rule] && (byRule[rule].count > 0 || stageOfRule(rule) < stage);
     const current = states.filter(state => stageOfRule(state.rule) === stage);

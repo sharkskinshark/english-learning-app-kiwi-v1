@@ -210,10 +210,10 @@
         : emoji && el('span.emoji', { 'aria-hidden': 'true' }, emoji));
     const row = (label, value) => el('.row', {}, el('span', {}, label), el('strong', {}, value));
 
-    function say(word, slow = false) {
+    function say(word, slow = false, onEnded = undefined) {
         const note = root.querySelector('[data-speech]');
         if (note) note.textContent = '';
-        speakWord(word, slow ? { rateScale: SLOW_SPEECH } : {});
+        speakWord(word, { ...(slow ? { rateScale: SLOW_SPEECH } : {}), onEnded });
     }
 
     window.addEventListener('speech:feedback', (event) => {

@@ -1,27 +1,34 @@
 # Word recordings
 
-`audio/words/` holds one MP3 for every word in `vocab.json`. The voice is
-synthetic, not a person: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
-(Apache 2.0), American voice `af_heart`. American pronunciations come from the
-[misaki](https://github.com/hexgrad/misaki) dictionary, with corrections in
-`OVERRIDES`.
+Every word in `vocab.json` has one MP3 per voice. Both voices are synthetic, not
+people:
 
-After adding a word to `vocab.json`, record it:
+| Folder | Voice | Made with |
+| --- | --- | --- |
+| `audio/words/` | American female, `af_heart` | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). Pronunciations come from the [misaki](https://github.com/hexgrad/misaki) dictionary, with corrections in `OVERRIDES` |
+| `audio/words-gb/` | British male, speaker p243 (22, London) | [Piper](https://github.com/OHF-Voice/piper1-gpl) with the [en_GB-vctk-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/vctk/medium) voice, trained on the [CSTR VCTK Corpus](https://datashare.ed.ac.uk/handle/10283/3443) (CC BY 4.0). Pronunciations come from eSpeak NG, with corrections in `OVERRIDES` |
 
-1. `pip install numpy onnx onnxruntime`, and install `ffmpeg`.
-2. Put these in one folder:
+After adding a word to `vocab.json`, record it in both voices:
+
+1. `pip install numpy onnx onnxruntime piper-tts`, and install `ffmpeg`.
+2. For the American voice, put these in one folder:
    - `model.onnx` (from `onnx/`), `tokenizer.json` and `af_heart.bin` (from
      `voices/`) of [onnx-community/Kokoro-82M-v1.0-ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)
    - `us_gold.json` and `us_silver.json` from `misaki/data` in the `misaki` package
 3. `python tools/audio/build_words.py THAT_FOLDER`
-4. Listen to the new file. If it sounds wrong, add another take to `TAKES` and
-   run the command again with the word at the end.
+4. For the British voice, put `en_GB-vctk-medium.onnx` and
+   `en_GB-vctk-medium.onnx.json` in a folder and run
+   `python tools/audio/build_words_gb.py THAT_FOLDER`
+5. Listen to the new files. If one sounds wrong, add another take to `TAKES` in
+   its script and run the command again with the word at the end.
 
 ## 動詞變化
 
 The changed verbs (`studied`) and the sentences of 動詞變化 are in `audio/words/`
-too. After changing a verb or a sentence in `verbs.js`, run
+too. They exist in the American voice only. After changing a verb or a
+sentence in `verbs.js` or a story in `verbstories.js`, run
 `python tools/audio/build_verbs.py THAT_FOLDER`. It asks `list_verb_audio.js`
 (Node.js) what the app plays and records what has no file yet.
 
-A word without a recording still works: the app falls back to browser speech.
+A word without a British recording plays the American one. A word without any
+recording falls back to browser speech.

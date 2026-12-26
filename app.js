@@ -2,29 +2,27 @@
 // and the cloud copy with its merge rules. today.js draws the screens.
 let vocab = {};
 const synth = window.speechSynthesis;
-// New key when recordings became the default, so voices picked for the old
-// browser-only speech do not keep the recordings from playing.
+// The voices offered in 設定. tools/audio/README.md says how the files are made;
+// every word in vocab.json has one in each folder.
+const RECORDED_VOICES = [
+  { key: 'us', label: '美式女聲', folder: 'audio/words' },
+  { key: 'gb', label: '英式男聲', folder: 'audio/words-gb' }
+];
 const SELECTED_VOICE_KEY = 'englishAppSelectedSpeechVoiceV2';
+
+// Older versions could save a voice of the device here. Those play the first voice.
+function getSelectedVoice() {
+  const saved = localStorage.getItem(SELECTED_VOICE_KEY);
+  return RECORDED_VOICES.find(voice => voice.key === saved) || RECORDED_VOICES[0];
+}
+
+function selectVoice(key) {
+  localStorage.setItem(SELECTED_VOICE_KEY, key);
+}
 
 function getVoiceKey(voice) {
   if (!voice) return '';
   return voice.voiceURI || `${voice.name || ''}|${voice.lang || ''}|${voice.localService ? 'local' : 'remote'}`;
-}
-
-function getSelectedSpeechVoice(voices = null) {
-  const saved = localStorage.getItem(SELECTED_VOICE_KEY) || 'auto';
-  if (!saved || saved === 'auto') return null;
-
-  const list = voices || ((typeof synth?.getVoices === 'function') ? synth.getVoices() : []);
-  const selected = list.find(v => getVoiceKey(v) === saved) || null;
-  const profile = getVoiceBrowserProfile();
-
-  if (selected && (profile === 'ios-chrome' || profile === 'ios-webkit')) {
-    const allowedKeys = new Set(getDisplayableEnglishVoices(list).map(getVoiceKey));
-    return allowedKeys.has(getVoiceKey(selected)) ? selected : null;
-  }
-
-  return selected;
 }
 
 function formatVoiceLabel(voice) {
@@ -206,17 +204,6 @@ function getDisplayableEnglishVoices(voices) {
   return list.filter(isHumanPremiumEnglishVoice);
 }
 
-function sortVoicesForDisplay(voices) {
-  return [...voices].sort((a, b) => {
-    const rankDiff = getSpeechVoiceRank(a) - getSpeechVoiceRank(b);
-    if (rankDiff !== 0) return rankDiff;
-    const aGb = isGbEnglishVoice(a) ? 0 : 1;
-    const bGb = isGbEnglishVoice(b) ? 0 : 1;
-    if (aGb !== bGb) return aGb - bGb;
-    return formatVoiceLabel(a).localeCompare(formatVoiceLabel(b));
-  });
-}
-
 function getSpeechVoiceRank(voice) {
   if (!voice) return 999;
   const profile = getVoiceBrowserProfile();
@@ -250,23 +237,6 @@ function sortVoicesForSpeech(voices) {
     if (rankDiff !== 0) return rankDiff;
     return formatVoiceLabel(a).localeCompare(formatVoiceLabel(b));
   });
-}
-
-// The voices offered in 設定, besides the recordings ('auto').
-function listVoiceChoices() {
-  const voices = (typeof synth?.getVoices === 'function') ? synth.getVoices() : [];
-  return sortVoicesForDisplay(getDisplayableEnglishVoices(voices))
-    .map(voice => ({ key: getVoiceKey(voice), label: formatVoiceLabel(voice) }));
-}
-
-function getSelectedVoiceKey() {
-  const voice = getSelectedSpeechVoice();
-  return voice ? getVoiceKey(voice) : 'auto';
-}
-
-function selectVoice(key) {
-  localStorage.setItem(SELECTED_VOICE_KEY, key || 'auto');
-  failedSpeechVoiceKeys.clear();
 }
 
 const PROGRESS_KEY = 'englishAppProgress';
@@ -360,7 +330,6 @@ function uniqueSpeechVoices(voices) {
 function buildSpeechVoiceQueue(voices = null) {
   const list = voices || ((typeof synth?.getVoices === 'function') ? synth.getVoices() : []);
   const profile = getVoiceBrowserProfile();
-  const selectedVoice = getSelectedSpeechVoice(list);
   const displayableVoices = sortVoicesForSpeech(getDisplayableEnglishVoices(list));
   let fallbackVoices;
   if (profile === 'edge') {
@@ -379,7 +348,6 @@ function buildSpeechVoiceQueue(voices = null) {
   }
 
   const voicesInOrder = uniqueSpeechVoices([
-    selectedVoice,
     ...displayableVoices,
     ...fallbackVoices
   ]);
@@ -404,11 +372,10 @@ function formatSpeechCandidate(candidate) {
   return `browser default (${candidate?.lang || 'en-GB'})`;
 }
 
-// "ice cream" -> audio/words/ice-cream.mp3. tools/audio/README.md says how the
-// files are made; every word in vocab.json has one.
-function getRecordedWordUrl(text) {
+// "ice cream" -> audio/words/ice-cream.mp3, in the folder of the voice.
+function getRecordedWordUrl(text, voice) {
   const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  return slug ? `audio/words/${slug}.mp3` : null;
+  return slug ? `${voice.folder}/${slug}.mp3` : null;
 }
 
 // One element plays every recording: Safari allows playback without a tap per
@@ -419,20 +386,21 @@ function stopRecordedWord() {
 }
 
 // Play the recording of a word. onUnavailable runs once if it cannot be played.
-function playRecordedWord(url, { rateScale, onStart, onUnavailable }) {
+function playRecordedWord(url, { rateScale, onStart, onUnavailable, onEnded }) {
   recordedWordAudio ||= new Audio();
   const audio = recordedWordAudio;
   const playId = ++recordedWordPlayId;
   const isCurrent = () => recordedWordPlayId === playId;
   const fail = (reason) => {
     if (!isCurrent()) return;
-    console.warn('Word recording unavailable, using browser speech:', url, reason);
+    console.warn('Word recording unavailable:', url, reason);
     recordedWordPlayId++;
     onUnavailable();
   };
 
   audio.onplaying = () => { if (isCurrent()) onStart(); };
   audio.onerror = () => fail(audio.error?.message || 'load error');
+  audio.onended = () => { if (isCurrent()) onEnded?.(); };
 
   audio.src = url;
   audio.preservesPitch = true;
@@ -441,15 +409,9 @@ function playRecordedWord(url, { rateScale, onStart, onUnavailable }) {
   audio.play().catch(fail);
 }
 
-// Recordings are the default. A voice picked in 設定 wins, also while
-// the browser is still loading its voice list.
-function shouldUseRecordings() {
-  if ((localStorage.getItem(SELECTED_VOICE_KEY) || 'auto') === 'auto') return true;
-  const voices = (typeof synth?.getVoices === 'function') ? synth.getVoices() : [];
-  return voices.length > 0 && !getSelectedSpeechVoice(voices);
-}
-
-function speakWord(word, { rateScale = 1 } = {}) {
+// Play the recording of the selected voice, else of the first voice, else browser speech.
+// onEnded runs when a recording was played to its end, not after browser speech.
+function speakWord(word, { rateScale = 1, onEnded } = {}) {
   const text = String(word || '').trim();
   if (!text) {
     console.warn('No word available to speak');
@@ -461,23 +423,20 @@ function speakWord(word, { rateScale = 1 } = {}) {
   const handleStart = () => {
     if (speechAttemptId === attemptId) setSpeechFeedback('');
   };
-  const speakWithBrowser = () => {
-    if (speechAttemptId === attemptId) speakWordWithBrowser(text, { attemptId, rateScale, handleStart });
-  };
 
   stopRecordedWord();
   try { window.speechSynthesis?.cancel(); } catch {}
 
-  const recordingUrl = shouldUseRecordings() ? getRecordedWordUrl(text) : null;
-  if (!recordingUrl) {
-    speakWithBrowser();
-    return;
-  }
-  playRecordedWord(recordingUrl, {
-    rateScale,
-    onStart: handleStart,
-    onUnavailable: speakWithBrowser
-  });
+  const urls = [...new Set([getSelectedVoice(), RECORDED_VOICES[0]])]
+    .map(voice => getRecordedWordUrl(text, voice))
+    .filter(Boolean);
+  const playNext = () => {
+    if (speechAttemptId !== attemptId) return;
+    const url = urls.shift();
+    if (url) playRecordedWord(url, { rateScale, onStart: handleStart, onUnavailable: playNext, onEnded });
+    else speakWordWithBrowser(text, { attemptId, rateScale, handleStart });
+  };
+  playNext();
 }
 
 function speakWordWithBrowser(text, { attemptId, rateScale, handleStart }) {

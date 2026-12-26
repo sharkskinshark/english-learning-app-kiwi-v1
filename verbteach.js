@@ -27,7 +27,7 @@ const VERB_FORMS = { s: 'he、she、it 的時候', ing: '正在做的時候', pa
 const IRREGULAR_HINTS = {
     go: 'went 和 go 長得完全不一樣，要整個記住。', have: '把 ve 換成 d，就是 had。', see: '把 ee 換成 aw，就是 saw。', eat: '把最前面的 e 搬到最後面，就是 ate。',
     come: '把 o 換成 a，就是 came。', get: '把 e 換成 o，就是 got。', make: '把 k 換成 d，就是 made。', take: '把 ake 換成 ook，就是 took。',
-    give: '把 i 換成 a，就是 gave。', buy: '它住在 -ought 家族：bought、brought、thought。'
+    give: '把 i 換成 a，就是 gave。', buy: '它住在 -ought 家族：bought、brought、thought。', run: '把 u 換成 a，就是 ran。', throw: '把 o 換成 e，就是 threw。'
 };
 
 const isShortEnding = base => base.length > 2 && !isVowel(base.at(-1)) && isVowel(base.at(-2)) && !isVowel(base.at(-3));
@@ -211,10 +211,12 @@ const VERB_WHY = {
     }
 };
 
+const findVerbFamily = base => VERB_FAMILIES.findIndex(({ verbs }) => verbs.some(([verb]) => verb === base));
+
 // A few verbs need words of their own, because the general explanation is not about them.
 function explainVerbWhy({ base, rule, answer }, group) {
     const { why, remember, room } = VERB_WHY[group];
-    if (group === 'over') return { why, remember: `連著唸三次，再蓋起來說：${base}, ${answer}。`, room: base === 'buy' ? room : '' };
+    if (group === 'over') return { why, remember: `連著唸三次，再蓋起來說：${base}, ${answer}。`, room: findVerbFamily(base) >= 0 ? room : '' };
     if (group === 'es' && rule === 'es' && base.endsWith('o')) return { why: 'go 和 do 沒有「嘶」的聲音，也不照一般的規則。he、she、it 的時候，這兩個字都要加 es。', remember: 'go, goes。do, does。', room: '' };
     return { why, remember, room };
 }

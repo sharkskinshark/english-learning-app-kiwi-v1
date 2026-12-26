@@ -33,7 +33,7 @@ REPEAT_AFTER_ME = "lˈɪsᵊn, ænd ɹəpˈit ˈæftəɹ mˌi: "
 THE_WORD_IS = "ðə wˈɜɹd ɪz: "
 THE_NEXT_WORD_IS = "ðə nˈɛkst wˈɜɹd ɪz… "
 VERB_LEAD_INS = {
-    (REPEAT_AFTER_ME, 0.9): "Pete borrows bought came fetched fetches fished glued have kicked laugh looks phoned pick pulls puts putting repeated repeats ridden scores see shopping shout showing sings sits sitting skated skates skipped skips skis sledged sleeps slept starts stayed stopping stops swum ticking tidied visits walked watering",
+    (REPEAT_AFTER_ME, 0.9): "Pete borrows bought came fetched fetches fished glued have kicked laugh looks phoned pick pulls puts putting repeated repeats ran ridden scores see shopping shout showing sings sits sitting skated skates skipped skips skis sledged sleeps slept starts stayed stopping stops swum ticking throwing throws tidied visits walked watering",
     (REPEAT_AFTER_ME, 0.75): "grew mixed ticked",
 }
 # (copies spoken, which copy to keep, speed), as in TAKES.
@@ -93,7 +93,11 @@ class VerbRecorder(Recorder):
             if word.lower() == "the":
                 following = sounds[i + 1].lstrip("ˈˌ")[0]
                 sounds[i] = "ði" if following in VOWEL_SOUNDS else "ðə"
-        phonemes = " ".join(sounds) + "."
+        # Commas and full stops inside a sentence are pauses.
+        marks = re.findall(r"[A-Za-z']+([,.!?]?)", text)
+        phonemes = " ".join(sound + mark for sound, mark in zip(sounds, marks))
+        if not marks[-1]:
+            phonemes += "."
         audio, durations = self.speak(phonemes, SENTENCE_SPEED)
         # The first and the last duration are silence around the sentence.
         start = max(0, int(durations[0]) * SAMPLES_PER_FRAME - 1200)
