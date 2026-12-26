@@ -37,6 +37,10 @@ const VERBS_CSS = `
       .vowel > b { font-size: 32px; line-height: 1.5; text-align: center; background: #ffd84d; border-radius: 12px; }
       .vowel button { padding: 6px 10px; text-align: left; font-weight: 400; }
       .vowel button strong { display: block; font-size: 20px; letter-spacing: 1px; }
+      .tense { display: inline-block; padding: 0 8px; border-radius: 6px; background: #dceaf7; color: #1d3f5e; font-weight: 700; white-space: nowrap; }
+      .tense-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 0; }
+      .tense-row + .tense-row { border-top: 1px solid var(--line); }
+      .tense-row .soft { grid-column: 1 / -1; }
       .triple { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
       .triple button { padding: 8px 2px; font-size: 19px; }
       .triple i { display: block; min-height: 21px; font: 400 15px/1.4 'Andika', sans-serif; color: var(--soft); }
@@ -343,6 +347,9 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
         return [el('.pair', { lang: 'en' }, el('p.typed', {}, rule === 'plain' ? 'they' : base, el('br'), answer), el('p.typed', {}, rule === 'plain' ? 'he' : likeBase, el('br'), rule === 'plain' ? inflect(base, 's') : likeAnswer)), el('p', {}, text)];
     }
 
+    // The time in Chinese with the English name of the tense, shown once the answer is known.
+    const tenseLine = form => el('p', {}, el('strong', {}, '時間：'), VERB_TENSES[form].zh, ' ', el('span.tense', { lang: 'en' }, VERB_TENSES[form].en));
+
     // The four steps of a lesson: side by side, letter by letter, a similar verb, the sentence.
     function lessonView() {
         const { question, typed, cause, phase, shown } = game;
@@ -360,6 +367,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
                     typed ? el('.pair', {}, el('p.soft', {}, '你寫的'), el('p.soft', {}, '正確的')) : el('p.soft', {}, '正確的'),
                     typedPair({ typed, answer: question.answer }),
                     tip(el('strong', {}, `這次錯在：${VERB_CAUSES[cause]}`), earlier.length > 0 && [el('br'), '同樣的錯以前也有：', english(earlier.map(item => item.typed).join('、'))]),
+                    tenseLine(question.form),
                     question.story ? el('p', {}, el('strong', {}, '線索：'), question.clue) : ['time', 'bare', 'subject'].includes(cause) && el('p', {}, explainForm(question)),
                     question.story ? passage(findStory(question.story), { current: question, isAnswered: true, isShort: true }) : sentence(question, true),
                     canBeSlip() && button('我只是按錯，重打一次', retypeAfterSlip)),
@@ -400,7 +408,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
     const rightView = () => [
         heading(),
         el('h1', { role: 'status' }, '答對了'),
-        el('section.card', {}, el('p.typed.right', { lang: 'en' }, `${game.question.base} → ${game.question.answer}`), game.question.story && el('p', {}, game.question.clue), !(game.question.story && ['ing', 'ed'].includes(game.question.rule)) && el('p', {}, praiseVerb(game.question)), sentence(game.question, true),
+        el('section.card', {}, el('p.typed.right', { lang: 'en' }, `${game.question.base} → ${game.question.answer}`), tenseLine(game.question.form), game.question.story && el('p', {}, game.question.clue), !(game.question.story && ['ing', 'ed'].includes(game.question.rule)) && el('p', {}, praiseVerb(game.question)), sentence(game.question, true),
             el('.pair', {}, button('聽動詞', () => say(game.question.answer)), button('聽句子', () => say(getVerbSentence(game.question))))),
         button('下一題', next, 'primary'),
         el('p', { 'data-speech': true, role: 'status' })
@@ -519,6 +527,8 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
         const groups = groupVerbMistakes();
         return [sideHeading('動詞小教室'),
             el('section.card', {}, Object.entries(VERB_ROOMS).map(([page, [title, text]]) => menuButton(title, text, () => openSide(page)))),
+            el('section.card', {}, el('h2', {}, '時間的英文名稱'), [['s', 'She helps.'], ['ing', 'She is helping.'], ['past', 'She helped.']].map(([form, example]) =>
+                el('.tense-row', {}, el('span', {}, VERB_TENSES[form].zh), el('span.tense', { lang: 'en' }, VERB_TENSES[form].en), el('span.soft', { lang: 'en' }, example)))),
             groups.length > 0 && el('section.card', {}, el('h2', {}, '我錯過的地方'), causeButtons(groups))];
     }
 
@@ -542,7 +552,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
                 el('.chips', { lang: 'en', role: 'group', 'aria-label': '動詞' }, ENDING_SAMPLES.map(base => el('button', { type: 'button', 'aria-pressed': String(base === sample), onclick: () => { sample = base; render(); } }, base))),
                 tiles([...sample].map(letter => [letter, isVowel(letter) ? 'look' : 'consonant'])),
                 el('p.soft', {}, '黃色是母音，藍色是子音。y 在字尾時另外看。'), el('p', {}, explainPastEnding(sample)), el('p.strong', { lang: 'en' }, `${sample} → ${past}`)),
-            el('section.card', {}, el('h2', {}, '4. 寫過去式，只要問三個問題'),
+            el('section.card', {}, el('h2', {}, '4. 寫過去式（past simple），只要問三個問題'),
                 el('ol.numbered', {}, el('li', {}, '最後是 e 嗎？只加 d。'), el('li', {}, '最後是 y 嗎？看左邊一個。子音就變 i，母音不變。'), el('li', {}, '最後三個是「子音、母音、子音」，又唸短音嗎？尾巴寫兩次。')),
                 el('p', {}, '三個都不是，就直接加 ed。'), el('p.soft', {}, 'w、x、y 不寫兩次。比較長的字，重音不在最後面，也不寫兩次，例如 visit → visited。不規則動詞要另外記。')),
             sources('vowels'), speech()];
@@ -559,7 +569,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
             el('p', {}, '有些動詞不加 ed，而是', el('strong', {}, '換掉中間的聲音'), '。變法相同的字住在同一個家族。'),
             el('.chips', { role: 'group', 'aria-label': '家族' }, VERB_FAMILIES.map((item, i) => el('button', { type: 'button', 'aria-pressed': String(i === family), onclick: () => { family = i; delete quizzes.change; render(); } }, item.name))),
             el('.grid.cols', {},
-                el('section.card', {}, el('h2', {}, name), el('.triple', {}, ['原形', '過去式', '過去分詞'].map(text => el('span.soft', {}, text)), verbs.map(forms => forms.map(form))),
+                el('section.card', {}, el('h2', {}, name), el('.triple', {}, [['原形', 'base form'], ['過去式', 'past simple'], ['過去分詞', 'past participle']].map(([zh, en]) => el('span.soft', {}, zh, el('br'), el('span', { lang: 'en' }, en))), verbs.map(forms => forms.map(form))),
                     el('p.soft', {}, '按一下就會唸。黃色是會變的地方。')),
                 el('section.card', {}, el('h2', {}, '聲音怎麼變'), el('p', {}, how), tip(el('strong', {}, '記法：'), remember), quiz('change', [question]))),
             sources('change'), speech()];

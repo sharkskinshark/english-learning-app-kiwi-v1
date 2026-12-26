@@ -4,7 +4,7 @@
 // One gap a sentence, so that a sentence can be played without giving another answer away.
 // times: questions about the time before the gaps. ask: a question about the story after them.
 const STORY_TOPICS = { school: '小學生活' };
-const STORY_TIMES = ['平常、每天', '現在正在做', '已經過去了'];
+const STORY_TIMES = ['s', 'ing', 'past'].map(getTenseName);
 const VERB_STORIES = [
     {
         id: 'school-walk', topic: 'school', zh: '走路上學',

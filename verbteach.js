@@ -21,7 +21,7 @@ const VERB_RULES = {
     dbl: { name: '短的字，最後一個字母寫兩次', example: 'stop → stopped', like: ['look', 'looked', 'k 前面有兩個母音 oo，所以 k 只寫一次。'] },
     irr: { name: '不規則動詞，過去式要另外記', example: 'go → went', like: ['play', 'played', 'play 是規則動詞，才加 ed。'] }
 };
-const VERB_FORMS = { s: 'he、she、it 的時候', ing: '正在做的時候', past: '過去的時候' };
+const VERB_FORMS = { s: '平常的事（present simple），he、she、it 的時候', ing: '現在正在做的時候（present continuous）', past: '過去的時候（past simple）' };
 
 // How each irregular past looks next to its verb. A help to remember it, not where it comes from.
 const IRREGULAR_HINTS = {
@@ -103,9 +103,9 @@ function getVerbGuide({ base, form, rule, answer }) {
     const before = base.at(-2);
     const suffix = { s: 's', ing: 'ing', past: 'ed' }[form];
     const addSuffix = {
-        s: ['最後加什麼？', ['s', 'ed'], 0, '句子說的是 he、she、it 平常做的事。'],
-        ing: ['最後加什麼？', ['ed', 'ing'], 1, '句子說的是現在正在做的事。'],
-        past: ['最後加什麼？', ['ed', 'ing'], 0, '句子說的是過去的事。']
+        s: ['最後加什麼？', ['s', 'ed'], 0, '句子說的是 he、she、it 平常做的事，用 present simple。'],
+        ing: ['最後加什麼？', ['ed', 'ing'], 1, '句子說的是現在正在做的事，用 present continuous。'],
+        past: ['最後加什麼？', ['ed', 'ing'], 0, '句子說的是過去的事，用 past simple。']
     }[form];
     switch (rule) {
         case 'ied':
@@ -198,7 +198,7 @@ const VERB_WHY = {
     bare: {
         title: '先看是誰、什麼時間', same: '動詞沒有改，或是用了別的時間、別的人。', thought: '中文說「昨天看」和「每天看」，「看」都不用變。',
         why: '中文用「昨天」「每天」就說清楚了，動詞不會變。英文除了寫時間，動詞也要跟著變。只看動詞，沒看時間和是誰，就容易忘。',
-        tell: [['先看時間', ['yesterday → watched', 'last night → watched', 'is ... now → watching']], ['每天做的事，再看是誰', ['he、she、it → watches', 'I、you → watch', 'we、they → watch']]],
+        tell: [['先看時間', ['past simple：yesterday、last night → watched', 'present continuous：is ... now → watching']], ['每天做的事，再看是誰', ['present simple：', 'he、she、it → watches', 'I、you → watch', 'we、they → watch']]],
         remember: '先圈時間，再看是誰，最後才寫動詞。', room: '',
         quiz: [['She ___ TV every day.', ['watch', 'watches'], 1, 'every day，而且是 she。'], ['We ___ TV last night.', ['watch', 'watched'], 1, 'last night 是過去的時間。'], ['They ___ TV every day.', ['watch', 'watches'], 0, 'they 不是 he、she、it，所以不加。']]
     },

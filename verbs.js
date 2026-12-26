@@ -198,10 +198,17 @@ const OTHER_SPELLINGS = { dreamed: ['dreamt'], burned: ['burnt'] };
 /* ---------- The rules ---------- */
 
 const VERB_STAGES = [
-    { stage: 1, name: '-s、-es、-ies', form: 's', rules: ['s', 'es', 'ies', 'ys', 'has', 'plain'] },
-    { stage: 2, name: '-ing', form: 'ing', rules: ['ing', 'ingE', 'ingD'] },
-    { stage: 3, name: '過去式 -ed、-ied 和常用不規則', form: 'past', rules: ['ed', 'd', 'ied', 'yed', 'dbl', 'irr'] }
+    { stage: 1, name: '-s、-es、-ies（平常 present simple）', form: 's', rules: ['s', 'es', 'ies', 'ys', 'has', 'plain'] },
+    { stage: 2, name: '-ing（現在正在做 present continuous）', form: 'ing', rules: ['ing', 'ingE', 'ingD'] },
+    { stage: 3, name: '-ed、-ied 和常用不規則（過去 past simple）', form: 'past', rules: ['ed', 'd', 'ied', 'yed', 'dbl', 'irr'] }
 ];
+// When it happens, with the English name of the tense. Passive is not a time, and no sentence here uses it.
+const VERB_TENSES = {
+    s: { zh: '平常、每天', en: 'present simple' },
+    ing: { zh: '現在正在做', en: 'present continuous' },
+    past: { zh: '已經過去了', en: 'past simple' }
+};
+const getTenseName = form => `${VERB_TENSES[form].zh}（${VERB_TENSES[form].en}）`;
 const VERB_LAST_STAGE = VERB_STAGES.at(-1).stage;
 const stageOfRule = rule => VERB_STAGES.find(({ rules }) => rules.includes(rule)).stage;
 // The rule that a rule is easily mixed up with. One question of a round is for it.
