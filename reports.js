@@ -17,7 +17,9 @@ function getMonthReport(month) {
     Object.entries(getBudsData().plays).forEach(([word, plays]) => {
         if (plays.some(play => dayOf(play.ts).slice(0, 7) === month && (isFinished(play) || countWrong(play)))) words.add(word);
     });
+    const verbs = getVerbsData().answers.filter(answer => isFirstTry(answer) && dayOf(answer.ts).slice(0, 7) === month);
     return {
+        verbs: { total: verbs.length, correct: verbs.filter(answer => answer.ok).length },
         month, answers, correct, days, minutes,
         words: words.size,
         recall: getRecall(day => day.slice(0, 7))[month] || { total: 0, correct: 0 },
@@ -33,7 +35,8 @@ function describeMonthReport(report) {
         ['練習時間', `${report.minutes} 分鐘`],
         ['練過的字', `${report.words} 個`],
         ['作答', `${report.answers} 次，答對 ${report.correct} 次`],
-        ['隔天以後還記得的比例', formatShare(report.recall)]
+        ['隔天以後還記得的比例', formatShare(report.recall)],
+        ['動詞變化第一次就答對', report.verbs.total ? `${report.verbs.correct} / ${report.verbs.total} 題` : '沒有資料']
     ];
 }
 
