@@ -38,8 +38,8 @@ const POINTS_CSS = `
       .state.approved { background: #d4e6b8; }
       .demo { border: 2px dashed #6f9a35; }`;
 
-function createPointsViews({ el, button, row, render, choices, shortDate, find, startPart, openPoints, openParent }) {
-    const PAGES = [['chart', '得分分析'], ['rewards', '換獎勵'], ['records', '點數管理'], ['rules', '規則']];
+function createPointsViews({ el, button, row, render, choices, shortDate, find, startPart, openPoints, openParent, resetNote }) {
+    const PAGES = [['chart', '得分分析'], ['rewards', '申請兌換'], ['records', '點數管理'], ['rules', '規則']];
     const PERIODS = [['day', '一天'], ['week', '一週'], ['month', '一個月']];
     const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
     const REQUEST_LABELS = { pending: '等家長同意', approved: '已兌換', declined: '沒有兌換，點數已退回' };
@@ -274,7 +274,7 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
     function demoCard() {
         if (isRewardDemo()) {
             return el('section.card.demo', {}, el('strong', {}, '示範中：點數和紀錄都是假的'),
-                el('p.soft', {}, '畫面當作週五晚上 7 點。可以試著兌換，再用家長身分同意。離開後示範就會清掉，不會動到真的紀錄。'),
+                el('p.soft', {}, '畫面當作週五晚上 7 點。可以試著申請，再當家長設一組示範密碼來同意。離開後示範就會清掉，不會動到真的紀錄。'),
                 button('結束示範', () => { stopRewardDemo(); chosenId = ''; notice = ''; render(); }));
         }
         return !backendAuthState.backendEnabled && el('section.card.demo', {}, el('strong', {}, '想先看完整的兌換流程？'),
@@ -287,12 +287,12 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
         const friday = getRedeemFriday();
         const isExtraHour = countTraded(reward.id, friday) > 0;
         const close = () => { chosenId = ''; render(); window.scrollTo(0, 0); };
-        return [el('section.card', {}, el('h2', {}, isExtraHour ? '確定要再加 1 小時嗎？' : '確定要換這個嗎？'),
+        return [el('section.card', {}, el('h2', {}, isExtraHour ? '確定要申請再加 1 小時嗎？' : '確定要申請這個嗎？'),
             el('div', {}, reward.rank && el('span.soft', {}, reward.rank), el('p.prize-name', {}, nameReward(reward))),
             row('現在可以用', `${available} 點`), row('這次要用', `−${reward.cost} 點`), row('換完剩下', `${available - reward.cost} 點`),
             el('p.soft', {}, isExtraHour ? '加的這 1 小時不算進每週上限。' : `這週的上限還有 ${getRedeemLeft(friday)} 點，換完剩 ${getRedeemLeft(friday) - reward.cost} 點。`),
-            el('p.soft', {}, '送出後等家長同意，同意以後才會扣點。'),
-            button('送出兌換', () => {
+            el('p.soft', {}, '送出後等家長輸入密碼同意，同意以後才會扣點。'),
+            button('送出申請', () => {
                 notice = requestReward(reward.id) ? `「${nameReward(reward)}」已經送出，等家長同意。` : '沒有送出，請再試一次。';
                 close();
             }, 'primary'),
@@ -306,9 +306,20 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
         return el('.grid.reward.prize', {}, el('.row', {},
             el('span', {}, reward.rank && el('span.soft', {}, reward.rank, el('br')), nameReward(reward), el('br'), el('strong', {}, `${reward.cost} 點`),
                 reward.maxHours > 1 && el('span.soft', {}, el('br'), `再加 1 小時要再 ${reward.cost} 點，最多 ${reward.maxHours} 小時`)),
-            block ? el('span.soft', {}, block) : button(traded.length ? '再加 1 小時' : '我要換', () => { chosenId = reward.id; notice = ''; render(); window.scrollTo(0, 0); })),
+            block ? el('span.soft', {}, block) : button(traded.length ? '再加 1 小時' : '我要申請', () => { chosenId = reward.id; notice = ''; render(); window.scrollTo(0, 0); })),
             !traded.length && share < 100 && el('.meter', { 'aria-hidden': 'true' }, el('i', { style: `width: ${share}%` })),
             traded.map(({ status }) => el(`span.state.${status}`, {}, REQUEST_LABELS[status])));
+    }
+
+    // Where the child sees what became of a request. Looking and asking need no PIN.
+    function requestsCard() {
+        const requests = listRewardRequests();
+        const waiting = requests.filter(({ status }) => status === 'pending');
+        const shown = waiting.length ? waiting : requests.slice(0, 1);
+        return shown.length > 0 && el(`section.card${waiting.length ? '.next-part' : ''}`, {}, el('h2', {}, waiting.length ? '我的申請' : '上一次的申請'),
+            shown.map(({ title, cost, status, askedAt }) => el('.row.reward', {},
+                el('span', {}, title, el('br'), el('span.soft', {}, `${describeTime(askedAt)}　${cost} 點`)), el(`span.state.${status}`, {}, REQUEST_LABELS[status]))),
+            waiting.length > 0 && button('請家長輸入密碼同意', toParent, 'primary'));
     }
 
     function rewardsPage() {
@@ -316,13 +327,12 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
         const rewards = listRewards();
         const chosen = rewards.find(reward => reward.id === chosenId && !getRewardBlock(reward, available));
         if (chosen) return confirmPage(chosen);
-        const waiting = listRewardRequests().filter(request => request.status === 'pending').length;
         return [
             demoCard(),
             notice && el('p.tip', { role: 'status' }, notice),
-            waiting > 0 && el('section.card.next-part', {}, row('等家長同意', `${waiting} 筆`), button('請家長來同意', toParent, 'primary')),
+            requestsCard(),
             settledCard(getPointsBalance()),
-            el('section.card', {}, el('h2', {}, '可以換的獎勵'),
+            el('section.card', {}, el('h2', {}, '申請使用點數'),
                 rewards.length === 0 && el('p', {}, '還沒有獎勵。請家長到下面的「家長設定」加上去。'),
                 !hasOwnPrizes() && rewards.length > 0 && el('p.tip', {}, '現在是範例。家長可以到下面的「家長設定」，改成自己家的獎項。'),
                 rewards.map(reward => prizeRow(reward, available))),
@@ -394,6 +404,8 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
             el('h1', {}, '我的點數'),
             el('section.card.balance', {}, el('span', {}, '現在可以用'), el('strong', {}, String(available)),
                 el('span', {}, `一共得到 ${earned} 點，用掉 ${spent} 點${held ? `，等家長同意 ${held} 點` : ''}。`)),
+            resetNote(),
+            page !== 'rewards' && button('申請使用點數', () => { page = 'rewards'; notice = ''; render(); }, 'primary'),
             choices('.four', '點數', PAGES, page, (key) => { page = key; notice = ''; chosenId = ''; }),
             { chart: chartPage, rewards: rewardsPage, records: recordsPage, rules: rulesPage }[page]()
         ];
