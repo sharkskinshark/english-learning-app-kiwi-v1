@@ -126,6 +126,7 @@ function getSessionFromRequest(req) {
 }
 
 module.exports = {
+  getSessionSecret,
   parseCookies,
   issueSessionCookie,
   clearSessionCookie,
