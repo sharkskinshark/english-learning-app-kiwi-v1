@@ -252,6 +252,7 @@ const CLOUD_SYNC_KEYS = [
   'englishAppPracticeTime',
   'englishAppNotebook',
   'englishAppBuds',
+  'englishAppRoutines',
   'englishAppVerbs',
   'englishAppPoints',
   'englishAppRewards',
@@ -1066,6 +1067,8 @@ function mergeCloudDataForKey(key, localValue, remoteValue) {
       return mergeNotebookData(localValue, remoteValue);
     case 'englishAppBuds':
       return mergeBudsData(localValue, remoteValue);
+    case 'englishAppRoutines':
+      return mergeRoutineData(localValue, remoteValue);
     case 'englishAppVerbs':
       return mergeVerbsData(localValue, remoteValue);
     case 'englishAppPoints':

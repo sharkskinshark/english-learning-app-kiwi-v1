@@ -15,6 +15,7 @@ const POINT_RULES = {
     buds: 5, // the daily Spelling Buds, once a day
     budsClean: { each: 1, dailyMax: 5 }, // words without a wrong guess
     cards: 5, // all flashcards of a week, once a week
+    routine: 5, // all practice of a 日常生活 story, once a day; ticks earn nothing
     verbs: 5, // the daily 動詞變化 round, once a day
     verbsClean: { each: 1, dailyMax: 5 }, // both questions right after a lesson
     verbsFixed: { each: 5, dailyMax: 10 }, // an often-made mistake that is gone
@@ -106,7 +107,7 @@ function getPointsSummary(entries = getPointsEntries()) {
     });
 
     const capped = (rule, count) => Math.min(rule.each * count, rule.dailyMax);
-    const byReason = { rounds: 0, first: 0, corrected: 0, fixed: 0, mastered: 0, week: 0, buds: 0, budsClean: 0, cards: 0, verbs: 0, verbsClean: 0, verbsFixed: 0, verbsLearned: 0 };
+    const byReason = { rounds: 0, first: 0, corrected: 0, fixed: 0, mastered: 0, week: 0, buds: 0, budsClean: 0, cards: 0, routine: 0, verbs: 0, verbsClean: 0, verbsFixed: 0, verbsLearned: 0 };
     const byDay = {};
     Object.entries(days).forEach(([date, day]) => {
         const points = {
@@ -135,6 +136,7 @@ function getPointsSummary(entries = getPointsEntries()) {
         add('budsClean', date, capped(POINT_RULES.budsClean, day.clean.length));
     });
     Object.values(buds.cardWeeks).forEach(date => add('cards', date, POINT_RULES.cards));
+    Object.entries(getRoutineData().days).forEach(([date, day]) => add('routine', date, isRoutineDay(day) ? POINT_RULES.routine : 0));
     const verbs = getVerbsData();
     Object.entries(verbs.days).forEach(([date, day]) => {
         add('verbs', date, day.done ? POINT_RULES.verbs : 0);

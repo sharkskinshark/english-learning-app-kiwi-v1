@@ -259,8 +259,8 @@ function spreadTopics(items) {
 // Once a Flyers word was spelled from its sound, the next question gives only the meaning.
 const asksFromMeaning = (item, kind) => item.level === NEW_WORD_LEVEL && kind !== 'new' && item.recalls > 0;
 
-// Seen in Spelling Buds or 動詞變化 a moment ago, so spelling them today would prove nothing.
-const getWordsShownOn = date => [...getBudsWordsOn(date), ...getVerbWordsOn(date)];
+// Seen in Spelling Buds, 動詞變化 or 日常生活 a moment ago, so spelling them today would prove nothing.
+const getWordsShownOn = date => [...getBudsWordsOn(date), ...getVerbWordsOn(date), ...getRoutineWordsOn(date)];
 
 function planTodayRound(vocabulary, today = getLocalDateKey()) {
     const all = listVocabWords(vocabulary);
@@ -269,7 +269,7 @@ function planTodayRound(vocabulary, today = getLocalDateKey()) {
     const seenToday = new Set(getWordsShownOn(today));
     const scheduled = Object.values(reviews).filter(entry => !seenToday.has(entry.word)).map((entry) => {
         const { word, meaning, emoji } = entry;
-        return { ...(byWord.get(word) || { word, meaning, emoji }), ...getWordSchedule(entry.history), lastSeen: entry.lastSeen };
+        return { ...(findRoutineWord(word, byWord.get(word)) || { word, meaning, emoji }), ...getWordSchedule(entry.history), lastSeen: entry.lastSeen };
     });
     const isDue = item => item.due && item.due <= today;
     const byDue = (a, b) => a.due.localeCompare(b.due) || b.misses - a.misses;
@@ -329,7 +329,7 @@ function planWeakRound(vocabulary, entries, today = getLocalDateKey()) {
         .sort((a, b) => isDue(b) - isDue(a) || a.lastSeen - b.lastSeen)
         .slice(0, EXTRA_ROUND_SIZE)
         .map(({ word, meaning, emoji, recalls }) => {
-            const item = { ...(byWord.get(word) || { word, meaning, emoji }), recalls };
+            const item = { ...(findRoutineWord(word, byWord.get(word)) || { word, meaning, emoji }), recalls };
             return { ...item, kind: 'mistake', fromMeaning: asksFromMeaning(item, 'mistake') };
         });
 }

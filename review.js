@@ -25,7 +25,8 @@ function normalizeReviewEntry(raw, wordKey) {
                 ...(typeof evt.correctAnswer === 'string' && evt.correctAnswer ? { correctAnswer: evt.correctAnswer } : {}),
                 ...(typeof evt.typedAnswer === 'string' && evt.typedAnswer ? { typedAnswer: evt.typedAnswer } : {}),
                 ...(evt.hinted === true ? { hinted: true } : {}),
-                ...(evt.fromBuds === true ? { fromBuds: true } : {}) // missed in Spelling Buds, not typed
+                ...(evt.fromBuds === true ? { fromBuds: true } : {}), // missed in Spelling Buds, not typed
+                ...(evt.fromRoutine === true ? { fromRoutine: true } : {}) // misspelled in 日常生活
             }))
         : [];
 
@@ -149,6 +150,7 @@ function saveForReview(word, correct, meta = {}) {
     }
     if (meta.hinted === true) historyEvent.hinted = true;
     if (meta.fromBuds === true) historyEvent.fromBuds = true;
+    if (meta.fromRoutine === true) historyEvent.fromRoutine = true;
 
     entry.history.push(historyEvent);
     if (entry.history.length > REVIEW_HISTORY_LIMIT) {
