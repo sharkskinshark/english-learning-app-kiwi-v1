@@ -235,11 +235,10 @@ function suggestPractice(today = getLocalDateKey(), byDay = getPointsByDay()) {
 
 /* ---------- Rewards ---------- */
 
-// The rewards every account starts with. The parent can change or remove them in 家長設定,
-// and that is where personal names belong: this file is public.
+// The rewards every account starts with. The parent can change or remove them in 家長設定.
 const DEFAULT_REWARDS = {
     'default-1': { title: '玩 Switch Donkey Kong return game', cost: 300 },
-    'default-2': { title: '跑步去吃餐廳', cost: 200 },
+    'default-2': { title: '跑步去吃白霧餐廳', cost: 200 },
     'default-3': { title: '看卡通', cost: 120 },
     'default-4': { title: '練投棒球或打籃球', cost: 80 }
 };
