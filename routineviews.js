@@ -50,7 +50,8 @@ const ROUTINE_CSS = `
         .pager { align-self: start; }
         .panel .text { grid-column: 2; grid-row: 1 / 3; }
         .order, .stories { grid-template-columns: repeat(3, 1fr); }
-      }`;
+      }
+      ${STAGE_CSS}`;
 
 function createRoutineViews({ el, button, row, say, openTab, render, wordPicture, wordInput, normalizeAnswer, markedLetters, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, getVocabByWord }) {
     const SLOW = 0.75;
@@ -97,6 +98,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     }
 
     function openStory(next) {
+        stage.close();
         story = next;
         Object.assign(reading, { at: 0, word: '', isChoosing: false });
     }
@@ -167,6 +169,39 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             el('.zh', {}, button('跟著唸', () => repeatAfterMe(text), 'plain')));
     }
 
+    // The stage stays in view, so the page does not move to the word card.
+    function showStageWord(word) {
+        stopSpeaking();
+        reading.word = word;
+        render();
+        say(word);
+    }
+
+    const stage = createRoutineStage({ el, button, render, comic, lineView, showWord: showStageWord });
+
+    function openStage() {
+        stopSpeaking();
+        reading.word = '';
+        stage.open();
+    }
+
+    function leaveStage() {
+        stopSpeaking();
+        reading.word = '';
+        stage.close();
+        render();
+        window.scrollTo(0, 0);
+    }
+
+    function stageView() {
+        return [
+            el('.row', {}, el('h1', {}, '3D 小舞台'), button('回短文', leaveStage, 'plain')),
+            stage.view(),
+            reading.word ? (openCard = wordCard(reading.word)) : el('p.soft', {}, '點有綠線的字，看意思、音標和發音。'),
+            speechNote()
+        ];
+    }
+
     function sayWord(word, slow) {
         const wasRepeating = !!speaking;
         stopSpeaking();
@@ -233,10 +268,11 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     }
 
     function storyView() {
+        if (stage.isOpen()) return stageView();
         if (reading.isChoosing) return choiceView();
         return [
             el('.row', {}, el('h1', {}, el('span', { lang: 'en' }, story.title), el('span.soft.subtitle', {}, story.zh)), button('回今天', () => openTab('today'), 'plain')),
-            button('換一篇短文', chooseStory),
+            el('.pair', {}, button('換一篇短文', chooseStory), button('3D 小舞台', openStage)),
             panelView(),
             reading.word ? (openCard = wordCard(reading.word)) : el('p.soft', {}, '點有綠線的字，看意思、音標和發音。'),
             el('.grid.cols', {}, practiceCard(), ticksCard()),
