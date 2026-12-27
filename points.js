@@ -156,14 +156,11 @@ function getPointsByDay(entries = getPointsEntries()) {
         if (isRoutineDay(day)) add(date, 'routine', getPointRules(date).routine);
     });
     const verbs = getVerbsData();
-    const checkDate = verbs.check ? dayOf(verbs.check.ts) : '';
     Object.entries(verbs.days).forEach(([date, day]) => {
         if (day.done) add(date, 'verbs', getPointRules(date).verbs);
         addCounted(date, 'verbsClean', (day.clean || []).length);
         addCounted(date, 'verbsFixed', (day.fixed || []).length);
     });
-    // The first check has more questions than a round, so it is the verb practice of its day.
-    if (checkDate && hasNewPointRules(checkDate) && !byDay[checkDate]?.verbs) add(checkDate, 'verbs', POINT_RULES.verbs);
 
     Object.entries(byDay).filter(([date]) => hasNewPointRules(date)).forEach(([, day]) => {
         let left = BONUS_DAILY_MAX;

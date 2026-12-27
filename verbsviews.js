@@ -251,7 +251,12 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
     function goOn() {
         if (game.index < game.questions.length) ask(game.questions[game.index], 'main');
         else if (game.mode === 'note') leave('notes');
-        else if (game.mode === 'check') finish(() => saveVerbCheck(game.questions, game.results));
+        else if (game.mode === 'check') finish(() => {
+            saveVerbCheck(game.questions, game.results);
+            // It has more questions than a round, so it is the verb practice of its day. The check itself
+            // cannot tell: a sync keeps only the first one of two devices.
+            saveVerbDay(game.date, { done: true });
+        });
         else if (game.missed.length) {
             game.retestAt = 0;
             ask(withoutStory(game.missed[0]), 'retest');
