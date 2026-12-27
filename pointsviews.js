@@ -222,7 +222,7 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
         const done = countGoalDays(byDay);
         return el('section.card', {}, row('本週做完必練', `${done} / ${days} 天`),
             el('.meter.tall', { 'aria-hidden': 'true' }, el('i', { style: `width: ${Math.min(100, done / days * 100)}%` })),
-            el('p.soft', {}, done >= days ? `本週的 ${points} 點獎勵拿到了。` : `週六到週五有 ${days} 天做完三項必練，再得 ${points} 點。`));
+            el('p.soft', {}, done >= days ? `本週的 ${points} 點獎勵拿到了。` : `週六到週五有 ${days} 天做完當天的必練，再得 ${points} 點。`));
     }
 
     /* ---------- The count on Friday ---------- */
@@ -281,8 +281,9 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
         const counted = (label, { each, dailyMax }) => row(label, `${each} 點，每天最多 ${dailyMax}`);
         return [el('.grid.cols', {},
             el('section.card', {}, el('h2', {}, `每天滿點 ${POINTS_FULL_DAY} 點`),
-                DAILY_AREAS.map(({ id, name, done }) => row(`${name}（${MUST_DO.includes(id) ? '必練' : '選練'}）`, `${POINT_RULES[done]} 點`)),
-                el('p.soft', {}, '每一項一天算一次。做完就拿滿，答錯不會扣點。')),
+                DAILY_AREAS.map(({ id, name, done }) => row(`${name}（${MUST_DO.includes(id) ? '每天必練' : '週一到週五必練'}）`, `${POINT_RULES[done]} 點`)),
+                el('p.soft', {}, '每一項一天算一次。做完就拿滿，答錯不會扣點。'),
+                el('p.soft', {}, '日常生活在週末是選練。週一到週五一天一篇，要練標著「上學日必練」的短文才有點數。打勾不算點數。')),
             el('section.card', {}, el('h2', {}, `加分，合起來每天最多 ${BONUS_DAILY_MAX} 點`),
                 row('今天的練習，練完第二回', `${again} 點`), counted('第一次就拼對一個字', first), counted('當場訂正一個字', corrected),
                 counted('克服一個舊錯誤', fixed), counted('把一個字記牢', mastered), counted('Spelling Buds 沒有猜錯的字', budsClean),

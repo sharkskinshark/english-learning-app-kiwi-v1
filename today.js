@@ -344,7 +344,7 @@
             el('.days', {}, week.map(day => el(`.day${day.isDone ? '.done' : ''}${day.isToday ? '.now' : ''}`,
                 { role: 'img', 'aria-label': `星期${day.name}，${describePractice(day.isDone, day.minutes)}` },
                 el('span', {}, day.name), el('i', {}, day.isDone && (day.minutes || '✓'))))),
-            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再有 ${missing} 天做完三項必練，就達到本週目標。` : '本週目標達成了。'));
+            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再有 ${missing} 天做完當天的必練，就達到本週目標。` : '本週目標達成了。'));
     }
 
     function todayView() {
@@ -400,7 +400,8 @@
         };
         const isEmpty = id => (id === 'today' && wordCount === 0) || (id === 'buds' && budsCount === 0);
         const next = DAILY_AREAS.find(({ id }) => !isPartDone(id, day) && !isEmpty(id));
-        const mustDoLeft = MUST_DO.filter(id => !isPartDone(id, day)).length;
+        const mustDo = getMustDo();
+        const mustDoLeft = mustDo.filter(id => !isPartDone(id, day)).length;
         const points = getDonePoints(day);
         // 日常生活 opens on the cards of all stories, not on the one of today.
         const open = id => (id === 'routine' ? routineViews.chooseStory() : startPart[id]());
@@ -412,7 +413,7 @@
                 const isDone = isPartDone(id, day);
                 return el(`button.step${isDone ? '.done' : ''}`, { type: 'button', disabled: isEmpty(id), onclick: () => open(id) },
                     el('i', { 'aria-hidden': 'true' }, isDone && '✓'),
-                    el('span', {}, el('strong', {}, name), !MUST_DO.includes(id) && el('span.soft', {}, '（選練）')),
+                    el('span', {}, el('strong', {}, name), !mustDo.includes(id) && el('span.soft', {}, '（選練）')),
                     el('span.soft', {}, isDone ? '完成了' : details[id]));
             })));
     }
