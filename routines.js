@@ -4,8 +4,8 @@ const ROUTINES_KEY = 'englishAppRoutines'; // { days: { date: { parts: ['morning
 // answer: { ts, part: 'gaps' | 'spelling', right }. Only the first try of a question is kept.
 const ROUTINE_ANSWER_LIMIT = 60; // per word
 const ROUTINE_PARTS = ['order', 'gaps', 'spelling'];
-const ROUTINE_GAPS = 6;
-const ROUTINE_SPELLINGS = 4;
+const ROUTINE_GAPS = 8;
+const ROUTINE_SPELLINGS = 6;
 
 function getRoutineData() {
     const { days = {}, answers = {} } = readStoredObject(ROUTINES_KEY);
@@ -42,8 +42,8 @@ const listRoutineWordsOf = story => [...new Set(story.panels.flatMap(panel => pa
 function findRoutineWord(word, vocabWord) {
     const entry = Object.hasOwn(ROUTINE_WORDS, word) ? ROUTINE_WORDS[word] : null;
     if (!entry) return vocabWord;
-    const { zh, syllables, not, meaning, emoji, picture, isEveryday } = entry;
-    return { word, meaning, emoji, picture, ...vocabWord, zh, syllables, not, isEveryday };
+    const { zh, syllables, not, meaning, emoji, picture, isEveryday, note } = entry;
+    return { word, meaning, emoji, picture, ...vocabWord, zh, syllables, not, isEveryday, note };
 }
 
 // Words that a story has shown today: spelling them in 今天 right after would prove nothing.

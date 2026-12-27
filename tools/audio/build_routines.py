@@ -26,8 +26,8 @@ US_READINGS = {"muesli": "mjˈuzli"}
 US_WEAK = {"a": "ə", "to": "tə", "in": "ɪn", "at": "æt", "for": "fɔɹ", "and": "ænd", "but": "bʌt", "some": "sʌm", "the": "ðə"}
 # (text, seed) for a British take that needs another try.
 GB_TAKES = {
+    "faucet": ("Faucet!", 1),
     "muesli": ("Muesli!", 1),
-    "First, I brush my teeth and wash my face.": ("First, I brush my teeth and wash my face.", 1),
 }
 
 

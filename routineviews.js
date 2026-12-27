@@ -13,9 +13,10 @@ const ROUTINE_CSS = `
       .line .key { display: inline; min-height: 0; padding: 4px 2px; border: 0; border-bottom: 2px solid #6f9a35; border-radius: 0; background: none; font: inherit; font-weight: 700; color: inherit; }
       .line .key[aria-pressed="true"] { background: #ffd84d; }
       .turn { text-align: center; font-size: 18px; font-weight: 700; min-height: 28px; }
-      .pager { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
-      .dots { display: flex; gap: 8px; }
-      .dots i { width: 10px; height: 10px; border-radius: 50%; background: #cfdfb8; }
+      .pager { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+      .dots { display: flex; gap: 5px; }
+      .dots i { width: 8px; height: 8px; border-radius: 50%; background: #cfdfb8; }
+      .pager button { white-space: nowrap; padding: 0 10px; }
       .dots i.now { background: #1f2d12; }
       .line .whole { white-space: nowrap; }
       .lookup { background: #fff8d6; scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -153,6 +154,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             el('.row', {}, el('p.word', { lang: 'en' }, item.word), wordPicture(item)),
             el('p.meaning', {}, item.zh),
             el('p', { lang: 'en' }, item.meaning),
+            item.note && el('p', {}, item.note),
             item.isEveryday && el('p.soft', {}, '生活單字，不在劍橋考試單字表裡'),
             el('.row', {}, kkText(item.word), item.syllables && el('span.syllables', { lang: 'en', 'aria-label': '音節' }, item.syllables)),
             chunkRow(item.word, missed), ...extra, listenPair(item.word));
