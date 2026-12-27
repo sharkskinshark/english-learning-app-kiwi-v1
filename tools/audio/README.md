@@ -6,19 +6,17 @@ people:
 | Folder | Voice | Made with |
 | --- | --- | --- |
 | `audio/words/` | American female, `af_heart` | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). Pronunciations come from the [misaki](https://github.com/hexgrad/misaki) dictionary, with corrections in `OVERRIDES` |
-| `audio/words-gb/` | British male, speaker p243 (22, London) | [Piper](https://github.com/OHF-Voice/piper1-gpl) with the [en_GB-vctk-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/vctk/medium) voice, trained on the [CSTR VCTK Corpus](https://datashare.ed.ac.uk/handle/10283/3443) (CC BY 4.0). Pronunciations come from eSpeak NG, with corrections in `OVERRIDES` |
+| `audio/words-gb/` | British male, `charles` | [Pocket TTS](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning) by Kyutai (CC BY 4.0). The voice follows speaker p254 (21, Surrey) of the [CSTR VCTK Corpus](https://datashare.ed.ac.uk/handle/10283/3443) (CC BY 4.0) |
 
 After adding a word to `vocab.json`, record it in both voices:
 
-1. `pip install numpy onnx onnxruntime piper-tts`, and install `ffmpeg`.
+1. `pip install numpy onnx onnxruntime pocket-tts`, and install `ffmpeg`.
 2. For the American voice, put these in one folder:
    - `model.onnx` (from `onnx/`), `tokenizer.json` and `af_heart.bin` (from
      `voices/`) of [onnx-community/Kokoro-82M-v1.0-ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)
    - `us_gold.json` and `us_silver.json` from `misaki/data` in the `misaki` package
 3. `python tools/audio/build_words.py THAT_FOLDER`
-4. For the British voice, put `en_GB-vctk-medium.onnx` and
-   `en_GB-vctk-medium.onnx.json` in a folder and run
-   `python tools/audio/build_words_gb.py THAT_FOLDER`
+4. `python tools/audio/build_words_gb.py` (downloads its model by itself)
 5. Listen to the new files. If one sounds wrong, add another take to `TAKES` in
    its script and run the command again with the word at the end.
 
