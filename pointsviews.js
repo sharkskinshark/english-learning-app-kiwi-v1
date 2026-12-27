@@ -1,5 +1,5 @@
 // The 點數 screens: where the points came from (donut, days, details), the rewards and the
-// rules. Also the list of the day on 今天. points.js works out the numbers.
+// rules. points.js works out the numbers.
 const POINT_COLOURS = { today: '#257de0', buds: '#f47230', verbs: '#00b894', routine: '#f2a600', week: '#ee7fac', all: '#3f6b14' };
 
 const POINTS_CSS = `
@@ -28,9 +28,6 @@ const POINTS_CSS = `
       .period button { padding: 0; }
       .detail { display: grid; gap: 2px; }
       .meter.tall { height: 14px; border-radius: 7px; }
-      .part { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #dbe8c8; }
-      .part > i { width: 26px; height: 26px; border: 2px solid #6f9a35; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; }
-      .part.done > i { background: var(--green); border-color: var(--green); color: #fff; }
       .next-part { background: #fff3bf; }
       .row.reward button { white-space: nowrap; }`;
 
@@ -241,29 +238,6 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
                 `每週最多換 ${max} 點，同一個獎項每週一次。沒用完的點數留到下週。`));
     }
 
-    // For 今天, from Friday evening until Sunday.
-    function settledNote() {
-        const { isOpen, points } = getSettledWeek();
-        return isOpen && el('section.card.next-part', {}, row('本週結算', `${points} 點`),
-            button('看看可以換什麼', () => { page = 'rewards'; openPoints(); }));
-    }
-
-    /* ---------- 今天: the list of the day ---------- */
-
-    function checklist() {
-        const today = getLocalDateKey();
-        const day = getPointsByDay()[today] || {};
-        const rules = getPointRules(today);
-        return el('section.card', {}, row('今天的滿點', `${getDonePoints(day)} / ${POINTS_FULL_DAY} 點`),
-            el('.meter.tall', { 'aria-hidden': 'true' }, el('i', { style: `width: ${getDonePoints(day) / POINTS_FULL_DAY * 100}%` })),
-            el('div', {}, DAILY_AREAS.map(({ id, name, done }) => {
-                const isDone = isPartDone(id, day);
-                return el(`.part${isDone ? '.done' : ''}`, {}, el('i', { 'aria-hidden': 'true' }, isDone && '✓'),
-                    el('span', {}, name, el('br'), el('span.soft', {}, `${MUST_DO.includes(id) ? '必練' : '選練'}，${rules[done]} 點`)),
-                    isDone ? el('span.soft', {}, '完成了') : el('button', { type: 'button', 'aria-label': `開始${name}`, onclick: () => startPart(id) }, '開始'));
-            })));
-    }
-
     /* ---------- The pages ---------- */
 
     function chartPage() {
@@ -334,5 +308,5 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
         ];
     }
 
-    return { view, checklist, settledNote, closed: reset };
+    return { view, openRewards: () => { page = 'rewards'; openPoints(); }, closed: reset };
 }

@@ -499,6 +499,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
         isPlaying: () => !!game,
         isTyping: () => game?.part === 'spelling' && ['ask', 'again'].includes(game.step),
         todayCard, closeStory,
+        chooseStory: () => { openStory(getRoutineStoryOfDay()); reading.isChoosing = true; openTab('routines'); },
         startToday: () => { openStory(getRoutineStoryOfDay()); openTab('routines'); }
     };
 }

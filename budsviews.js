@@ -68,9 +68,6 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
             : menuButton('Win Win 單字專區', played ? `完成 ${played} / ${played + left}` : `${left} 個`, () => start(WIN_WIN_LEVEL));
     }
 
-    const reportCard = () => hasUnseenReport() && el('section.card', {}, el('h2', {}, '每週總統計出來了'),
-        button('看統計和本週字卡', () => openReport()));
-
     /* ---------- The game ---------- */
 
     function start(area = '') {
@@ -331,6 +328,6 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
 
     return {
         views: { buds: gameView, weekly: weeklyView, cards: cardsView },
-        isPlaying: () => !!game, todayCard, startToday: () => start(), reportCard, progressCard, notesCard, analysisCard, closeCards
+        isPlaying: () => !!game, todayCard, startToday: () => start(), openReport, progressCard, notesCard, analysisCard, closeCards
     };
 }
