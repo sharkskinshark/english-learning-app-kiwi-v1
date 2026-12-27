@@ -33,7 +33,7 @@ const POINTS_CSS = `
       .part.done > i { background: var(--green); border-color: var(--green); color: #fff; }
       .next-part { background: #fff3bf; }`;
 
-function createPointsViews({ el, button, row, render, choices, shortDate, find, startPart, openParent }) {
+function createPointsViews({ el, button, row, render, choices, shortDate, find, startPart, openPoints, openParent }) {
     const PAGES = [['chart', '得分分析'], ['rewards', '換獎勵'], ['rules', '規則']];
     const PERIODS = [['day', '一天'], ['week', '一週'], ['month', '一個月']];
     const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
@@ -64,7 +64,7 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
     function listShownDays() {
         const date = shownDate || getLocalDateKey();
         if (period === 'day') return [date];
-        if (period === 'week') return WEEKDAYS.map((_, i) => addDays(getWeekStart(date), i));
+        if (period === 'week') return WEEKDAYS.map((_, i) => addDays(getReportSaturday(date), i));
         const [year, month] = date.split('-').map(Number);
         return Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => `${date.slice(0, 8)}${String(i + 1).padStart(2, '0')}`);
     }
@@ -220,12 +220,31 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
     }
 
     function weekGoalCard(byDay) {
-        const today = getLocalDateKey();
         const { days, points } = POINT_RULES.week;
-        const done = Object.keys(byDay).filter(date => getWeekStart(date) === getWeekStart(today) && isGoalDay(date, byDay)).length;
+        const done = countGoalDays(byDay);
         return el('section.card', {}, row('本週做完必練', `${done} / ${days} 天`),
             el('.meter.tall', { 'aria-hidden': 'true' }, el('i', { style: `width: ${Math.min(100, done / days * 100)}%` })),
-            el('p.soft', {}, done >= days ? `本週的 ${points} 點獎勵拿到了。` : `一週有 ${days} 天做完三項必練，再得 ${points} 點。`));
+            el('p.soft', {}, done >= days ? `本週的 ${points} 點獎勵拿到了。` : `週六到週五有 ${days} 天做完三項必練，再得 ${points} 點。`));
+    }
+
+    /* ---------- The count on Friday ---------- */
+
+    function settledCard(balance) {
+        const { isOpen, start, end, points } = getSettledWeek();
+        const max = getRedeemMax();
+        return el('section.card.next-part', {}, el('h2', {}, isOpen ? '本週結算' : '這週到目前為止'),
+            row(`${shortDate(start)} 到 ${shortDate(end)} 得到`, `${points} 點`),
+            row('現在可以用', `${balance.available} 點`),
+            isOpen && row('這週還可以換', `${getRedeemLeft(getRedeemFriday())} / ${max} 點`),
+            el('p.soft', {}, isOpen ? '可以換到週日晚上。' : `週五晚上 ${REDEEM_FROM_HOUR - 12} 點結算，到週日都可以換。`,
+                `每週最多換 ${max} 點，同一個獎項每週一次。沒用完的點數留到下週。`));
+    }
+
+    // For 今天, from Friday evening until Sunday.
+    function settledNote() {
+        const { isOpen, points } = getSettledWeek();
+        return isOpen && el('section.card.next-part', {}, row('本週結算', `${points} 點`),
+            button('看看可以換什麼', () => { page = 'rewards'; openPoints(); }));
     }
 
     /* ---------- 今天: the list of the day ---------- */
@@ -264,15 +283,17 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
         const requests = listRewardRequests();
         return [
             notice && el('p.tip', { role: 'status' }, notice),
+            settledCard(balance),
             el('section.card', {}, el('h2', {}, '可以換的獎勵'),
                 rewards.length === 0 && el('p', {}, '還沒有獎勵。請家長到下面的「家長設定」加上去。'),
-                rewards.map(reward => el('.row.reward', {}, el('span', {}, reward.title, el('br'), el('strong', {}, `${reward.cost} 點`)),
-                    reward.cost <= balance.available
-                        ? button('我要換', () => {
+                rewards.map((reward, i) => {
+                    const block = getRewardBlock(reward, balance.available);
+                    return el('.row.reward', {}, el('span', {}, REWARD_RANKS[i] && el('span.soft', {}, REWARD_RANKS[i], el('br')), reward.title, el('br'), el('strong', {}, `${reward.cost} 點`)),
+                        block ? el('span.soft', {}, block) : button('我要換', () => {
                             notice = requestReward(reward.id) ? `「${reward.title}」已經送出，等家長確認。` : '沒有送出，請再試一次。';
                             render();
-                        })
-                        : el('span.soft', {}, `還差 ${reward.cost - balance.available} 點`)))),
+                        }));
+                })),
             requests.length > 0 && el('section.card', {}, el('h2', {}, '兌換紀錄'), requests.slice(0, 10).map(request =>
                 el('.row.reward', {}, el('span', {}, request.title, el('br'), el('span.soft', {}, `${shortDate(getLocalDateKey(new Date(request.askedAt)))}　${REQUEST_LABELS[request.status]}`)),
                     el('strong', {}, `${request.cost} 點`)))),
@@ -294,6 +315,9 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
             el('section.card', {}, el('h2', {}, '另外的獎勵'),
                 row(POINT_LABELS.week, `${week.points} 點`), row(POINT_LABELS.cards, `${cards} 點`), row(POINT_LABELS.verbsLearned, `${verbsLearned} 點`),
                 el('p.soft', {}, '字卡每週算一次，每條動詞規則只算一次。')),
+            el('section.card', {}, el('h2', {}, '每週五結算和兌換'),
+                row('一週', '週六到週五'), row('結算', `週五晚上 ${REDEEM_FROM_HOUR - 12} 點`), row('兌換', '結算後到週日'), row('每週最多換', `${getRedeemMax()} 點`),
+                el('p.soft', {}, '同一個獎項每週一次。沒用完的點數留到下週，不會過期。家長同意以後才會扣點。')),
             el('section.card', {}, el('h2', {}, '新規則從哪一天開始'),
                 el('p', {}, `${POINT_RULES_SINCE.replaceAll('-', '/')} 起照這一頁計算。之前的日子照舊規則，點數不變。`)))];
     }
@@ -309,5 +333,5 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
         ];
     }
 
-    return { view, checklist, closed: reset };
+    return { view, checklist, settledNote, closed: reset };
 }

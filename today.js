@@ -304,21 +304,19 @@
     const describePractice = (isDone, minutes) => (!isDone ? '沒有練習' : minutes ? `練了 ${minutes} 分鐘` : '有練習，沒有記時間');
 
     function getWeek() {
-        const now = new Date();
-        const today = getLocalDateKey(now);
-        const monday = addDays(today, -((now.getDay() + 6) % 7));
+        const today = getLocalDateKey();
+        const saturday = getReportSaturday(today); // the week of the points
         const practised = getPracticeDays();
-        const points = getPointsByDay();
-        return ['一', '二', '三', '四', '五', '六', '日'].map((name, i) => {
-            const date = addDays(monday, i);
-            return { name, date, isToday: date === today, reachedGoal: isGoalDay(date, points), isDone: date in practised, minutes: practised[date] };
+        return ['六', '日', '一', '二', '三', '四', '五'].map((name, i) => {
+            const date = addDays(saturday, i);
+            return { name, date, isToday: date === today, isDone: date in practised, minutes: practised[date] };
         });
     }
 
     function weekCard() {
         const week = getWeek();
         const practised = week.filter(day => day.isDone).length;
-        const missing = WEEK_GOAL_DAYS - week.filter(day => day.reachedGoal).length;
+        const missing = WEEK_GOAL_DAYS - countGoalDays();
         return el('section.card', {},
             el('h2', {}, `這週練了 ${practised} 天`),
             el('.days', {}, week.map(day => el(`.day${day.isDone ? '.done' : ''}${day.isToday ? '.now' : ''}`,
@@ -340,6 +338,7 @@
             kiwiLane(),
             !isMemorialDay() && holidays.filter(id => !EVENTS[id].solemn).map(id => holidayMarquee(el, id, mayBeAsked)),
             budsViews.reportCard(),
+            pointsViews.settledNote(),
             el('.grid.cols', {},
                 el('.grid', {}, pointsViews.checklist(), el('section.card', {},
                     totalsPanel(),
@@ -631,7 +630,7 @@
 
     function celebrateWeekGoal() {
         const week = getWeek();
-        if (week.filter(day => day.reachedGoal).length < WEEK_GOAL_DAYS) return false;
+        if (countGoalDays() < WEEK_GOAL_DAYS) return false;
         try {
             if (localStorage.getItem(WEEK_GOAL_KEY) === week[0].date) return false;
             localStorage.setItem(WEEK_GOAL_KEY, week[0].date);
@@ -1002,11 +1001,31 @@
         const message = el('p', { role: 'status' });
         const title = el('input.field', { id: 'reward-title', type: 'text', maxlength: '40', autocomplete: 'off' });
         const cost = el('input.field.number', { id: 'reward-cost', type: 'text', inputmode: 'numeric', maxlength: '5', autocomplete: 'off' });
-        const add = () => {
+        const max = el('input.field.number', { id: 'redeem-max', type: 'text', inputmode: 'numeric', maxlength: '5', autocomplete: 'off', value: String(getRedeemMax()) });
+        const maxMessage = el('p', { role: 'status' });
+        const heading = el('h3', {}, '加一個獎項');
+        const isPoints = points => Number.isInteger(points) && points >= 1;
+        let editedId; // the reward in the form, none for a new one
+        const edit = (reward) => {
+            editedId = reward.id;
+            heading.textContent = `修改「${reward.title}」`;
+            title.value = reward.title;
+            cost.value = reward.cost;
+            title.focus();
+        };
+        const save = () => {
             const points = Number(cost.value.trim());
-            if (!title.value.trim() || !Number.isInteger(points) || points < 1) { message.textContent = '請填獎勵名稱，點數要是 1 以上的整數。'; return; }
-            if (!addReward(title.value.trim(), points)) { message.textContent = '沒有存成功，請再試一次。'; return; }
+            if (!title.value.trim() || !isPoints(points)) { message.textContent = '請填獎項名稱，點數要是 1 以上的整數。'; return; }
+            if (points > getRedeemMax()) { message.textContent = `點數不能超過每週上限 ${getRedeemMax()} 點，不然孩子換不到。`; return; }
+            if (!saveReward(title.value.trim(), points, editedId)) { message.textContent = '沒有存成功，請再試一次。'; return; }
             render();
+        };
+        const saveMax = () => {
+            const points = Number(max.value.trim());
+            const highest = Math.max(0, ...listRewards().map(reward => reward.cost));
+            if (!isPoints(points)) maxMessage.textContent = '上限要是 1 以上的整數。';
+            else if (points < highest) maxMessage.textContent = `最高的獎項要 ${highest} 點，上限不能比它少。`;
+            else maxMessage.textContent = setRedeemMax(points) ? '存好了。' : '沒有存成功，請再試一次。';
         };
         return [
             el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain')),
@@ -1014,17 +1033,22 @@
                 el('section.card', {}, el('h2', {}, '等您確認的兌換'),
                     pending.length === 0 && el('p', {}, '目前沒有。'),
                     pending.map(request => el('.grid.reward', {}, row(request.title, `${request.cost} 點`), el('.pair', {},
-                        canApproveRequest(request)
-                            ? button('同意', () => { decideRewardRequest(request.id, true); render(); })
-                            : el('span.soft', {}, '點數不夠，現在不能同意。'),
+                        getApprovalBlock(request)
+                            ? el('span.soft', {}, getApprovalBlock(request))
+                            : button('同意', () => { decideRewardRequest(request.id, true); render(); }),
                         button('不同意，退回點數', () => { decideRewardRequest(request.id, false); render(); }))))),
-                el('section.card', {}, el('h2', {}, '獎勵項目'),
-                    listRewards().map(reward => el('.row.reward', {}, el('span', {}, `${reward.title}，${reward.cost} 點`),
-                        button('刪除', () => { removeReward(reward.id); render(); }))),
-                    el('label', { for: 'reward-title' }, '獎勵名稱'), title,
+                el('section.card', {}, el('h2', {}, '獎項'),
+                    listRewards().map(reward => el('.grid.reward', {}, row(reward.title, `${reward.cost} 點`), el('.pair', {},
+                        button('修改', () => edit(reward)), button('刪除', () => { removeReward(reward.id); render(); })))),
+                    heading,
+                    el('label', { for: 'reward-title' }, '獎項名稱'), title,
                     el('label', { for: 'reward-cost' }, '需要幾點'), cost, message,
-                    button('加入獎勵', add, 'primary'),
-                    el('p.soft', {}, `訂點數時可以參考：最近 7 天一共得到 ${recent} 點。`))),
+                    button('存起來', save, 'primary'),
+                    el('p.soft', {}, `訂點數時可以參考：最近 7 天一共得到 ${recent} 點。`)),
+                el('section.card', {}, el('h2', {}, '每週兌換上限'),
+                    el('label', { for: 'redeem-max' }, '每週最多換幾點'), max, maxMessage,
+                    button('存上限', saveMax, 'primary'),
+                    el('p.soft', {}, `孩子從週五晚上 ${REDEEM_FROM_HOUR - 12} 點到週日可以換，同一個獎項每週一次。沒用完的點數留到下週。`))),
             resetAt && el('p.soft', {}, `家長密碼在 ${describePastDay(resetAt)} 重設過。如果不是您做的，請看看兌換紀錄。`)
         ];
     }
@@ -1116,6 +1140,7 @@
     const pointsViews = createPointsViews({
         el, button, row, render, choices, shortDate, find: selector => root.querySelector(selector),
         startPart: (id) => { openTab('today'); startPart[id](); },
+        openPoints: () => openTab('points'),
         openParent: () => { parentFrom = 'points'; openTab('parent'); }
     });
     const settingsViews = createSettingsViews({

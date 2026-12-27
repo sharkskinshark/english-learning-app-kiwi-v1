@@ -2,7 +2,7 @@
 // Each round is kept as one short entry and all totals are worked out from the
 // entries, so merging two devices can never count a round twice.
 const POINTS_KEY = 'englishAppPoints'; // { sessionId: { date, start, done, first, corrected, fixed, mastered: [] } }
-const REWARDS_KEY = 'englishAppRewards'; // { rewards: { id: {...} }, requests: { id: {...} } }
+const REWARDS_KEY = 'englishAppRewards'; // { rewards: { id: {...} }, requests: { id: {...} }, settings: { redeemMax } }
 const PARENT_PIN_KEY = 'englishAppParentPin'; // stays on this device, never synced
 
 // Doing all four parts of a day once gives POINTS_FULL_DAY, right or wrong. What was right,
@@ -29,7 +29,7 @@ const POINT_RULES = {
 };
 // All totals are worked out again from the records each time, so a day keeps the rules of its
 // time. Before this day there was no full day, no limit for all bonuses together, a week
-// counted the days with a finished round, and these parts gave less.
+// ran from Monday and counted the days with a finished round, and these parts gave less.
 // Set it to the day the rules go live, and add another step like this for the next change.
 const POINT_RULES_SINCE = '2026-12-27';
 const OLD_POINT_RULES = { ...POINT_RULES, rounds: 10, buds: 5, routine: 5, verbs: 5 };
@@ -174,12 +174,12 @@ function getPointsByDay(entries = getPointsEntries()) {
     // These come on top of the daily limit.
     Object.values(verbs.learned).forEach(date => add(date, 'verbsLearned', getPointRules(date).verbsLearned));
     Object.values(buds.cardWeeks).forEach(date => add(date, 'cards', getPointRules(date).cards));
-    const goalDays = {};
-    Object.keys(byDay).filter(date => isGoalDay(date, byDay)).sort().forEach(date => (goalDays[getWeekStart(date)] ||= []).push(date));
-    Object.values(goalDays).forEach((dates) => {
-        const reachedOn = dates[POINT_RULES.week.days - 1];
-        if (reachedOn) add(reachedOn, 'week', getPointRules(reachedOn).week.points);
-    });
+    const { oldWeeks, weeks } = getGoalWeeks(byDay);
+    const reachedOn = [
+        ...Object.values(oldWeeks).map(dates => dates[POINT_RULES.week.days - 1]),
+        ...Object.values(weeks).map(dates => dates.find((date, i) => i >= POINT_RULES.week.days - 1 && hasNewPointRules(date)))
+    ];
+    reachedOn.filter(Boolean).forEach(date => add(date, 'week', getPointRules(date).week.points));
     return byDay;
 }
 
@@ -187,6 +187,22 @@ const isPartDone = (id, day = {}) => !!day[POINT_AREAS.find(area => area.id === 
 
 // A day that counts for the goal of the week.
 const isGoalDay = (date, byDay) => (hasNewPointRules(date) ? MUST_DO : ['today']).every(id => isPartDone(id, byDay[date]));
+
+// The days that count for the goal, by the first day of their week. Weeks run from Saturday to
+// Friday, like the counting of the points. In the week in which the rules change, days from
+// before still count, unless they already gave the reward of an old week.
+function getGoalWeeks(byDay) {
+    const group = (dates, getStart) => dates.reduce((found, date) => {
+        (found[getStart(date)] ||= []).push(date);
+        return found;
+    }, {});
+    const dates = Object.keys(byDay).filter(date => isGoalDay(date, byDay)).sort();
+    const oldWeeks = group(dates.filter(date => !hasNewPointRules(date)), getWeekStart);
+    const rewarded = Object.values(oldWeeks).filter(({ length }) => length >= POINT_RULES.week.days).flat();
+    const since = getReportSaturday(POINT_RULES_SINCE);
+    return { oldWeeks, weeks: group(dates.filter(date => date >= since && !rewarded.includes(date)), getReportSaturday) };
+}
+const countGoalDays = (byDay = getPointsByDay()) => (getGoalWeeks(byDay).weeks[getReportSaturday()] || []).length;
 
 // Points for doing the parts of a day, out of POINTS_FULL_DAY.
 const getDonePoints = (day = {}) => DAILY_AREAS.reduce((sum, { done }) => sum + (day[done] || 0), 0);
@@ -206,9 +222,9 @@ function getPointsSummary() {
 // What to practise next: a must-do part that is missing today, else the part that was
 // practised least this week. Points do not show what is weak, so the reason comes from the records.
 function suggestPractice(today = getLocalDateKey(), byDay = getPointsByDay()) {
-    const monday = getWeekStart(today);
+    const saturday = getReportSaturday(today);
     const missing = DAILY_AREAS.filter(({ id }) => !isPartDone(id, byDay[today]));
-    const daysThisWeek = id => Object.keys(byDay).filter(date => date >= monday && date <= today && isPartDone(id, byDay[date])).length;
+    const daysThisWeek = id => Object.keys(byDay).filter(date => date >= saturday && date <= today && isPartDone(id, byDay[date])).length;
     const mustDo = missing.filter(({ id }) => MUST_DO.includes(id)).sort((a, b) => daysThisWeek(a.id) - daysThisWeek(b.id));
     const area = mustDo[0] || missing[0];
     return area ? { area, isMustDo: MUST_DO.includes(area.id), points: getPointRules(today)[area.done], days: daysThisWeek(area.id) } : null;
@@ -216,9 +232,24 @@ function suggestPractice(today = getLocalDateKey(), byDay = getPointsByDay()) {
 
 /* ---------- Rewards ---------- */
 
+// The rewards every account starts with. The parent can change or remove them in 家長設定,
+// and that is where personal names belong: this file is public.
+const DEFAULT_REWARDS = {
+    'default-1': { title: '玩 Switch Donkey Kong return game', cost: 300 },
+    'default-2': { title: '跑步去吃餐廳', cost: 200 },
+    'default-3': { title: '看卡通', cost: 120 },
+    'default-4': { title: '練投棒球或打籃球', cost: 80 }
+};
+const REWARD_RANKS = ['首獎', '二獎', '三獎', '四獎'];
+
+// Points are counted every Friday evening for the week from Saturday to Friday. From then
+// until the end of Sunday they can be traded, up to a limit, and each reward once.
+const REDEEM_FROM_HOUR = 18;
+const DEFAULT_REDEEM_MAX = 300;
+
 function getRewardData() {
     const data = readStoredObject(REWARDS_KEY);
-    return { rewards: data.rewards || {}, requests: data.requests || {} };
+    return { rewards: data.rewards || {}, requests: data.requests || {}, settings: data.settings || {} };
 }
 
 function mergeRewardData(localValue, remoteValue) {
@@ -231,7 +262,8 @@ function mergeRewardData(localValue, remoteValue) {
     };
     return {
         rewards: newest(remoteValue?.rewards, localValue?.rewards),
-        requests: newest(remoteValue?.requests, localValue?.requests)
+        requests: newest(remoteValue?.requests, localValue?.requests),
+        settings: newest(remoteValue?.settings, localValue?.settings)
     };
 }
 
@@ -245,18 +277,38 @@ function saveRewardItem(kind, id, changes) {
 
 const newItemId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const addReward = (title, cost) => saveRewardItem('rewards', newItemId(), { title, cost });
+const saveReward = (title, cost, id = newItemId()) => saveRewardItem('rewards', id, { title, cost });
 // Kept as a marker, so that another device does not bring the reward back.
 const removeReward = id => saveRewardItem('rewards', id, { removed: true });
 
+const getRedeemMax = () => getRewardData().settings.redeemMax?.points || DEFAULT_REDEEM_MAX;
+const setRedeemMax = points => saveRewardItem('settings', 'redeemMax', { points });
+
+// The one that needs the most points comes first.
 function listRewards() {
-    return Object.entries(getRewardData().rewards).map(([id, reward]) => ({ id, ...reward }))
-        .filter(reward => !reward.removed).sort((a, b) => a.cost - b.cost);
+    return Object.entries({ ...DEFAULT_REWARDS, ...getRewardData().rewards }).map(([id, reward]) => ({ id, ...reward }))
+        .filter(reward => !reward.removed).sort((a, b) => b.cost - a.cost);
 }
 
 function listRewardRequests() {
     return Object.entries(getRewardData().requests).map(([id, request]) => ({ id, ...request }))
         .sort((a, b) => b.askedAt - a.askedAt);
+}
+
+// The Friday of the weekend in which points can be traded at this time, or '' on other days.
+function getRedeemFriday(time = Date.now()) {
+    const date = new Date(time);
+    const daysSinceFriday = (date.getDay() + 2) % 7;
+    if (daysSinceFriday > 2 || (daysSinceFriday === 0 && date.getHours() < REDEEM_FROM_HOUR)) return '';
+    return addDays(getLocalDateKey(date), -daysSinceFriday);
+}
+
+// The week that is counted: the finished one while points can be traded, else the running one.
+function getSettledWeek(byDay = getPointsByDay()) {
+    const friday = getRedeemFriday();
+    const start = getReportSaturday(friday || getLocalDateKey());
+    const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+    return { isOpen: !!friday, start, end: days[6], points: days.reduce((sum, date) => sum + getAreaPoints(byDay[date]), 0) };
 }
 
 // Points of an open request are set aside, and come back if the parent says no.
@@ -270,23 +322,45 @@ function getPointsBalance() {
     return { earned, spent, held, available: Math.max(0, earned - spent - held) };
 }
 
+// What was traded, or asked for, on the weekend of this Friday.
+const listTraded = (friday, statuses = ['approved', 'pending']) => listRewardRequests()
+    .filter(request => statuses.includes(request.status) && friday && getRedeemFriday(request.askedAt) === friday);
+const getRedeemLeft = (friday, statuses) => Math.max(0, getRedeemMax() - listTraded(friday, statuses).reduce((sum, { cost }) => sum + cost, 0));
+
+// Why a reward cannot be asked for now, or '' when it can.
+function getRewardBlock({ id, cost }, available = getPointsBalance().available) {
+    const friday = getRedeemFriday();
+    if (cost > getRedeemMax()) return '超過每週上限';
+    if (listTraded(friday).some(request => request.rewardId === id)) return '這週換過了';
+    if (cost > available) return `還差 ${cost - available} 點`;
+    if (!friday) return '點數夠了，週五晚上可以換';
+    if (cost > getRedeemLeft(friday)) return `這週只能再換 ${getRedeemLeft(friday)} 點`;
+    return '';
+}
+
 // The title and cost are copied, so a later change of the reward does not alter it.
 function requestReward(rewardId) {
     const reward = listRewards().find(item => item.id === rewardId);
-    if (!reward || reward.cost > getPointsBalance().available) return false;
+    if (!reward || getRewardBlock(reward)) return false;
     return saveRewardItem('requests', newItemId(), {
         rewardId, title: reward.title, cost: reward.cost, askedAt: Date.now(), status: 'pending'
     });
 }
 
-function canApproveRequest(request) {
+// Why a request cannot be approved, or ''. The limits are checked again here, because two
+// devices can both ask before they sync. Requests from before the limits have no Friday.
+function getApprovalBlock(request) {
     const { earned, spent } = getPointsBalance();
-    return request.cost <= earned - spent;
+    if (request.cost > earned - spent) return '點數不夠，現在不能同意。';
+    const friday = getRedeemFriday(request.askedAt);
+    if (!friday || !hasNewPointRules(friday)) return '';
+    if (listTraded(friday, ['approved']).some(({ rewardId }) => rewardId === request.rewardId)) return '那一週已經換過這一項。';
+    return request.cost > getRedeemLeft(friday, ['approved']) ? '超過那一週的兌換上限。' : '';
 }
 
 function decideRewardRequest(id, approved) {
     const request = getRewardData().requests[id];
-    if (request?.status !== 'pending' || (approved && !canApproveRequest(request))) return false;
+    if (request?.status !== 'pending' || (approved && getApprovalBlock(request))) return false;
     return saveRewardItem('requests', id, { status: approved ? 'approved' : 'declined', decidedAt: Date.now() });
 }
 
