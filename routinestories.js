@@ -9,7 +9,7 @@
 // The stories are in the order of the day, then shopping. That is also how they take turns.
 const ROUTINE_STORIES = [
     {
-        id: 'morning', title: 'Good morning', zh: '早上篇', weekTitle: '這一週的早上',
+        id: 'morning', dayName: '早上', title: 'Good morning', zh: '早上篇', weekTitle: '這一週的早上',
         panels: [
             { picture: 'morning-wake-up.webp', alt: '早上 6:40，奇異鳥在床上醒來', lines: [
                 ['My {alarm clock} rings at six forty.', '我的鬧鐘在六點四十分響起。'],
@@ -64,7 +64,7 @@ const ROUTINE_STORIES = [
         ]
     },
     {
-        id: 'class', title: 'Good morning, class', zh: '學校篇一：到校準備', weekTitle: '這一週到校',
+        id: 'class', dayName: '到校', title: 'Good morning, class', zh: '學校篇一：到校準備', weekTitle: '這一週到校',
         panels: [
             { picture: 'class-gate.webp', alt: '奇異鳥背著書包走進校門，向警衛打招呼', lines: [
                 ['I walk through the {school gate} and say good morning to the {guard}.', '我走進校門，向警衛說早安。']
@@ -233,7 +233,7 @@ const ROUTINE_STORIES = [
         ]
     },
     {
-        id: 'pack', title: 'Time to go home', zh: '學校篇五：放學收拾', weekTitle: '這一週放學前',
+        id: 'pack', dayName: '放學', title: 'Time to go home', zh: '學校篇五：放學收拾', weekTitle: '這一週放學前',
         panels: [
             { picture: 'pack-desk.webp', alt: '奇異鳥整理書桌，桌上有很多東西', lines: [
                 ['School is over! Before I go home, I {tidy} my desk and {check} my things one by one.', '放學了！回家以前，我整理書桌，一樣一樣檢查我的東西。']
@@ -277,7 +277,7 @@ const ROUTINE_STORIES = [
         ]
     },
     {
-        id: 'home', title: 'I am home', zh: '晚上篇一：回到家', weekTitle: '這一週回到家',
+        id: 'home', dayName: '回家', title: 'I am home', zh: '晚上篇一：回到家', weekTitle: '這一週回到家',
         panels: [
             { picture: 'home-door.webp', alt: '傍晚，奇異鳥背著書包打開家裡的大門', lines: [
                 ['I am home! I open the {front door} and say, “Hello, I’m back!”', '我到家了！我打開大門說：「我回來了！」']
@@ -325,7 +325,7 @@ const ROUTINE_STORIES = [
         ]
     },
     {
-        id: 'bed', title: 'Ready for bed', zh: '晚上篇二：睡覺前', weekTitle: '這一週睡覺前',
+        id: 'bed', dayName: '睡前', title: 'Ready for bed', zh: '晚上篇二：睡覺前', weekTitle: '這一週睡覺前',
         panels: [
             { picture: 'bed-lamp.webp', alt: '奇異鳥坐在書桌前，檯燈亮著', lines: [
                 ['After dinner, I sit at my desk and turn on the {lamp}.', '晚餐後，我坐在書桌前，打開檯燈。'],
