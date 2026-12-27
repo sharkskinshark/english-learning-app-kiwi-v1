@@ -132,6 +132,7 @@
       ${ROUTINE_CSS}
       ${VERBS_CSS}
       ${POINTS_CSS}
+      ${DRAWER_CSS}
       .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
       .badge { align-content: start; justify-items: center; text-align: center; gap: 4px; padding: 14px 10px; border: 2px solid transparent; }
       .badge.earned { background: #fff8d6; border-color: #e0b400; }
@@ -903,7 +904,6 @@
         const compare = (label, pick) => el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, pick(previous)), el('td', {}, pick(current)));
         return [
             el('h1', {}, '練習紀錄'),
-            pointsViews.mustDoSheet(),
             el('.grid.cols', {}, budsViews.progressCard(), verbsViews.progressCard()),
             el('.grid.cols', {},
                 calendarCard(),
@@ -1144,6 +1144,10 @@
         openPoints: () => openTab('points'),
         openParent: () => { parentFrom = 'points'; openTab('parent'); }
     });
+    const drawer = createDrawer({
+        el, button, row, render, shortDate, find: selector => root.querySelector(selector),
+        startPart: (id) => { openTab('today'); startPart[id](); }
+    });
     const settingsViews = createSettingsViews({
         el, button, menuButton, row, say, openTab, render, refresh, budsCard: budsViews.analysisCard,
         openRewards: () => { parentFrom = 'settings'; openTab('parent'); }
@@ -1160,10 +1164,13 @@
         const view = round ? 'round' : budsViews.isPlaying() ? 'buds' : verbsViews.isPlaying() ? 'verbs' : routineViews.isPlaying() ? 'routine' : getAccountScreen() ? 'account' : tab;
         const markedTab = tab === 'parent' ? parentFrom : SUB_PAGES[tab] || tab;
         const solemn = view === 'holiday' && EVENTS[shownHoliday].solemn ? '.solemn' : '';
+        const hasMenu = !['round', 'buds', 'verbs', 'routine', 'account'].includes(view);
+        const side = hasMenu && view !== 'parent' && Object.keys(vocab).length > 0 && drawer.view();
         const app = el(`.app.${view}${typing}${solemn}`, { lang: 'zh-Hant' },
-            el('main', {}, VIEWS[view]()),
-            !['round', 'buds', 'verbs', 'routine', 'account'].includes(view) && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
-                el('button', { type: 'button', 'aria-current': markedTab === key ? 'page' : null, onclick: () => openTab(key) }, label))));
+            el('main', { inert: drawer.isOpen() && !!side }, VIEWS[view]()),
+            hasMenu && el('nav', { 'aria-label': '主選單', inert: drawer.isOpen() }, TABS.map(([key, label]) =>
+                el('button', { type: 'button', 'aria-current': markedTab === key ? 'page' : null, onclick: () => openTab(key) }, label))),
+            side);
         const focused = view === 'buds' && root.activeElement;
         root.replaceChildren(el('style', {}, CSS), app);
         // For a keyboard: stay at the letters, or go to the button for the next word.
@@ -1171,6 +1178,7 @@
             const target = root.querySelector(`[data-letter="${focused.dataset.letter}"]:enabled`) || root.querySelector('[data-letter]:enabled, .primary');
             target?.focus({ preventScroll: true });
         }
+        if (side) drawer.drawn();
         placeKiwis();
         if (typing && !round) root.querySelector('input').focus({ preventScroll: true });
         if (round) window.scrollTo(0, 0);
