@@ -61,24 +61,28 @@ const hasRoutinePart = (storyId, part, date = getLocalDateKey()) => !!getRoutine
 const getNextRoutinePart = (storyId, date = getLocalDateKey()) => ROUTINE_PARTS.find(part => !hasRoutinePart(storyId, part, date)) || '';
 const finishRoutinePart = (storyId, part, date) => saveRoutines({ days: { [date]: { parts: [`${storyId}:${part}`] } } });
 
-// Monday to Friday. Holidays are not known here.
-function isSchoolDay(date = getLocalDateKey()) {
+// The must-do stories of Monday to Friday, in this order. Any of them counts on any school day,
+// so a new order changes no points of the past. The other stories count at weekends.
+const SCHOOL_DAY_STORIES = ['morning', 'class', 'pack', 'home', 'bed'];
+
+function getDayOfWeek(date) {
     const [year, month, day] = date.split('-').map(Number);
-    return new Date(year, month - 1, day).getDay() % 6 !== 0;
+    return new Date(year, month - 1, day).getDay();
 }
 
-// On a school day the practice is a must, with a story about what happens on every school day:
-// getting up, school, coming home, going to bed. The activities to choose from count on weekends.
-const isStoryOfDay = (story, date = getLocalDateKey()) => !story.isChoice || !isSchoolDay(date);
+// Monday to Friday. Holidays are not known here.
+const isSchoolDay = (date = getLocalDateKey()) => getDayOfWeek(date) % 6 !== 0;
+const isStoryOfDay = ({ id }, date = getLocalDateKey()) => !isSchoolDay(date) || SCHOOL_DAY_STORIES.includes(id);
 
-// One story a day, taking turns: the one that is under way today, or else the one that was not
-// finished for the longest time.
+// One story a day: the one that is under way today, or else the one of the weekday. At weekends
+// it is the one that was not finished for the longest time.
 function getRoutineStoryOfDay(date = getLocalDateKey()) {
     const { days } = getRoutineData();
     const stories = ROUTINE_STORIES.filter(story => isStoryOfDay(story, date));
     const isDone = (story, day) => ROUTINE_PARTS.every(part => days[day].parts.includes(`${story.id}:${part}`));
     const started = stories.filter(({ id }) => days[date]?.parts.some(part => part.startsWith(`${id}:`)));
     if (started.length) return started.find(story => !isDone(story, date)) || started[0];
+    if (isSchoolDay(date)) return stories.find(({ id }) => id === SCHOOL_DAY_STORIES[getDayOfWeek(date) - 1]);
     const lastDone = story => Object.keys(days).filter(day => isDone(story, day)).sort().at(-1) || '';
     return [...stories].sort((a, b) => (lastDone(a) < lastDone(b) ? -1 : lastDone(a) > lastDone(b) ? 1 : 0))[0];
 }
