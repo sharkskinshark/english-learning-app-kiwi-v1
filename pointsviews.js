@@ -31,7 +31,8 @@ const POINTS_CSS = `
       .part { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #dbe8c8; }
       .part > i { width: 26px; height: 26px; border: 2px solid #6f9a35; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; }
       .part.done > i { background: var(--green); border-color: var(--green); color: #fff; }
-      .next-part { background: #fff3bf; }`;
+      .next-part { background: #fff3bf; }
+      .row.reward button { white-space: nowrap; }`;
 
 function createPointsViews({ el, button, row, render, choices, shortDate, find, startPart, openPoints, openParent }) {
     const PAGES = [['chart', '得分分析'], ['rewards', '換獎勵'], ['rules', '規則']];
