@@ -316,7 +316,7 @@ const TOPIC_EMOJIS = {
     materials: '🧱', names: '📛', numbers: '🔢', places_and_directions: '📍', school: '🏫', sports_and_leisure: '⚽', time: '⏰', toys: '🧸',
     transport: '🚗', weather: '⛅', work: '💼', the_world_around_us: '🌍', health: '🏥', actions: '🏃', descriptions: '✨', little_words: '🔤'
 };
-const getTopicLabel = category => EVENTS[category]?.name || TOPIC_LABELS[category] || String(category).replace(/_/g, ' ');
+const getTopicLabel = category => (category === ZODIAC_TOPIC ? '生肖' : '') || EVENTS[category]?.name || TOPIC_LABELS[category] || String(category).replace(/_/g, ' ');
 
 // Words from the notebook that are not mastered: due ones first, then the ones
 // that were not practised for the longest time, so that a second round goes on.
@@ -333,10 +333,12 @@ function planWeakRound(vocabulary, entries, today = getLocalDateKey()) {
 }
 
 // A holiday also has words of the Cambridge levels, and those keep their own level.
+// ZODIAC_TOPIC stands for the words of this year's animal.
 function listTopicWords(vocabulary, level, category) {
     if (level !== HOLIDAY_LEVEL) return (vocabulary[level]?.[category] || []).map(item => ({ ...item, level, category }));
     const byWord = new Map(listVocabWords(vocabulary).map(item => [item.word, item]));
-    return EVENTS[category].words.map(word => byWord.get(word)).filter(Boolean)
+    const words = category === ZODIAC_TOPIC ? getShownZodiac()?.words || [] : EVENTS[category].words;
+    return words.map(word => byWord.get(word)).filter(Boolean)
         .map(item => (item.level === HOLIDAY_LEVEL ? { ...item, category } : item));
 }
 
@@ -367,7 +369,10 @@ const SIMILAR_WORDS = [
     ['gift', 'present'], ['bunny', 'rabbit'], ['cookie', 'biscuit', 'cake'], ['chick', 'chicken'], ['notebook', 'book', 'diary', 'exercise book'],
     ['celebration', 'party', 'festival', 'birthday', 'carnival'], ['firework', 'firecracker', 'sparkler'], ['fortune', 'prosperity', 'lucky', 'rich'],
     ['feast', 'meal', 'dinner'], ['lantern', 'lamp', 'torch', 'candle'], ['basket', 'box', 'bag'], ['stocking', 'sock'], ['goal', 'wish', 'hope', 'resolution'],
-    ['sandcastle', 'castle'], ['carols', 'song', 'music'], ['toast', 'celebration']
+    ['sandcastle', 'castle'], ['carols', 'song', 'music'], ['toast', 'celebration', 'celebrate'],
+    ['rat', 'mouse'], ['ox', 'cow'], ['rooster', 'chicken', 'chick'], ['lamb', 'sheep', 'goat', 'wool'], ['climb', 'hop'], ['farm', 'field'], ['parade', 'marching band', 'band'],
+    ['fighter jet', 'plane', 'helicopter'], ['performance', 'concert', 'ceremony', 'celebration', 'festival'], ['Taiwan', 'island', 'country'], ['National Day', 'holiday', 'festival', 'celebration', 'birthday'],
+    ['anthem', 'song', 'music'], ['night market', 'market'], ['culture', 'tradition'], ['president', 'queen', 'king'], ['monument', 'museum']
 ];
 
 // The right meaning and three others, in random order.

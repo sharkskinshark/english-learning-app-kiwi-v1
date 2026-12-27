@@ -36,6 +36,14 @@
       p[data-speech] { position: fixed; z-index: 10002; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%);
         width: min(92vw, 440px); padding: 10px 14px; border-radius: 12px; background: #1f2d12; color: #fff; pointer-events: none; }
       .round p[data-speech] { bottom: calc(16px + env(safe-area-inset-bottom)); }
+      .formal { font-size: 20px; font-weight: 700; }
+      .story { font-size: 19px; line-height: 1.7; }
+      .more summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+      .more summary::before { content: '＋'; margin-right: 6px; }
+      .more[open] > summary::before { content: '－'; }
+      .sources { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+      .sources a { color: inherit; }
+      .solemn .card { background: #f6f7f7; }
       .soft { font-size: 14px; color: var(--soft); }
       button { font: 600 16px/1.4 'Andika', 'Noto Sans TC', sans-serif; color: var(--ink); background: #fff; border: 2px solid var(--line);
         border-radius: 14px; min-height: 48px; padding: 8px 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -314,12 +322,12 @@
         const plan = planTodayRound(vocab);
         const count = kind => plan.words.filter(item => item.kind === kind).length;
         const waiting = getNotebookEntries().filter(entry => !entry.mastered);
-        const holidays = Object.keys(EVENTS).filter(id => isHolidayActive(id));
+        const holidays = listActiveHolidays();
         const mayBeAsked = [...plan.words, ...waiting].map(item => item.word);
         return [
             el('.row', {}, el('h1', {}, '今天的練習'), button(`${getPointsBalance().available} 點`, () => openTab('points'), 'pill')),
             kiwiLane(),
-            holidays.map(id => holidayMarquee(el, id, mayBeAsked)),
+            !isMemorialDay() && holidays.filter(id => !EVENTS[id].solemn).map(id => holidayMarquee(el, id, mayBeAsked)),
             budsViews.reportCard(),
             el('.grid.cols', {},
                 el('section.card', {},
@@ -348,9 +356,10 @@
 
     // Like the round above it, this names no words: they may be asked right after.
     const holidayCard = id => el('section.card', {},
-        el('h2', {}, `現在的節日單字：${EVENTS[id].name} ${EVENTS[id].emoji}`),
+        el('h2', {}, `${EVENTS[id].solemn ? '' : '現在的節日單字：'}${EVENTS[id].name} ${EVENTS[id].emoji}`),
+        EVENTS[id].solemn && el('p.soft', { lang: 'en' }, EVENTS[id].title),
         menuButton('看單字、聽發音、練習', `${EVENTS[id].words.length} 個`, () => openHoliday(id)),
-        row('節日挑戰', `完成 ${listHolidayChallenges(id).filter(item => item.earned).length} / ${EVENTS[id].challenges.length}`));
+        EVENTS[id].challenges.length > 0 && row('節日挑戰', `完成 ${listHolidayChallenges(id).filter(item => item.earned).length} / ${EVENTS[id].challenges.length}`));
 
     /* ---------- Badges and challenges ---------- */
 
@@ -388,22 +397,51 @@
         && el('section.card.badge.earned', {}, el('h2', {}, title), items.map(item => el('.award.fresh', {}, awardFigure(item),
             el('.grid', { style: 'gap: 0' }, awardName(item), el('span.soft', {}, item.rule))))));
 
+    // The English first; the Chinese and the sources open on a tap.
+    function storyCard(id) {
+        const story = HOLIDAY_STORIES[id]?.();
+        return story && el('section.card', {}, el('h2', {}, '讀一讀'),
+            el('p.story', { lang: 'en' }, story.en),
+            el('details.more', {}, el('summary', {}, '看中文說明'), el('p', {}, story.zh)),
+            el('details.more', {}, el('summary', {}, '資料來源（給家長）'), el('ul.sources', {}, story.sources.map(([label, url]) =>
+                el('li', {}, el('a', { href: url, target: '_blank', rel: 'noopener' }, label))))));
+    }
+
+    function zodiacCard() {
+        const zodiac = getShownZodiac();
+        if (!zodiac) return null;
+        const { name, title, emoji, words, year, start, isComing } = zodiac;
+        const [month, day] = start.split('-').slice(1).map(Number);
+        const practise = mode => () => startTopicRound(HOLIDAY_LEVEL, ZODIAC_TOPIC, mode);
+        return el('section.card', {}, el('h2', {}, `${isComing ? '快到了' : '今年的生肖'}：${name}年 ${emoji}`),
+            el('p', { lang: 'en' }, `Year of the ${title}`),
+            el('p.soft', {}, `${year} 年 ${month} 月 ${day} 日（農曆初一）起是${name}年。這裡有 ${words.length} 個${name}年的單字。`),
+            el('.pair', {}, MODES.map(([mode, label]) => button(label, practise(mode)))));
+    }
+
+    const wordCards = category => el('.grid.cols', {}, listTopicWords(vocab, HOLIDAY_LEVEL, category).map(item => el('article.card', {},
+        el('.row', {}, el('p.word', { lang: 'en' }, item.word), wordPicture(item)),
+        kkText(item.word), el('p', { lang: 'en' }, item.meaning), chunkRow(item.word), listenPair(item.word))));
+
     function holidayView() {
-        const { name, emoji } = EVENTS[shownHoliday];
+        const { name, title, emoji, solemn } = EVENTS[shownHoliday];
+        const isLunarNewYear = shownHoliday === 'chinesenewyear';
         const { start, end } = getHolidayPeriod(shownHoliday, new Date().getFullYear());
         const dates = [...new Set([start, end])].map(date => date.split('-').map(Number).join('/')).join(' 到 ');
         const practise = mode => () => startTopicRound(HOLIDAY_LEVEL, shownHoliday, mode);
         return [
             el('.row', {}, el('h1', {}, `${name}單字 ${emoji}`), button(holidayFrom === 'topics' ? '回主題' : '回今天', () => openTab(holidayFrom), 'plain')),
-            holidayMarquee(el, shownHoliday),
+            title && el('p.formal', { lang: 'en' }, title),
+            !solemn && !isMemorialDay() && holidayMarquee(el, shownHoliday),
+            storyCard(shownHoliday),
             el('.grid.cols', {},
                 el('section.card', {}, el('h2', {}, '練習'),
                     el('.pair', {}, MODES.map(([mode, label]) => button(label, practise(mode)))),
                     el('p.soft', {}, `一回最多 ${EXTRA_ROUND_SIZE} 個字，先出最久沒練的。${dates} 會出現在「今天」，其他日子也可以從「自己選」進來。`)),
-                challengesCard(shownHoliday)),
-            el('.grid.cols', {}, listTopicWords(vocab, HOLIDAY_LEVEL, shownHoliday).map(item => el('article.card', {},
-                el('.row', {}, el('p.word', { lang: 'en' }, item.word), wordPicture(item)),
-                kkText(item.word), el('p', { lang: 'en' }, item.meaning), chunkRow(item.word), listenPair(item.word)))),
+                isLunarNewYear && zodiacCard(),
+                !solemn && challengesCard(shownHoliday)),
+            isLunarNewYear && getShownZodiac() && [el('h2', {}, `${getShownZodiac().name}年的單字`), wordCards(ZODIAC_TOPIC), el('h2', {}, `${name}的單字`)],
+            wordCards(shownHoliday),
             el('p', { 'data-speech': true, role: 'status' })
         ];
     }
@@ -1038,7 +1076,8 @@
         holdSyncForAnswer(!!round && round.step === 'why' && canBeSlip());
         const view = round ? 'round' : budsViews.isPlaying() ? 'buds' : getAccountScreen() ? 'account' : tab;
         const markedTab = tab === 'parent' ? parentFrom : SUB_PAGES[tab] || tab;
-        const app = el(`.app.${view}${typing}`, { lang: 'zh-Hant' },
+        const solemn = view === 'holiday' && EVENTS[shownHoliday].solemn ? '.solemn' : '';
+        const app = el(`.app.${view}${typing}${solemn}`, { lang: 'zh-Hant' },
             el('main', {}, VIEWS[view]()),
             !['round', 'buds', 'account'].includes(view) && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
                 el('button', { type: 'button', 'aria-current': markedTab === key ? 'page' : null, onclick: () => openTab(key) }, label))));

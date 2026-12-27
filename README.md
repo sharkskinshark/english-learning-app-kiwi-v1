@@ -12,7 +12,9 @@ Web app for English language learners to practice Cambridge YLE vocabulary throu
 - **今天 (Today)** — One daily round of 9 words: earlier mistakes that are due, Movers warm-up, and new Flyers words. A Flyers word that was spelled from its sound comes back with only its English meaning. The top of the screen shows the total days and time practised. More practice starts here too: only the words not mastered yet, or a level and topic of your own choice
 - **每日 Spelling Buds** — Eight words a day with some letters missing. The learner fills one letter at a time and guesses until it is right; every wrong guess is counted. The score of a word is blanks / (blanks + wrong guesses), averaged over its last three plays. A play under 50 goes to the notebook, and a right one never counts towards mastering a word. A separate Win Win area opens once `vocab.json` has a `winwin` level
 - **每週六總統計 and 本週字卡** — Every Saturday the seven days before it are summed up, and up to 15 words that are not known yet become flashcards
-- **節日 (Holiday words)** — Words for ten holidays and seasons, with the same recordings, KK symbols and question screens as every other word. During a holiday they are on 今天, and all year under 節日 next to the three levels. Missed ones go to the notebook. Every holiday has its own marquee and two or three challenges. The dates, words and challenges are in `events.js`
+- **節日 (Holiday words)** — Words for twelve holidays and seasons, with the same recordings, KK symbols and question screens as every other word. During a holiday they are on 今天, and all year under 節日 next to the three levels. Missed ones go to the notebook. Every holiday has its own marquee and two or three challenges, except the solemn Peace Memorial Day. The dates, words and challenges are in `events.js`
+- **生肖 (Zodiac year)** — Lunar New Year runs from 14 days before New Year's Day to the Lantern Festival and brings the words of that year's animal. `zodiac.js` has the dates up to 2046; add later years there
+- **讀一讀 (Holiday texts)** — A short text in English and Chinese, with its sources, for National Day, Peace Memorial Day and Lunar New Year, in `holidaystories.js`
 - **徽章 (Badges)** — Twelve badges and what is still missing for each, worked out from the practice records by `awards.js`. The result of a round shows the badges and holiday challenges it completed. Holiday words and challenges also give a score for the 節日冠軍 leaderboard
 - **筆記 (Notebook)** — Every missed word with its cause (sound, spelling, letter order), KK symbols, letter-to-sound groups, and next review date. A word is mastered once it was spelled right on three different days
 - **紀錄 (Progress)** — Practice calendar, weekly recall, words per level, and own rounds ranked against each other
@@ -51,6 +53,8 @@ The repo deploys to Vercel automatically on push to `main`. Backend functions in
 ├── calendar.js             # Practice days recorded before sessions.js existed
 ├── environment.js          # Roaming kiwi family
 ├── events.js               # Holidays: their dates, words and challenges
+├── zodiac.js               # Dates of Lunar New Year and the words of the twelve animals
+├── holidaystories.js       # Short texts for the holiday pages, with their sources
 ├── goal-intro.js           # Opening screen and full-shields animation
 ├── leaderboard.js          # Leaderboard requests
 ├── marquee.js              # The strip that runs across 今天 during a holiday

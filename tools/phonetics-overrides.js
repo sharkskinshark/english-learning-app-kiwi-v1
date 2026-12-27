@@ -15,6 +15,7 @@ const OVERRIDES = {
   // Letters and abbreviations
   tv: 'T IY1 V IY1', cd: 'S IY1 D IY1', dvd: 'D IY1 V IY1 D IY1', 'a.m.': 'EY1 EH1 M', 't-shirt': 'T IY1 SH ER2 T',
   // KK form
+  president: 'P R EH1 Z AH0 D AH0 N T',
   cough: 'K AO1 F', coffee: 'K AO1 F IY0', august: 'AO1 G AH0 S T', restaurant: 'R EH1 S T AH0 R AH0 N T',
   parrot: 'P AE1 R AH0 T', married: 'M AE1 R IY0 D', library: 'L AY1 . B R EH2 R IY0', every: 'EH1 V R IY0',
   correct: 'K AH0 R EH1 K T', subject: 'S AH1 B JH IH0 K T', costume: 'K AA1 S T UW0 M', sometimes: 'S AH1 M T AY2 M Z',
@@ -51,6 +52,7 @@ const WEAK_I = ('chicken kitchen rabbit jacket glasses orange sausage tennis vil
 // Letter groups that the aligner cannot find or would cut in a confusing place.
 const SPLITS = {
   eye: 'eye:AY1',
+  taiwan: 't:T ai:AY1 w:W a:AA1 n:N',
   tv: 't:T+IY1 v:V+IY1', cd: 'c:S+IY1 d:D+IY1', dvd: 'd:D+IY1 v:V+IY1 d:D+IY1', 'a.m.': 'a.:EY1 m.:EH1+M',
   't-shirt': 't:T+IY1 -: sh:SH ir:ER2 t:T',
   cushion: 'c:K u:UH1 shi:SH o:AH0 n:N',

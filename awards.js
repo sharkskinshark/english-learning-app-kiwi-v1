@@ -122,10 +122,10 @@ function listHolidayChallenges(id, reviews = getReviewWords()) {
     ));
 }
 
-// For the 節日冠軍 board: over all holidays.
+// For the 節日冠軍 board: over all holidays that are celebrated.
 function getHolidayScore() {
     const reviews = getReviewWords();
-    return Object.keys(EVENTS).reduce((sum, id) => sum + getLearnedHolidayWords(id, reviews).length * HOLIDAY_SCORE.word
+    return Object.keys(EVENTS).filter(id => !EVENTS[id].solemn).reduce((sum, id) => sum + getLearnedHolidayWords(id, reviews).length * HOLIDAY_SCORE.word
         + listHolidayChallenges(id, reviews).filter(item => item.earned).length * HOLIDAY_SCORE.challenge, 0);
 }
 
@@ -140,7 +140,7 @@ function collectAwards(vocabulary) {
     const reviews = getReviewWords();
     const progress = readStoredObject(HOLIDAY_PROGRESS_KEY);
     const before = JSON.stringify(progress);
-    const challenges = Object.keys(EVENTS).flatMap((id) => {
+    const challenges = Object.keys(EVENTS).filter(id => !EVENTS[id].solemn).flatMap((id) => {
         const { wordsLearned, challengesCompleted } = getHolidayProgress(id);
         const words = getLearnedHolidayWords(id, reviews).filter(word => !wordsLearned.includes(word));
         const reached = listHolidayChallenges(id, reviews).filter(item => item.earned && !challengesCompleted.includes(item.id));
