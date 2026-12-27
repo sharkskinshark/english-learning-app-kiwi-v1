@@ -65,6 +65,7 @@ const ROUTINE_STORIES = [
 // zh and syllables are shown for every word. `not` are the wrong choices when the word is a gap:
 // picked by hand, so that none of them fits the sentence too.
 // Words that are not in vocab.json have a meaning and a picture of their own here.
+// sense: replaces the meaning of vocab.json on the story pages, where the word is used in another way.
 // isEveryday: not in the Cambridge word list either. note: shown under the meaning.
 const ROUTINE_WORDS = {
     'alarm clock': { isEveryday: true, zh: '鬧鐘', syllables: 'a·larm clock', not: ['boiled egg', 'towel'], meaning: 'a clock that makes a noise to wake you up', emoji: '⏰' },
@@ -73,20 +74,20 @@ const ROUTINE_WORDS = {
     'make the bed': { zh: '鋪床、整理床鋪', not: ['put on', 'comb'], meaning: 'to make your bed tidy after you sleep', emoji: '🛏️', picture: 'make-the-bed.svg' },
     bathroom: { zh: '浴室', syllables: 'bath·room', not: ['boiled egg', 'spoon'] },
     toilet: { isEveryday: true, zh: '馬桶、廁所', syllables: 'toi·let', not: ['breakfast', 'muesli'], meaning: 'You sit on this in the bathroom.', emoji: '🚽' },
-    'turn on': { zh: '打開（水、電燈）', not: ['comb', 'put on'] },
+    'turn on': { zh: '打開（水、電燈）', not: ['comb', 'put on'], sense: { meaning: 'to make water or a light start', emoji: '🚰' } },
     faucet: { isEveryday: true, zh: '水龍頭', syllables: 'fau·cet', note: 'faucet 是美式英文，英式英文叫 tap', not: ['breakfast', 'towel'], meaning: 'You turn this on to get water.', emoji: '🚰' },
     soap: { zh: '肥皂', not: ['crossing', 'shoe'] },
     rinse: { isEveryday: true, zh: '沖洗', not: ['wait', 'stop'], meaning: 'to wash something with clean water and no soap', emoji: '💧' },
     hand: { zh: '手', not: ['breakfast', 'milk'] },
     mirror: { zh: '鏡子', syllables: 'mir·ror', not: ['breakfast', 'teeth'] },
-    brush: { zh: '刷', not: ['stop', 'leave'] },
+    brush: { zh: '刷', not: ['stop', 'leave'], sense: { meaning: 'to clean something with a brush', emoji: '🪥' } },
     teeth: { zh: '牙齒（tooth 的複數）', not: ['milk', 'breakfast'], meaning: 'more than one tooth', emoji: '🦷' },
     toothpaste: { zh: '牙膏', syllables: 'tooth·paste', not: ['breakfast', 'shoes'], meaning: 'You put this on your toothbrush to clean your teeth.', emoji: '🪥', picture: 'toothpaste.svg' },
     wash: { zh: '洗', not: ['leave', 'wait'] },
     face: { zh: '臉', not: ['breakfast', 'crossing'] },
     towel: { zh: '毛巾', syllables: 'tow·el', not: ['bowl', 'watch'] },
     'get dressed': { zh: '穿好衣服', not: ['put on', 'pavement'], meaning: 'to put on your clothes', emoji: '👕' },
-    comb: { zh: '梳（頭髮）；梳子', not: ['leave', 'wait'] },
+    comb: { zh: '梳（頭髮）', not: ['leave', 'wait'], sense: { meaning: 'to make your hair tidy with a comb', emoji: '🧑‍🦱' } },
     hair: { zh: '頭髮', not: ['breakfast', 'milk'] },
     hungry: { zh: '肚子餓的', syllables: 'hun·gry', not: ['delicious', 'carefully'] },
     'dining table': { zh: '餐桌', syllables: 'din·ing ta·ble', not: ['face', 'pavement'], meaning: 'the table where you eat', emoji: '🍽️', picture: 'dining-table.svg' },

@@ -46,7 +46,7 @@ const ROUTINE_CSS = `
         .order { grid-template-columns: repeat(3, 1fr); }
       }`;
 
-function createRoutineViews({ el, button, row, say, openTab, render, wordPicture, wordInput, normalizeAnswer, markedLetters, listenPair, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, getVocabByWord }) {
+function createRoutineViews({ el, button, row, say, openTab, render, wordPicture, wordInput, normalizeAnswer, markedLetters, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, getVocabByWord }) {
     const SLOW = 0.75;
     const REPEAT_PAUSE = 1.6; // times the length of the sentence
     const PART_LABELS = { order: '排順序', gaps: '填單字', spelling: '拼單字' };
@@ -61,7 +61,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     let game = null; // { id, date, part, index, step, answer, pointsBefore, missed, ...what the part needs }
 
     const comic = (panel, kind = '') => el(`img.comic${kind}`, { src: `pictures/routines/${panel.picture}`, alt: panel.alt, width: '500', height: '430', draggable: 'false' });
-    const getWord = word => findRoutineWord(word, getVocabByWord().get(word));
+    const getWord = word => ({ ...findRoutineWord(word, getVocabByWord().get(word)), ...ROUTINE_WORDS[word].sense });
     const speechNote = () => el('p', { 'data-speech': true, role: 'status' });
 
     /* ---------- 今天 ---------- */
@@ -80,6 +80,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     function stopSpeaking() {
         clearTimeout(turnTimer);
         speaking = null;
+        stopSpeech();
     }
 
     // today.js calls this when another page opens.
@@ -91,7 +92,6 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     function showPanel(at) {
         if (at < 0 || at >= story.panels.length) return;
         stopSpeaking();
-        stopRecordedWord();
         Object.assign(reading, { at, word: '' });
         render();
     }
@@ -148,6 +148,15 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             el('.zh', {}, button('跟著唸', () => repeatAfterMe(text), 'plain')));
     }
 
+    function sayWord(word, slow) {
+        const wasRepeating = !!speaking;
+        stopSpeaking();
+        if (wasRepeating) render();
+        say(word, slow);
+    }
+
+    const listenButtons = word => el('.pair', {}, button('聽發音', () => sayWord(word)), button('慢慢聽', () => sayWord(word, true)));
+
     function wordCard(word, missed = [], ...extra) {
         const item = getWord(word);
         return el('section.card.lookup', {},
@@ -157,11 +166,12 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             item.note && el('p', {}, item.note),
             item.isEveryday && el('p.soft', {}, '生活單字，不在劍橋考試單字表裡'),
             el('.row', {}, kkText(item.word), item.syllables && el('span.syllables', { lang: 'en', 'aria-label': '音節' }, item.syllables)),
-            chunkRow(item.word, missed), ...extra, listenPair(item.word));
+            chunkRow(item.word, missed), ...extra, listenButtons(item.word));
     }
 
     function panelView() {
         const panel = story.panels[reading.at];
+        markRoutineWordsSeen(listPanelWords(panel));
         let startX = 0;
         const toggle = (key, label) => el('button', { type: 'button', 'aria-pressed': String(reading[key]), onclick: () => { stopSpeaking(); reading[key] = !reading[key]; render(); } }, label);
         return el('section.card', {},
@@ -238,6 +248,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
 
     function openPart(part) {
         Object.assign(game, { part, index: 0, ...NEW_QUESTION });
+        if (part !== 'order') markRoutineWordsSeen(listRoutineWordsOf(story));
         if (part === 'order') Object.assign(game, { tiles: shufflePanels(), found: 0, wrong: -1 });
         if (part === 'gaps') game.questions = planRoutineGaps(story);
         if (part === 'spelling') game.questions = planRoutineSpelling(story);
@@ -377,7 +388,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
         const input = wordInput('routine-word', submit);
         return [
             el('.grid.cols', {},
-                el('section.card', {}, el('.clue', {}, wordPicture(item), el('p.meaning', {}, item.zh)), listenPair(word)),
+                el('section.card', {}, el('.clue', {}, wordPicture(item), el('p.meaning', {}, item.zh)), listenButtons(word)),
                 el('section.card', {}, el('label', { for: 'routine-word' }, isAgain ? '再拼一次' : '聽發音，把這個字拼出來'),
                     el('.answer', {}, input, button('檢查', submit, 'primary')), hint,
                     isAgain ? button('回去看一次', () => { game.step = 'wrong'; render(); }) : button('我不會，看答案', () => answer('')))),

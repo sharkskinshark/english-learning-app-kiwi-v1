@@ -1,6 +1,6 @@
 // 日常生活: the records of the stories in routinestories.js. What was practised, which words
 // went wrong and which steps of the real day were ticked off. routineviews.js draws the screens.
-const ROUTINES_KEY = 'englishAppRoutines'; // { days: { date: { parts: ['morning:order'], ticks: { 'morning:teeth': [1, ts] } } }, answers: { word: [answer] } }
+const ROUTINES_KEY = 'englishAppRoutines'; // { days: { date: { parts: ['morning:order'], seen: [word], ticks: { 'morning:teeth': [1, ts] } } }, answers: { word: [answer] } }
 // answer: { ts, part: 'gaps' | 'spelling', right }. Only the first try of a question is kept.
 const ROUTINE_ANSWER_LIMIT = 60; // per word
 const ROUTINE_PARTS = ['order', 'gaps', 'spelling'];
@@ -15,8 +15,9 @@ function getRoutineData() {
 function mergeRoutineData(localValue, remoteValue) {
     const merged = { days: {}, answers: {} };
     [remoteValue, localValue].forEach((data) => {
-        Object.entries(data?.days || {}).forEach(([date, { parts = [], ticks = {} }]) => {
-            const day = merged.days[date] ||= { parts: [], ticks: {} };
+        Object.entries(data?.days || {}).forEach(([date, { parts = [], seen = [], ticks = {} }]) => {
+            const day = merged.days[date] ||= { parts: [], seen: [], ticks: {} };
+            day.seen = [...new Set([...day.seen, ...seen])].sort();
             day.parts = [...new Set([...day.parts, ...parts])].sort();
             // A tick can be taken off again, so the later change wins.
             Object.entries(ticks).forEach(([step, tick]) => {
@@ -35,8 +36,8 @@ const saveRoutines = changes => writeStoredObject(ROUTINES_KEY, mergeRoutineData
 
 /* ---------- Words ---------- */
 
-const listRoutineWordsOf = story => [...new Set(story.panels.flatMap(panel => panel.lines)
-    .flatMap(([line]) => splitRoutineLine(line)).map(part => part.word).filter(Boolean))];
+const listPanelWords = panel => panel.lines.flatMap(([line]) => splitRoutineLine(line)).map(part => part.word).filter(Boolean);
+const listRoutineWordsOf = story => [...new Set(story.panels.flatMap(listPanelWords))];
 
 // A word that is also in vocab.json keeps the meaning and the picture that it has there.
 function findRoutineWord(word, vocabWord) {
@@ -47,8 +48,12 @@ function findRoutineWord(word, vocabWord) {
 }
 
 // Words that a story has shown today: spelling them in 今天 right after would prove nothing.
-const getRoutineWordsOn = date => ROUTINE_STORIES
-    .filter(story => getRoutineData().days[date]?.parts.some(part => part.startsWith(`${story.id}:`))).flatMap(listRoutineWordsOf);
+const getRoutineWordsOn = date => getRoutineData().days[date]?.seen || [];
+
+function markRoutineWordsSeen(words, date = getLocalDateKey()) {
+    const seen = getRoutineWordsOn(date);
+    if (words.some(word => !seen.includes(word))) saveRoutines({ days: { [date]: { seen: words } } });
+}
 
 /* ---------- Today's practice ---------- */
 
@@ -86,12 +91,13 @@ function recordRoutineAnswer(word, part, right) {
     saveRoutines({ answers: { [word]: [{ ts: Date.now(), part, right }] } });
 }
 
-// The word was in the story a moment ago. So a right answer counts as hinted and is no recall,
-// but a wrong one puts the word into 筆記 and brings it back tomorrow.
+// The word was in the story a moment ago, so a right answer proves no recall and stays out of the
+// reviews. A wrong one puts the word into 筆記 and brings it back tomorrow.
 function recordRoutineSpelling(item, typed, right, questionKey) {
     recordRoutineAnswer(item.word, 'spelling', right);
-    saveForReview(item, right, { mode: 'spelling', phase: 'review', hinted: true, typedAnswer: typed, questionKey });
-    if (!right && typed) {
+    if (right) return;
+    saveForReview(item, false, { mode: 'spelling', phase: 'review', fromRoutine: true, typedAnswer: typed, questionKey });
+    if (typed) {
         const cause = suggestMistakeCause(item.word, typed);
         if (cause) saveMistakeCause(item.word, cause, cause);
     }

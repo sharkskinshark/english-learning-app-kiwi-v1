@@ -1027,7 +1027,7 @@
         el, button, menuButton, row, say, openTab, render, wordPicture, listenPair, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard
     });
     const routineViews = createRoutineViews({
-        el, button, row, say, openTab, render, wordPicture, wordInput, normalizeAnswer, markedLetters, listenPair, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, getVocabByWord
+        el, button, row, say, openTab, render, wordPicture, wordInput, normalizeAnswer, markedLetters, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, getVocabByWord
     });
     const settingsViews = createSettingsViews({
         el, button, menuButton, row, say, openTab, render, refresh, budsCard: budsViews.analysisCard,

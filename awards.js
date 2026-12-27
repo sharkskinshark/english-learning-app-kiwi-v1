@@ -56,7 +56,7 @@ function readAwardRecords(vocabulary) {
         longestRightRun: () => {
             let longest = 0;
             let run = 0;
-            Object.values(reviews).flatMap(entry => entry.history).filter(evt => !evt.fromBuds).sort((a, b) => a.ts - b.ts).forEach((evt) => {
+            Object.values(reviews).flatMap(entry => entry.history).filter(evt => !evt.fromBuds && !evt.fromRoutine).sort((a, b) => a.ts - b.ts).forEach((evt) => {
                 run = evt.correct ? run + 1 : 0;
                 longest = Math.max(longest, run);
             });
