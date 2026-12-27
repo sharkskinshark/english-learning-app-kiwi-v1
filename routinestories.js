@@ -332,7 +332,7 @@ const ROUTINE_STORIES = [
                 ['I take out my {communication book} and my {homework}.', '我拿出聯絡簿和作業。']
             ] },
             { picture: 'bed-sign.webp', alt: '大奇異鳥拿筆在聯絡簿上簽名', lines: [
-                ['Mum or Dad reads the communication book and {signs:sign} it with a {pen}.', '媽媽或爸爸看聯絡簿，用筆簽名。']
+                ['Dad reads the communication book and {signs:sign} it with a {pen}.', '爸爸看聯絡簿，用筆簽名。']
             ] },
             { picture: 'bed-timetable.webp', alt: '奇異鳥看著牆上的課表', lines: [
                 ['Then I look at my {timetable}.', '然後我看課表。'],
@@ -364,7 +364,7 @@ const ROUTINE_STORIES = [
             ] }
         ],
         steps: [
-            ['sign', 'Mum or Dad signs my communication book.', '聯絡簿簽名'],
+            ['sign', 'Dad signs my communication book.', '聯絡簿簽名'],
             ['timetable', 'I look at my timetable and pack my bag.', '對照課表整理書包'],
             ['pencil-case', 'I check my pencil case.', '檢查鉛筆盒'],
             ['teeth', 'I brush my teeth.', '刷牙'],
@@ -375,8 +375,8 @@ const ROUTINE_STORIES = [
     {
         id: 'shop-date', title: 'Check the date', zh: '購物篇一：看有效日期', isChoice: true,
         panels: [
-            { picture: 'shop-stores.webp', alt: '奇異鳥和媽媽走在街上，前面有三家便利商店', lines: [
-                ['Mum and I need some food for tomorrow. There are many {convenience stores:convenience store} near our home.', '媽媽和我需要買明天的食物。我們家附近有很多便利商店。'],
+            { picture: 'shop-stores.webp', alt: '奇異鳥和爸爸走在街上，前面有三家便利商店', lines: [
+                ['Dad and I need some food for tomorrow. There are many {convenience stores:convenience store} near our home.', '爸爸和我需要買明天的食物。我們家附近有很多便利商店。'],
                 ['We can go to 7-ELEVEN, Hi-Life or FamilyMart.', '我們可以去 7-ELEVEN、萊爾富或全家。']
             ] },
             { picture: 'shop-basket.webp', alt: '奇異鳥拿著籃子，看購物清單', lines: [
@@ -395,8 +395,8 @@ const ROUTINE_STORIES = [
             { picture: 'shop-soya-milk.webp', alt: '奇異鳥拿著豆漿和優酪乳', lines: [
                 ['Next, I get some {soya milk} and some {drinking yoghurt}. I {check} those dates, too.', '接著，我拿了豆漿和優酪乳。我也檢查它們的日期。']
             ] },
-            { picture: 'shop-past-date.webp', alt: '媽媽指著一瓶過期的飲料', lines: [
-                ['“Look at this one,” says Mum. “The date is past, so we don’t {buy} it.', '媽媽說：「你看這一瓶。日期過了，所以我們不買。'],
+            { picture: 'shop-past-date.webp', alt: '爸爸指著一瓶過期的飲料', lines: [
+                ['“Look at this one,” says Dad. “The date is past, so we don’t {buy} it.', '爸爸說：「你看這一瓶。日期過了，所以我們不買。'],
                 ['Let’s tell the {shop assistant}.”', '我們去告訴店員。」']
             ] },
             { picture: 'shop-close-fridge.webp', alt: '奇異鳥把冰箱門關好，籃子裡有牛奶、豆漿和優酪乳', lines: [
@@ -426,7 +426,7 @@ const ROUTINE_STORIES = [
             ] },
             { picture: 'shop-ways-to-pay.webp', alt: '四種付錢的方法：現金、感應卡、信用卡和手機', lines: [
                 ['There are many ways to pay. Some people pay in {cash}. Some people {tap} an EasyCard.', '付錢的方法很多。有些人付現金，有些人用悠遊卡感應。'],
-                ['Mum sometimes pays with a {credit card} or her phone.', '媽媽有時候用信用卡或手機付錢。']
+                ['Dad sometimes pays with a {credit card} or his phone.', '爸爸有時候用信用卡或手機付錢。']
             ] },
             { picture: 'shop-pocket.webp', alt: '奇異鳥從長褲口袋拿出小錢包', lines: [
                 ['Today I pay in cash. My {purse} is in my {trouser pocket}, so I open the {zip} and take it out.', '今天我付現金。我的錢包在長褲口袋裡，所以我拉開拉鍊，把它拿出來。']
@@ -573,7 +573,7 @@ const ROUTINE_WORDS = {
     'laundry basket': { isEveryday: true, zh: '洗衣籃', syllables: 'laun·dry bas·ket', not: ['faucet', 'body'], meaning: 'You put dirty clothes in this.', emoji: '🧺' },
     // Ready for bed
     lamp: { zh: '檯燈', not: ['pillow', 'homework'] },
-    'communication book': { isEveryday: true, zh: '聯絡簿', syllables: 'com·mu·ni·ca·tion book', not: ['bedroom', 'grass'], meaning: 'Your teacher and your parents write to each other in this.', emoji: '📒' },
+    'communication book': { isEveryday: true, zh: '聯絡簿', syllables: 'com·mu·ni·ca·tion book', not: ['bedroom', 'grass'], meaning: 'Your teacher and your dad write to each other in this.', emoji: '📒' },
     homework: { zh: '回家作業', syllables: 'home·work', not: ['tired', 'bedroom'] },
     sign: { isEveryday: true, zh: '簽名', not: ['brushes', 'closes'], meaning: 'to write your name on something', emoji: '✍️' },
     pen: { zh: '筆', not: ['pillow', 'mirror'] },

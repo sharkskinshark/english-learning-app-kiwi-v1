@@ -2,7 +2,7 @@
 from kit import FORWARD, INK, UP, bubble, circle, kiwi, path, place, room, text, tiles
 
 WALL, FLOOR, SKY = "#eef3e2", "#d8d2c4", "#dff0f6"
-GREEN, PURPLE, RED, BLUE = "#7fc48a", "#c7a3dc", "#d8432f", "#4f8fc4"  # scarves: Mum or Dad is green, the shop assistant purple
+GREEN, PURPLE, RED, BLUE = "#7fc48a", "#c7a3dc", "#d8432f", "#4f8fc4"  # scarves: Dad is green, the shop assistant purple
 GLASSES = circle(20, -52, 15, "none") + path("M35 -52 h12 M5 -54 l-18 -4", width=4)
 APRON = path("M-34 24 C-10 34 24 34 42 18 L52 72 C40 100 -34 104 -52 76 Z", "#e6d7f2") + path("M-14 52 h32 v20 h-32 z", "#ffffff", 4)
 REACH = "M8 26 q50 -26 104 -18 q-22 34 -92 36"  # a wing that takes something, its tip at 112,8
@@ -17,7 +17,7 @@ def child(x, y, scale=.9, **look):
     return bird(x, y, scale, legs=look.pop("legs", "shoes"), **look)
 
 
-def parent(x, y, scale=1.05, **look):
+def dad(x, y, scale=1.05, **look):
     return bird(x, y, scale, GREEN, legs=look.pop("legs", "shoes"), front=GLASSES + look.pop("front", ""), **look)
 
 
@@ -90,7 +90,7 @@ def stores():
     return SKY, "".join([
         circle(464, 36, 18, "#f7b733"), shop(20, "#8a63a8", "STORE", 176), shop(180, "#3f7f86", "STORE", 156), shop(340, "#b3654a", "STORE", 176),
         path("M-10 268 H510 V360 H-10Z", FLOOR), path("M-10 360 H510 V440 H-10Z", "#7c8084"), path("M30 400 h70 M200 400 h70 M370 400 h70", width=8, stroke="#ffffff"),
-        parent(176, 248, .84, wing=UP), child(316, 268, .68)])
+        dad(176, 248, .84, wing=UP), child(316, 268, .68)])
 
 
 def take_basket():
@@ -124,7 +124,7 @@ def get_drinks():
 
 def past_date():
     return WALL, "".join([
-        room(FLOOR), parent(110, 236, 1.05, wing=REACH), milk(262, 262, "3/1", 1.25), path("M226 262 h74", width=6), path("M240 262 v90 M288 262 v90", width=7),
+        room(FLOOR), dad(110, 236, 1.05, wing=REACH), milk(262, 262, "3/1", 1.25), path("M226 262 h74", width=6), path("M240 262 v90 M288 262 v90", width=7),
         path("M296 144 l26 26 M322 144 l-26 26", width=9, stroke=RED), bird(412, 262, .84, flip=True, legs="shoes"), path("M24 34 h92 v80 h-92 z", "#ffffff"), path("M24 34 h92 v22 h-92 z", RED), text(70, 52, 14, "TODAY", "#ffffff"), text(70, 96, 30, "3/3")])
 
 
@@ -140,7 +140,7 @@ def close_fridge():
 def queue():
     return WALL, "".join([
         room(FLOOR), path("M330 40 h150 v60 h-150 z", "#ffffff"), text(405, 80, 26, "PAY HERE"), assistant(428, 206, .84), counter(300, 280), milk(330, 272, "", .8), soya(372, 272, .85), till(420, 272),
-        parent(76, 246, .92), child(206, 262, .84, wing=REACH)])
+        dad(76, 246, .92), child(206, 262, .84, wing=REACH)])
 
 
 def scan():
@@ -208,7 +208,7 @@ def egg_pot(x, y):
 
 def smell():
     return WALL, "".join([
-        room(FLOOR), counter(300, 284), egg_pot(400, 276), steam(370, 166), parent(80, 230, .96), child(216, 256, .86, eye="closed", wing=FORWARD), path("M346 122 q-30 -24 -58 14 q-14 18 -34 14", width=5, stroke="#a9b7bd").replace("/>", DOTS),
+        room(FLOOR), counter(300, 284), egg_pot(400, 276), steam(370, 166), dad(80, 230, .96), child(216, 256, .86, eye="closed", wing=FORWARD), path("M346 122 q-30 -24 -58 14 q-14 18 -34 14", width=5, stroke="#a9b7bd").replace("/>", DOTS),
         path("M20 370 h66 v34 h-66 z", "#7fc4e8", 4), text(53, 394, 16, "SWIM")])
 
 
@@ -224,7 +224,7 @@ def meal_box(x, y, scale=1):
 
 def choose_meal():
     return WALL, "".join([
-        room(FLOOR), fridge(310, 50, 166, meal_box(392, 180, .9), meal_box(392, 292, .9)), parent(110, 236, 1.05, wing=REACH), meal_box(250, 220, .9), path("M218 246 h64 v26 h-64 z", "#fff3a8", 4), text(250, 266, 19, "3/12", "#1f7a3d")])
+        room(FLOOR), fridge(310, 50, 166, meal_box(392, 180, .9), meal_box(392, 292, .9)), dad(110, 236, 1.05, wing=REACH), meal_box(250, 220, .9), path("M218 246 h64 v26 h-64 z", "#fff3a8", 4), text(250, 266, 19, "3/12", "#1f7a3d")])
 
 
 def heat_up():
@@ -243,7 +243,7 @@ def freezer():
 
 def open_lid():
     return WALL, "".join([
-        tiles("#dfe8cf"), room(FLOOR), parent(140, 210, 1.05, legs="none", wing="M8 26 q60 -40 116 -40 q-16 40 -98 62"), path("M30 306 h450 v18 h-450 z", "#c98f55"), path("M60 324 V430 M450 324 V430", width=10), meal_box(310, 280, 1.15), steam(300, 236), place("translate(268 196) rotate(-34)", path("M-54 -6 h108 v12 h-108 z", "#d9eef7", 4)),
+        tiles("#dfe8cf"), room(FLOOR), dad(140, 210, 1.05, legs="none", wing="M8 26 q60 -40 116 -40 q-16 40 -98 62"), path("M30 306 h450 v18 h-450 z", "#c98f55"), path("M60 324 V430 M450 324 V430", width=10), meal_box(310, 280, 1.15), steam(300, 236), place("translate(268 196) rotate(-34)", path("M-54 -6 h108 v12 h-108 z", "#d9eef7", 4)),
         bird(436, 236, .76, flip=True, legs="none"), path("M400 306 h80", width=5)])
 
 
