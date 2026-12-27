@@ -6,10 +6,12 @@ const REWARDS_KEY = 'englishAppRewards'; // { rewards: { id: {...} }, requests: 
 const PARENT_PIN_KEY = 'englishAppParentPin'; // stays on this device, never synced
 
 // Doing all four parts of a day once gives POINTS_FULL_DAY, right or wrong. What was right,
-// or better than before, gives a bonus on top. The three parts in MUST_DO are asked for every day.
+// or better than before, gives a bonus on top. The parts in MUST_DO are asked for every
+// day, 日常生活 on school days too.
 const POINTS_FULL_DAY = 50;
 const BONUS_DAILY_MAX = 30;
 const MUST_DO = ['today', 'buds', 'verbs'];
+const getMustDo = (date = getLocalDateKey()) => (isSchoolDay(date) ? [...MUST_DO, 'routine'] : MUST_DO);
 const POINT_RULES = {
     rounds: 20, // the first finished round of a day
     again: 5, // the second one, later ones earn nothing
@@ -17,7 +19,7 @@ const POINT_RULES = {
     corrected: { each: 1, dailyMax: 5 },
     fixed: { each: 3, dailyMax: 15 },
     mastered: { each: 5, dailyMax: 15 },
-    week: { days: 4, points: 20 }, // days with every part of MUST_DO
+    week: { days: 4, points: 20 }, // days with every must-do part
     buds: 10, // the daily Spelling Buds, once a day
     budsClean: { each: 1, dailyMax: 5 }, // words without a wrong guess
     cards: 5, // all flashcards of a week, once a week
@@ -153,7 +155,8 @@ function getPointsByDay(entries = getPointsEntries()) {
         addCounted(date, 'budsClean', day.clean.length);
     });
     Object.entries(getRoutineData().days).forEach(([date, day]) => {
-        if (isRoutineDay(day)) add(date, 'routine', getPointRules(date).routine);
+        const stories = hasNewPointRules(date) ? ROUTINE_STORIES.filter(story => isStoryOfDay(story, date)) : ROUTINE_STORIES;
+        if (isRoutineDay(day, stories)) add(date, 'routine', getPointRules(date).routine);
     });
     const verbs = getVerbsData();
     Object.entries(verbs.days).forEach(([date, day]) => {
@@ -186,7 +189,7 @@ function getPointsByDay(entries = getPointsEntries()) {
 const isPartDone = (id, day = {}) => !!day[POINT_AREAS.find(area => area.id === id).done];
 
 // A day that counts for the goal of the week.
-const isGoalDay = (date, byDay) => (hasNewPointRules(date) ? MUST_DO : ['today']).every(id => isPartDone(id, byDay[date]));
+const isGoalDay = (date, byDay) => (hasNewPointRules(date) ? getMustDo(date) : ['today']).every(id => isPartDone(id, byDay[date]));
 
 // The days that count for the goal, by the first day of their week. Weeks run from Saturday to
 // Friday, like the counting of the points. In the week in which the rules change, days from
@@ -225,9 +228,9 @@ function suggestPractice(today = getLocalDateKey(), byDay = getPointsByDay()) {
     const saturday = getReportSaturday(today);
     const missing = DAILY_AREAS.filter(({ id }) => !isPartDone(id, byDay[today]));
     const daysThisWeek = id => Object.keys(byDay).filter(date => date >= saturday && date <= today && isPartDone(id, byDay[date])).length;
-    const mustDo = missing.filter(({ id }) => MUST_DO.includes(id)).sort((a, b) => daysThisWeek(a.id) - daysThisWeek(b.id));
+    const mustDo = missing.filter(({ id }) => getMustDo(today).includes(id)).sort((a, b) => daysThisWeek(a.id) - daysThisWeek(b.id));
     const area = mustDo[0] || missing[0];
-    return area ? { area, isMustDo: MUST_DO.includes(area.id), points: getPointRules(today)[area.done], days: daysThisWeek(area.id) } : null;
+    return area ? { area, isMustDo: getMustDo(today).includes(area.id), points: getPointRules(today)[area.done], days: daysThisWeek(area.id) } : null;
 }
 
 /* ---------- Rewards ---------- */

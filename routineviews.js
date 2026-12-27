@@ -259,7 +259,9 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             next
                 ? button(next === ROUTINE_PARTS[0] ? '開始練習' : '繼續練習', () => start(next), 'primary')
                 : [el('p', {}, '這篇今天練完了。明天換下一篇。'), button('再練一次', () => start(ROUTINE_PARTS[0]))],
-            el('p.soft', {}, `三個練習都完成，得到 ${POINT_RULES.routine} 點，一天一次。`));
+            el('p.soft', {}, isStoryOfDay(story)
+                ? `${isSchoolDay() ? '這篇算今天的必練。' : ''}三個練習都完成，得到 ${POINT_RULES.routine} 點，一天一次。`
+                : '這篇可以練，但上學日沒有點數。想拿點數，請換一篇標著「算今天的必練」的短文。'));
     }
 
     function choiceView() {
@@ -268,9 +270,10 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
         const stories = [today, ...ROUTINE_STORIES.filter(each => each !== today)];
         return [
             el('.row', {}, el('h1', {}, '選一篇短文'), button('回今天', () => openTab('today'), 'plain')),
-            el('p', {}, '每篇都可以讀，也可以練習。'),
+            el('p', {}, isSchoolDay() ? '每篇都可以讀，也可以練習。上學日要練標著「算今天的必練」的短文，才有點數。' : '每篇都可以讀，也可以練習。'),
             el('.stories', {}, stories.map(each => el('button', { type: 'button', onclick: () => { openStory(each); render(); window.scrollTo(0, 0); } },
                 comic(each.panels[0]), el('span', {}, each.zh), el('span.soft', { lang: 'en' }, each.title), getNote(each) && el('strong', {}, getNote(each)),
+                isSchoolDay() && isStoryOfDay(each) && el('span.soft', {}, '算今天的必練'),
                 hasStageThings(each.id) && el('span.has-stage', {}, '有 3D 小舞台'))))
         ];
     }
@@ -477,7 +480,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
         return [
             el('h1', {}, `${story.zh}練完了`),
             kiwiLane(),
-            pointsEarnedCard(game.pointsBefore, '日常生活的點數一天算一次，今天已經拿過了。'),
+            pointsEarnedCard(game.pointsBefore, isStoryOfDay(story, game.date) ? '日常生活的點數一天算一次，今天已經拿過了。' : '上學日要練標著「算今天的必練」的短文，才有點數。'),
             missed.length > 0 && el('section.card', {}, el('h2', {}, '下次會先出這些字'), el('p', { lang: 'en' }, missed.join('、')), el('p.soft', {}, '拼錯的字也放進「筆記」了。')),
             button('去打勾：今天做到的事', leave, 'primary')
         ];

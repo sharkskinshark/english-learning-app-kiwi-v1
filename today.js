@@ -322,7 +322,7 @@
             el('.days', {}, week.map(day => el(`.day${day.isDone ? '.done' : ''}${day.isToday ? '.now' : ''}`,
                 { role: 'img', 'aria-label': `星期${day.name}，${describePractice(day.isDone, day.minutes)}` },
                 el('span', {}, day.name), el('i', {}, day.isDone && (day.minutes || '✓'))))),
-            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再有 ${missing} 天做完三項必練，就達到本週目標。` : '本週目標達成了。'));
+            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再有 ${missing} 天做完當天的必練，就達到本週目標。` : '本週目標達成了。'));
     }
 
     function todayView() {
