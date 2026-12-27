@@ -12,7 +12,7 @@
     const KIND_LABELS = { mistake: '以前錯過的字', learned: '複習學過的 Flyers 字', warmup: 'Movers 保溫', new: 'Flyers 新字', topic: '這個主題的字' };
     const TABS = [['today', '今天'], ['notes', '筆記'], ['progress', '紀錄'], ['points', '點數'], ['settings', '設定']];
     // Pages that open from a tab, and the tab that stays marked.
-    const SUB_PAGES = { weekly: 'progress', cards: 'notes', verbinfo: 'today', verbprogress: 'progress', topics: 'today', holiday: 'today', badges: 'today', analysis: 'settings', reports: 'settings', ranking: 'settings', routines: 'today' };
+    const SUB_PAGES = { weekly: 'progress', cards: 'notes', verbinfo: 'today', verbprogress: 'progress', topics: 'today', more: 'today', holiday: 'today', badges: 'today', analysis: 'settings', reports: 'settings', ranking: 'settings', routines: 'today' };
     const FILTERS = [['', '全部'], ['sound', '發音'], ['spelling', '拼法'], ['order', '順序'], ['meaning', '意思']];
     const MODES = [['spelling', '聽發音拼字'], ['meaning', '看字選意思']];
 
@@ -138,9 +138,8 @@
       .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
       .badge { align-content: start; justify-items: center; text-align: center; gap: 4px; padding: 14px 10px; border: 2px solid transparent; }
       .badge.earned { background: #fff8d6; border-color: #e0b400; }
-      .badge .figure, .shelf { font-size: 40px; line-height: 1.25; }
+      .badge .figure { font-size: 40px; line-height: 1.25; }
       .badge:not(.earned) .figure { filter: grayscale(1); opacity: .45; }
-      .shelf { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 30px; }
       .meter { justify-self: stretch; height: 8px; border-radius: 4px; background: #dbe8c8; overflow: hidden; }
       .meter i { display: block; height: 100%; border-radius: 4px; background: var(--green); }
       .award { justify-self: stretch; text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; }
@@ -156,6 +155,18 @@
         padding: 6px max(8px, calc(50vw - 300px)) calc(8px + env(safe-area-inset-bottom)); }
       nav button { padding: 0; border: 0; min-height: 52px; font-weight: 700; }
       nav [aria-current] { background: #d4e6b8; }
+      /* The day's practice and the shortcuts on 今天: all of it fits on one iPhone screen. */
+      .step { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 4px 0;
+        text-align: left; border: 0; border-top: 1px solid #dbe8c8; border-radius: 0; }
+      .step > i { width: 26px; height: 26px; border: 2px solid #6f9a35; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; }
+      .step.done > i { background: var(--green); border-color: var(--green); color: #fff; }
+      .step:disabled { opacity: 1; }
+      .shortcuts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+      .shortcuts > * { grid-column: span 3; }
+      .shortcuts > .narrow { grid-column: span 2; }
+      .shortcut { display: grid; align-content: center; min-height: 48px; padding: 2px 12px; text-align: left; line-height: 1.35; }
+      .shortcut.fresh { background: #fff3bf; border-color: #e0b400; }
+      .step .soft, .shortcut .soft { font-weight: 400; }
       .totals { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid #dbe8c8; }
       .figures { display: flex; flex-wrap: wrap; gap: 0 24px; font-size: 18px; }
       .figures b { font-size: 40px; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -164,6 +175,7 @@
       @media (max-width: 699px) {
         .app.typing { padding-top: calc(8px + env(safe-area-inset-top)); }
         .typing main, .typing .grid { gap: 6px; }
+        .lane { height: 80px; }
         .typing .card > .soft { font-size: 13px; line-height: 1.3; }
         .typing .blanks { font-size: 22px; line-height: 1.3; }
         .typing .card > label { line-height: 1.3; }
@@ -175,8 +187,18 @@
         .typing .answer { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
         .typing .answer input { font-size: 24px; letter-spacing: 1px; height: 52px; padding: 0 10px; }
       }
+      /* A phone, or an iPad on its side. Opened from the home screen, they keep space free above and below. */
+      @media (max-width: 699px), (max-height: 850px) {
+        .app.today { padding-top: calc(10px + env(safe-area-inset-top)); }
+        .today main { gap: 9px; }
+        .today .card { padding: 12px 16px 6px; gap: 9px; }
+      }
       @media (min-width: 700px) {
         .cols { grid-template-columns: 1fr 1fr; align-items: start; }
+        .shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .shortcuts.many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .shortcuts > *, .shortcuts > .narrow { grid-column: auto; }
+        .shortcut { min-height: 58px; }
         .topic-list { grid-template-columns: 1fr 1fr; }
         .cols > .tall { grid-row: span 2; }
         .word { font-size: 38px; }
@@ -334,27 +356,77 @@
     function todayView() {
         if (!Object.keys(vocab).length) return [el('h1', {}, '今天的練習'), el('.card', {}, el('p', {}, '單字正在載入。如果等很久，請重新整理。'))];
         collectAwards(vocab); // from another device, or from before the badges were back
-        const plan = planTodayRound(vocab);
-        const count = kind => plan.words.filter(item => item.kind === kind).length;
-        const waiting = getNotebookEntries().filter(entry => !entry.mastered);
+        const { words } = planTodayRound(vocab);
+        const unmastered = getNotebookEntries().filter(entry => !entry.mastered);
         const holidays = listActiveHolidays();
-        const mayBeAsked = [...plan.words, ...waiting].map(item => item.word);
+        const mayBeAsked = [...words, ...unmastered].map(item => item.word);
+        const settled = getSettledWeek();
+        const badges = listBadges(vocab);
+        const { days, minutes } = sumPractice();
+        const hours = Math.floor(minutes / 60);
+        const time = [hours > 0 && `${hours} 小時`, hours < 100 && `${minutes % 60} 分`].filter(Boolean).join(' ');
+        // No spellings here: these words may come up as soon as a round starts.
+        const shortcuts = [
+            settled.isOpen && shortcut('本週結算', `${settled.points} 點`, pointsViews.openRewards, '.fresh'),
+            hasUnseenReport() && shortcut('每週總統計', '看字卡', budsViews.openReport, '.fresh'),
+            ...holidays.map(id => shortcut(`${EVENTS[id].name} ${EVENTS[id].emoji}`, `${EVENTS[id].words.length} 個單字`, () => openHoliday(id))),
+            shortcut('這週做完必練', `${countGoalDays()} / ${WEEK_GOAL_DAYS} 天`, () => openTab('progress')),
+            shortcut('我的徽章', `${badges.filter(badge => badge.earned).length} / ${badges.length} 個`, () => openTab('badges')),
+            shortcut('累積練習', `${days} 天 ${time}`, () => openTab('progress')),
+            shortcut('更多練習', unmastered.length > 0 ? `${unmastered.length} 個字還沒記牢` : '選主題、動詞教室', () => openTab('more'))
+        ].filter(Boolean);
         return [
             el('.row', {}, el('h1', {}, '今天的練習'), button(`${getPointsBalance().available} 點`, () => openTab('points'), 'pill')),
             kiwiLane(),
             !isMemorialDay() && holidays.filter(id => !EVENTS[id].solemn).map(id => holidayMarquee(el, id, mayBeAsked)),
-            budsViews.reportCard(),
-            pointsViews.settledNote(),
-            el('.grid.cols', {},
-                el('.grid', {}, pointsViews.checklist(), el('section.card', {},
-                    totalsPanel(),
-                    ['mistake', 'learned', 'warmup', 'new'].filter(count).map(kind => row(KIND_LABELS[kind], `${count(kind)} 個`)),
-                    plan.words.length > 0
-                        ? button('開始今天的練習', () => startRound(plan.words, TODAY), 'primary')
-                        : el('p', {}, '今天沒有要練的字，明天再來。'),
-                    plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`))),
-                // No spellings here: these words may come up as soon as a round starts.
-                el('.grid', {}, budsViews.todayCard(), verbsViews.todayCard(), routineViews.todayCard(), holidays.map(holidayCard), extraCard(waiting.length), weekCard(), badgesCard()))
+            dayCard(words.length),
+            shortcutGrid(shortcuts)
+        ];
+    }
+
+    const shortcut = (label, value, onclick, kind = '') => el(`button.shortcut${kind}`, { type: 'button', onclick },
+        el('span.soft', {}, label), el('span', {}, value));
+
+    // Never more than three lines on a phone: with over six, the first ones stand three in a line.
+    function shortcutGrid(items) {
+        const extra = Math.max(0, items.length - 6);
+        items.slice(0, extra * 3).forEach(item => item.classList.add('narrow'));
+        return el(`.shortcuts${extra ? '.many' : ''}`, {}, items);
+    }
+
+    // The parts of the day. The big button always starts the next one that is not done.
+    function dayCard(wordCount) {
+        const day = getPointsByDay()[getLocalDateKey()] || {};
+        const budsCount = planBudsWords(vocab).length;
+        const details = {
+            today: wordCount > 0 ? `${wordCount} 個字` : '今天沒有要練的字',
+            buds: `${budsCount} 個字`,
+            verbs: getVerbsData().check ? `第 ${planVerbRound(vocab).stage} 關` : '先做小檢查',
+            routine: getRoutineStoryOfDay().zh
+        };
+        const isEmpty = id => (id === 'today' && wordCount === 0) || (id === 'buds' && budsCount === 0);
+        const next = DAILY_AREAS.find(({ id }) => !isPartDone(id, day) && !isEmpty(id));
+        const mustDo = getMustDo();
+        const mustDoLeft = mustDo.filter(id => !isPartDone(id, day)).length;
+        const points = getDonePoints(day);
+        return el('section.card', {},
+            row(mustDoLeft > 0 ? `還有 ${mustDoLeft} 項必練` : points < POINTS_FULL_DAY ? '必練都完成了！' : '今天全部完成了！', `${points} / ${POINTS_FULL_DAY} 點`),
+            el('.meter.tall', { 'aria-hidden': 'true' }, el('i', { style: `width: ${points / POINTS_FULL_DAY * 100}%` })),
+            next && button(`開始：${next.name}`, startPart[next.id], 'primary'),
+            el('div', {}, DAILY_AREAS.map(({ id, name }) => {
+                const isDone = isPartDone(id, day);
+                return el(`button.step${isDone ? '.done' : ''}`, { type: 'button', disabled: isEmpty(id), onclick: startPart[id] },
+                    el('i', { 'aria-hidden': 'true' }, isDone && '✓'),
+                    el('span', {}, el('strong', {}, name), !mustDo.includes(id) && el('span.soft', {}, '（選練）')),
+                    el('span.soft', {}, isDone ? '完成了' : details[id]));
+            })));
+    }
+
+    function moreView() {
+        const waiting = getNotebookEntries().filter(entry => !entry.mastered).length;
+        return [
+            el('.row', {}, el('h1', {}, '更多練習'), button('回今天', () => openTab('today'), 'plain')),
+            el('.grid.cols', {}, extraCard(waiting), verbsViews.todayCard(), budsViews.todayCard(), routineViews.todayCard())
         ];
     }
 
@@ -370,26 +442,11 @@
         openTab('holiday');
     }
 
-    // Like the round above it, this names no words: they may be asked right after.
-    const holidayCard = id => el('section.card', {},
-        el('h2', {}, `${EVENTS[id].solemn ? '' : '現在的節日單字：'}${EVENTS[id].name} ${EVENTS[id].emoji}`),
-        EVENTS[id].solemn && el('p.soft', { lang: 'en' }, EVENTS[id].title),
-        menuButton('看單字、聽發音、練習', `${EVENTS[id].words.length} 個`, () => openHoliday(id)),
-        EVENTS[id].challenges.length > 0 && row('節日挑戰', `完成 ${listHolidayChallenges(id).filter(item => item.earned).length} / ${EVENTS[id].challenges.length}`));
-
     /* ---------- Badges and challenges ---------- */
 
     const meter = ({ count, goal }) => el('.meter', { 'aria-hidden': 'true' }, el('i', { style: `width: ${Math.round(count / goal * 100)}%` }));
     const awardName = ({ name, title }) => el('span', {}, el('strong', {}, name), ' ', el('span.soft', { lang: 'en' }, title));
     const awardFigure = ({ emoji }) => el('span.figure', { 'aria-hidden': 'true' }, emoji);
-
-    function badgesCard() {
-        const badges = listBadges(vocab);
-        const earned = badges.filter(badge => badge.earned);
-        return el('section.card', {}, el('h2', {}, '我的徽章'),
-            earned.length > 0 && el('.shelf', { 'aria-hidden': 'true' }, earned.map(badge => el('span', {}, badge.emoji))),
-            menuButton('看徽章和怎麼得到', `${earned.length} / ${badges.length}`, () => openTab('badges')));
-    }
 
     function badgesView() {
         const badges = listBadges(vocab);
@@ -909,6 +966,7 @@
         const compare = (label, pick) => el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, pick(previous)), el('td', {}, pick(current)));
         return [
             el('h1', {}, '練習紀錄'),
+            el('.grid.cols', {}, el('section.card', {}, totalsPanel()), weekCard()),
             el('.grid.cols', {}, budsViews.progressCard(), verbsViews.progressCard()),
             el('.grid.cols', {},
                 calendarCard(),
@@ -1193,13 +1251,13 @@
     });
     // Practices that take the whole screen, without the menu.
     const isPlaying = () => budsViews.isPlaying() || verbsViews.isPlaying() || routineViews.isPlaying();
-    // Starts a part of the day from the list on 今天 or from 點數.
+    // Starts a part of the day from 今天, the drawer or 點數. 日常生活 opens on the cards of all stories.
     const startPart = {
         today: () => {
             const { words } = planTodayRound(vocab);
             if (words.length) startRound(words, TODAY);
         },
-        buds: () => budsViews.startToday(), verbs: () => verbsViews.startToday(), routine: () => routineViews.startToday()
+        buds: () => budsViews.startToday(), verbs: () => verbsViews.startToday(), routine: () => routineViews.chooseStory()
     };
     const pointsViews = createPointsViews({
         el, button, row, render, choices, shortDate, find: selector => root.querySelector(selector),
@@ -1217,7 +1275,7 @@
         openRewards: () => { parentFrom = 'settings'; openTab('parent'); }
     });
     const VIEWS = {
-        round: roundView, account: accountView, today: todayView, topics: topicsView, holiday: holidayView, badges: badgesView, notes: notesView,
+        round: roundView, account: accountView, today: todayView, topics: topicsView, more: moreView, holiday: holidayView, badges: badgesView, notes: notesView,
         progress: progressView, points: pointsViews.view, parent: parentView, ...budsViews.views, ...verbsViews.views, ...routineViews.views, ...settingsViews
     };
 
