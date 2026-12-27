@@ -1,0 +1,115 @@
+// 日常生活: the records of the stories in routinestories.js. What was practised, which words
+// went wrong and which steps of the real day were ticked off. routineviews.js draws the screens.
+const ROUTINES_KEY = 'englishAppRoutines'; // { days: { date: { parts: ['morning:order'], ticks: { 'morning:teeth': [1, ts] } } }, answers: { word: [answer] } }
+// answer: { ts, part: 'gaps' | 'spelling', right }. Only the first try of a question is kept.
+const ROUTINE_ANSWER_LIMIT = 60; // per word
+const ROUTINE_PARTS = ['order', 'gaps', 'spelling'];
+const ROUTINE_GAPS = 6;
+const ROUTINE_SPELLINGS = 4;
+
+function getRoutineData() {
+    const { days = {}, answers = {} } = readStoredObject(ROUTINES_KEY);
+    return { days, answers };
+}
+
+function mergeRoutineData(localValue, remoteValue) {
+    const merged = { days: {}, answers: {} };
+    [remoteValue, localValue].forEach((data) => {
+        Object.entries(data?.days || {}).forEach(([date, { parts = [], ticks = {} }]) => {
+            const day = merged.days[date] ||= { parts: [], ticks: {} };
+            day.parts = [...new Set([...day.parts, ...parts])].sort();
+            // A tick can be taken off again, so the later change wins.
+            Object.entries(ticks).forEach(([step, tick]) => {
+                if (!day.ticks[step] || tick[1] > day.ticks[step][1]) day.ticks[step] = tick;
+            });
+        });
+        Object.entries(data?.answers || {}).forEach(([word, answers]) => {
+            const byTime = new Map([...(merged.answers[word] || []), ...answers].map(answer => [`${answer.ts}:${answer.part}`, answer]));
+            merged.answers[word] = [...byTime.values()].sort((a, b) => a.ts - b.ts).slice(-ROUTINE_ANSWER_LIMIT);
+        });
+    });
+    return merged;
+}
+
+const saveRoutines = changes => writeStoredObject(ROUTINES_KEY, mergeRoutineData(changes, getRoutineData()));
+
+/* ---------- Words ---------- */
+
+const listRoutineWordsOf = story => [...new Set(story.panels.flatMap(panel => panel.lines)
+    .flatMap(([line]) => splitRoutineLine(line)).map(part => part.word).filter(Boolean))];
+
+// A word that is also in vocab.json keeps the meaning and the picture that it has there.
+function findRoutineWord(word, vocabWord) {
+    const entry = Object.hasOwn(ROUTINE_WORDS, word) ? ROUTINE_WORDS[word] : null;
+    if (!entry) return vocabWord;
+    const { zh, syllables, not, meaning, emoji, picture, isEveryday } = entry;
+    return { word, meaning, emoji, picture, ...vocabWord, zh, syllables, not, isEveryday };
+}
+
+// Words that a story has shown today: spelling them in 今天 right after would prove nothing.
+const getRoutineWordsOn = date => ROUTINE_STORIES
+    .filter(story => getRoutineData().days[date]?.parts.some(part => part.startsWith(`${story.id}:`))).flatMap(listRoutineWordsOf);
+
+/* ---------- Today's practice ---------- */
+
+const hasRoutinePart = (storyId, part, date = getLocalDateKey()) => !!getRoutineData().days[date]?.parts.includes(`${storyId}:${part}`);
+const getNextRoutinePart = (storyId, date = getLocalDateKey()) => ROUTINE_PARTS.find(part => !hasRoutinePart(storyId, part, date)) || '';
+const finishRoutinePart = (storyId, part, date) => saveRoutines({ days: { [date]: { parts: [`${storyId}:${part}`] } } });
+const isRoutineDay = ({ parts = [] }) => ROUTINE_STORIES.some(({ id }) => ROUTINE_PARTS.every(part => parts.includes(`${id}:${part}`)));
+
+// Words that went wrong last time come first, then those that were not asked for the longest time.
+function sortByNeed(words, part) {
+    const { answers } = getRoutineData();
+    const last = word => (answers[word] || []).filter(answer => answer.part === part).at(-1);
+    const wasWrong = word => (last(word)?.right === false ? 1 : 0);
+    return shuffled(words).sort((a, b) => wasWrong(b) - wasWrong(a) || (last(a)?.ts || 0) - (last(b)?.ts || 0));
+}
+
+// One gap in a sentence, in the order of the story.
+function planRoutineGaps(story) {
+    const lines = story.panels.flatMap(panel => panel.lines.map(line => ({ panel, line, words: splitRoutineLine(line[0]).filter(part => part.word) })));
+    const gaps = [];
+    sortByNeed(listRoutineWordsOf(story), 'gaps').forEach((word) => {
+        if (gaps.length === ROUTINE_GAPS) return;
+        const at = lines.findIndex(({ words }, i) => words.some(part => part.word === word) && !gaps.some(gap => gap.at === i));
+        if (at < 0) return;
+        const { text } = lines[at].words.find(part => part.word === word);
+        gaps.push({ at, word, text, panel: lines[at].panel, line: lines[at].line, choices: shuffled([text, ...ROUTINE_WORDS[word].not]) });
+    });
+    return gaps.sort((a, b) => a.at - b.at);
+}
+
+const planRoutineSpelling = story => sortByNeed(listRoutineWordsOf(story), 'spelling').slice(0, ROUTINE_SPELLINGS);
+
+function recordRoutineAnswer(word, part, right) {
+    logSessionAnswer(word, { mode: 'routine', correct: right });
+    saveRoutines({ answers: { [word]: [{ ts: Date.now(), part, right }] } });
+}
+
+// The word was in the story a moment ago. So a right answer counts as hinted and is no recall,
+// but a wrong one puts the word into 筆記 and brings it back tomorrow.
+function recordRoutineSpelling(item, typed, right, questionKey) {
+    recordRoutineAnswer(item.word, 'spelling', right);
+    saveForReview(item, right, { mode: 'spelling', phase: 'review', hinted: true, typedAnswer: typed, questionKey });
+    if (!right && typed) {
+        const cause = suggestMistakeCause(item.word, typed);
+        if (cause) saveMistakeCause(item.word, cause, cause);
+    }
+}
+
+/* ---------- Steps of the real day ---------- */
+
+const isTicked = (storyId, step, date = getLocalDateKey()) => !!getRoutineData().days[date]?.ticks[`${storyId}:${step}`]?.[0];
+
+function tickRoutineStep(storyId, step, isDone, date) {
+    if (saveRoutines({ days: { [date]: { ticks: { [`${storyId}:${step}`]: [isDone ? 1 : 0, Date.now()] } } } })) scheduleAccountSync();
+}
+
+const countTicks = (story, date = getLocalDateKey()) => story.steps.filter(([step]) => isTicked(story.id, step, date)).length;
+
+// Monday to Friday of this week. On a weekend, of the week that has just ended.
+function getRoutineWeek(today = getLocalDateKey()) {
+    const [year, month, day] = today.split('-').map(Number);
+    const monday = addDays(today, -((new Date(year, month - 1, day).getDay() + 6) % 7));
+    return ['一', '二', '三', '四', '五'].map((name, i) => ({ name, date: addDays(monday, i) }));
+}

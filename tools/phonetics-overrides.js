@@ -10,6 +10,7 @@ const OVERRIDES = {
   funfair: 'F AH1 N F EH2 R', pyjamas: 'P AH0 JH AA1 M AH0 Z', yoghurt: 'Y OW1 G ER0 T',
   "chemist's": 'K EH1 M IH0 S T S', maths: 'M AE1 TH S', snowboarding: 'S N OW1 B AO2 R D IH0 NG',
   motorway: 'M OW1 T ER0 W EY2', sandcastle: 'S AE1 N D . K AE2 S AH0 L', sparkler: 'S P AA1 R K L ER0',
+  muesli: 'M Y UW1 Z L IY0', // Merriam-Webster and Oxford list it with s and with z
   // Homographs
   wind: 'W IH1 N D', live: 'L IH1 V', read: 'R IY1 D', close: 'K L OW1 Z', use: 'Y UW1 Z',
   // Letters and abbreviations

@@ -1056,5 +1056,18 @@ const WORD_PHONETICS = {
   "blessing": ["ˋblɛsɪŋ","b:b l:l e:ɛ ss:s i:ɪ ng:ŋ"],
   "tradition": ["trəˋdɪʃən","t:t r:r a:ə d:d i:ɪ ti:ʃ o:ə n:n"],
   "candle": ["ˋkændḷ","c:k a:æ n:n d:d le:ḷ"],
-  "surprise": ["sɚˋpraɪz","s:s ur:ɚ p:p r:r i:aɪ se:z"]
+  "surprise": ["sɚˋpraɪz","s:s ur:ɚ p:p r:r i:aɪ se:z"],
+  "wake up": ["wek ʌp","w:w a:e k:k e: _ u:ʌ p:p"],
+  "get up": ["gɛt ʌp","g:g e:ɛ t:t _ u:ʌ p:p"],
+  "teeth": ["tiθ","t:t ee:i th:θ"],
+  "muesli": ["ˋmjuzli","m:m ue:ju s:z l:l i:i"],
+  "boiled egg": ["bɔɪld ɛg","b:b oi:ɔɪ l:l ed:d _ e:ɛ gg:g"],
+  "put on": ["pʊt ɑn","p:p u:ʊ t:t _ o:ɑ n:n"],
+  "lunch bag": ["lʌntʃ bæg","l:l u:ʌ n:n ch:tʃ _ b:b a:æ g:g"],
+  "school bag": ["skul bæg","s:s ch:k oo:u l:l _ b:b a:æ g:g"],
+  "stop": ["stɑp","s:s t:t o:ɑ p:p"],
+  "wait": ["wet","w:w ai:e t:t"],
+  "green man": ["grin mæn","g:g r:r ee:i n:n _ m:m a:æ n:n"],
+  "carefully": ["ˋkɛrfəli","c:k are:ɛr f:f u:ə ll:l y:i"],
+  "crossing": ["ˋkrɔsɪŋ","c:k r:r o:ɔ ss:s i:ɪ ng:ŋ"]
 };

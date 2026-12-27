@@ -263,11 +263,11 @@ function planTodayRound(vocabulary, today = getLocalDateKey()) {
     const all = listVocabWords(vocabulary);
     const byWord = new Map(all.map(item => [item.word, item]));
     const reviews = getReviewWords();
-    // Seen in Spelling Buds a moment ago, so spelling them today would prove nothing.
-    const seenToday = new Set(getBudsWordsOn(today));
+    // Seen in Spelling Buds or 日常生活 a moment ago, so spelling them today would prove nothing.
+    const seenToday = new Set([...getBudsWordsOn(today), ...getRoutineWordsOn(today)]);
     const scheduled = Object.values(reviews).filter(entry => !seenToday.has(entry.word)).map((entry) => {
         const { word, meaning, emoji } = entry;
-        return { ...(byWord.get(word) || { word, meaning, emoji }), ...getWordSchedule(entry.history), lastSeen: entry.lastSeen };
+        return { ...(findRoutineWord(word, byWord.get(word)) || { word, meaning, emoji }), ...getWordSchedule(entry.history), lastSeen: entry.lastSeen };
     });
     const isDue = item => item.due && item.due <= today;
     const byDue = (a, b) => a.due.localeCompare(b.due) || b.misses - a.misses;
@@ -327,7 +327,7 @@ function planWeakRound(vocabulary, entries, today = getLocalDateKey()) {
         .sort((a, b) => isDue(b) - isDue(a) || a.lastSeen - b.lastSeen)
         .slice(0, EXTRA_ROUND_SIZE)
         .map(({ word, meaning, emoji, recalls }) => {
-            const item = { ...(byWord.get(word) || { word, meaning, emoji }), recalls };
+            const item = { ...(findRoutineWord(word, byWord.get(word)) || { word, meaning, emoji }), recalls };
             return { ...item, kind: 'mistake', fromMeaning: asksFromMeaning(item, 'mistake') };
         });
 }
