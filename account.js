@@ -35,10 +35,12 @@ function reloadWithoutIntro() {
 
 // null: nothing to ask, the learner can practise. Otherwise what today.js shows instead:
 // { kind: 'sign-in', message, trial, optional }, { kind: 'first', profile, records }
-// or { kind: 'loading', message }
+// { kind: 'sign-out' } or { kind: 'loading', message }
 let accountScreen = null;
 let accountStatus = { text: '', failed: false }; // the line in 設定 that says how the account is doing
 let signingOut = false;
+let isSignedOut = false; // known, not only still being looked up
+let isDemo = false; // on a preview, which cannot sign in: shows how the app looks with an account
 let lastSyncedAt = 0;
 let failedTries = 0;
 let retryTimer = 0;
@@ -62,20 +64,31 @@ const getActiveProfile = () => loadIdentityStore()[localStorage.getItem(ACTIVE_I
 
 // What 設定 shows about the account.
 function getAccountInfo() {
+    if (isDemo) return { text: '這是示範，沒有真的登入，也不會上傳。', failed: false, signedIn: true, signingOut: false, nickname: '示範帳號', email: 'example@gmail.com' };
     const { backendEnabled, signedIn } = backendAuthState;
     const profile = isRegisteredSession() ? getActiveProfile() : null;
     return {
         ...accountStatus, signedIn, signingOut,
         canSignIn: backendEnabled && !signedIn,
+        isSignedOut,
         nickname: profile?.nickname || '',
         email: profile?.googleEmail || '',
         hasGuestRecords: signedIn && hasParkedRecords(GUEST_OWNER)
     };
 }
 
-// From 設定, for someone who practises without an account.
+// For someone who practises without an account.
 function askToSignIn() {
-    setAccountScreen({ kind: 'sign-in', message: '', trial: false, optional: !SIGN_IN_REQUIRED });
+    const trial = !backendAuthState.backendEnabled;
+    setAccountScreen({ kind: 'sign-in', message: '', trial, optional: !trial && !SIGN_IN_REQUIRED });
+}
+
+// A child can touch the button by accident, so it asks first.
+const askToSignOut = () => setAccountScreen({ kind: 'sign-out' });
+
+function startDemo() {
+    isDemo = true;
+    startTrial();
 }
 
 /* ---------- Whose records are in this browser ---------- */
@@ -107,10 +120,11 @@ function addParkedRecords(owner) {
     localStorage.removeItem(key);
 }
 
-// The older version left days, points or totals behind without a list of rounds.
+// The older version left days, points or totals behind without a list of rounds. Spelling
+// Buds, verbs and 日常生活 keep their days in their own records.
 function hasPracticeRecords() {
     return sumPractice().days > 0 || Object.keys(getRewardData().rewards).length > 0
-        || [getReviewWords(), getProgress(), getPointsEntries()].some(records => Object.keys(records).length > 0);
+        || [getReviewWords(), getProgress(), getPointsEntries(), getBudsData().days, getVerbsData().days, getRoutineData().days].some(records => Object.keys(records).length > 0);
 }
 
 function describeRecords() {
@@ -145,6 +159,7 @@ function showSignedOut(message = '') {
     backendAuthState.user = null;
     setRegisteredSession(false);
     const trial = !backendAuthState.backendEnabled;
+    isSignedOut = true;
     setAccountStatus(message || (trial
         ? '這個網址不能用 Google 登入，紀錄只留在這個瀏覽器。'
         : '用 Gmail 登入後，紀錄會自動存到帳號，換 iPhone 或 iPad 都能接著練。'), !!message);
@@ -201,6 +216,7 @@ async function openAccount(user, profile) {
     const id = String(user.id);
     const email = normalizeEmail(user.email);
     Object.assign(backendAuthState, { signedIn: true, user });
+    isSignedOut = false;
 
     const owner = getDataOwner();
     if (owner && owner !== id) return switchRecords(owner, id);
@@ -354,6 +370,10 @@ function syncDone() {
 // The records leave this browser only after they have reached the cloud. Until then
 // nothing can be practised, because a new answer would miss the upload.
 async function signOutAccount() {
+    if (isDemo) {
+        isDemo = false;
+        return setAccountScreen(null);
+    }
     if (signingOut) return;
     signingOut = true;
     closeSessionLog();
@@ -361,14 +381,15 @@ async function signOutAccount() {
     const screenBefore = accountScreen;
     setAccountScreen({ kind: 'loading', message: '正在上傳最後的紀錄，然後登出。' });
     const uploaded = !getDataOwner() || await syncAccount();
-    const isSignedOut = uploaded && (await fetchBackendJson('/api/auth/logout', { method: 'POST' })).ok;
+    const hasLeft = uploaded && (await fetchBackendJson('/api/auth/logout', { method: 'POST' })).ok;
     signingOut = false;
-    if (!isSignedOut) {
+    if (!hasLeft) {
         if (!backendAuthState.signedIn) return; // expired: the sign-in screen is already there
         setAccountStatus(uploaded
             ? '現在連不上，還沒有登出。請檢查網路，再試一次。'
             : '紀錄還沒上傳成功，所以還沒有登出。請檢查網路，再試一次。', true);
-        setAccountScreen(screenBefore);
+        // Back on the page, where the account line says what went wrong.
+        setAccountScreen(screenBefore?.kind === 'sign-out' ? null : screenBefore);
         return;
     }
     window.google?.accounts?.id?.disableAutoSelect();

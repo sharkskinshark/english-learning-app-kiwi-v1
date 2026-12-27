@@ -24,7 +24,7 @@ const DRAWER_CSS = `
       .sheet i { margin: 0 auto; }
       .sheet i.done, .drawer-part > i.done { background: var(--green); border-color: var(--green); color: #fff; }`;
 
-function createDrawer({ el, button, row, render, shortDate, find, startPart }) {
+function createDrawer({ el, button, row, render, shortDate, accountLine, find, startPart }) {
     const REMIND_AFTER_MS = 30 * 60 * 1000; // away for so long, coming back counts as opening the app
     let isOpen = false;
     let isSliding = false; // only the first drawing moves
@@ -56,6 +56,7 @@ function createDrawer({ el, button, row, render, shortDate, find, startPart }) {
         const begin = (id) => { isOpen = false; startPart(id); };
         return [
             el('.row', {}, el('h2', {}, left > 0 ? `今天還有 ${left} 項必練` : '今天的必練都完成了！'), button('關掉', close, 'plain')),
+            accountLine(),
             next && button(`開始：${next.name}`, () => begin(next.id), 'primary'),
             el('div', {}, DAILY_AREAS.map(({ id, name }) => {
                 const isDone = isPartDone(id, day);
