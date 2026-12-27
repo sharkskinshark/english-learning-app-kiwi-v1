@@ -11,6 +11,8 @@ const OVERRIDES = {
   "chemist's": 'K EH1 M IH0 S T S', maths: 'M AE1 TH S', snowboarding: 'S N OW1 B AO2 R D IH0 NG',
   motorway: 'M OW1 T ER0 W EY2', sandcastle: 'S AE1 N D . K AE2 S AH0 L', sparkler: 'S P AA1 R K L ER0',
   muesli: 'M Y UW1 Z L IY0', // Merriam-Webster and Oxford list it with s and with z
+  hairdryer: 'HH EH1 R D R AY2 ER0', dustpan: 'D AH1 S T P AE2 N', 'washing-up': 'W AA2 SH IH0 NG AH1 P',
+  liquid: 'L IH1 K W IH0 D', strength: 'S T R EH1 NG TH', librarian: 'L AY0 B R EH1 R IY0 AH0 N',
   // Homographs
   wind: 'W IH1 N D', live: 'L IH1 V', read: 'R IY1 D', close: 'K L OW1 Z', use: 'Y UW1 Z',
   // Letters and abbreviations

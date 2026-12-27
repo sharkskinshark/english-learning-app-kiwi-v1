@@ -31,6 +31,10 @@ const ROUTINE_CSS = `
       @media (prefers-reduced-motion: reduce) { .order .shake { animation: none; } }
       .sentence { font-size: 22px; line-height: 1.7; }
       .sentence .hole { display: inline-block; min-width: 88px; border-bottom: 3px solid #6f9a35; text-align: center; font-weight: 700; line-height: 1.3; }
+      .stories { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .stories button { display: grid; gap: 4px; align-content: start; justify-items: start; padding: 8px 8px 12px; text-align: left; white-space: normal; }
+      .stories strong { color: var(--green); font-size: 15px; }
+      .subtitle { display: block; font-size: 17px; font-weight: 400; }
       .small-comic { max-width: 260px; justify-self: center; }
       .tick { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; font-weight: 400; }
       .tick i { width: 34px; height: 34px; border: 2px solid #6f9a35; border-radius: 10px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 20px; }
@@ -43,7 +47,7 @@ const ROUTINE_CSS = `
         .panel { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 12px 18px; }
         .pager { align-self: start; }
         .panel .text { grid-column: 2; grid-row: 1 / 3; }
-        .order { grid-template-columns: repeat(3, 1fr); }
+        .order, .stories { grid-template-columns: repeat(3, 1fr); }
       }`;
 
 function createRoutineViews({ el, button, row, say, openTab, render, wordPicture, wordInput, normalizeAnswer, markedLetters, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, getVocabByWord }) {
@@ -53,8 +57,8 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
 
     const NEW_QUESTION = { answer: null, step: 'ask', ruledOut: [], corrected: false };
 
-    const story = ROUTINE_STORIES[0]; // the only one so far
-    const reading = { at: 0, word: '', chinese: false, slow: false };
+    let story = getRoutineStoryOfDay();
+    const reading = { at: 0, word: '', chinese: false, slow: false, isChoosing: false };
     let speaking = null; // { line, turn } while 跟讀 runs
     let turnTimer = 0;
     let openCard = null; // the word card under the story
@@ -67,12 +71,13 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     /* ---------- 今天 ---------- */
 
     function todayCard() {
-        const isDone = !getNextRoutinePart(story.id);
+        const today = getRoutineStoryOfDay();
+        const ticked = ROUTINE_STORIES.reduce((sum, each) => sum + countTicks(each), 0);
         return el('section.card', {}, el('h2', {}, '日常生活'),
             el('p', {}, '看漫畫讀短文，學每天都會用到的單字。'),
-            row(`${story.zh}的練習`, isDone ? '今天完成了' : '還沒做'),
-            row('今天做到的事', `${countTicks(story)} / ${story.steps.length}`),
-            button(`打開${story.zh}`, () => openTab('routines')));
+            row(`今天的短文：${today.zh}`, getNextRoutinePart(today.id) ? '還沒做' : '今天完成了'),
+            ticked > 0 && row('今天打勾', `${ticked} 件事`),
+            button('打開今天的短文', () => { openStory(today); openTab('routines'); }));
     }
 
     /* ---------- The story ---------- */
@@ -86,7 +91,19 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     // today.js calls this when another page opens.
     function closeStory() {
         stopSpeaking();
-        Object.assign(reading, { at: 0, word: '' });
+        openStory(getRoutineStoryOfDay());
+    }
+
+    function openStory(next) {
+        story = next;
+        Object.assign(reading, { at: 0, word: '', isChoosing: false });
+    }
+
+    function chooseStory() {
+        stopSpeaking();
+        reading.isChoosing = true;
+        render();
+        window.scrollTo(0, 0);
     }
 
     function showPanel(at) {
@@ -198,13 +215,26 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             ROUTINE_PARTS.map(part => row(PART_LABELS[part], hasRoutinePart(story.id, part) ? '✓ 完成' : '還沒做')),
             next
                 ? button(next === ROUTINE_PARTS[0] ? '開始練習' : '繼續練習', () => start(next), 'primary')
-                : [el('p', {}, '今天的練習完成了，明天會換別的字。'), button('再練一次', () => start(ROUTINE_PARTS[0]))],
+                : [el('p', {}, '這篇今天練完了。明天換下一篇。'), button('再練一次', () => start(ROUTINE_PARTS[0]))],
             el('p.soft', {}, `三個練習都完成，得到 ${POINT_RULES.routine} 點，一天一次。`));
     }
 
-    function storyView() {
+    function choiceView() {
+        const today = getRoutineStoryOfDay();
+        const getNote = each => (!getNextRoutinePart(each.id) ? '✓ 今天練完了' : each === today ? '今天的短文' : '');
         return [
-            el('.row', {}, el('h1', {}, el('span', { lang: 'en' }, story.title), ` ${story.zh}`), button('回今天', () => openTab('today'), 'plain')),
+            el('.row', {}, el('h1', {}, '選一篇短文'), button('回今天', () => openTab('today'), 'plain')),
+            el('p', {}, '每篇都可以讀，也可以練習。'),
+            el('.stories', {}, ROUTINE_STORIES.map(each => el('button', { type: 'button', onclick: () => { openStory(each); render(); window.scrollTo(0, 0); } },
+                comic(each.panels[0]), el('span', {}, each.zh), el('span.soft', { lang: 'en' }, each.title), getNote(each) && el('strong', {}, getNote(each)))))
+        ];
+    }
+
+    function storyView() {
+        if (reading.isChoosing) return choiceView();
+        return [
+            el('.row', {}, el('h1', {}, el('span', { lang: 'en' }, story.title), el('span.soft.subtitle', {}, story.zh)), button('回今天', () => openTab('today'), 'plain')),
+            button('換一篇短文', chooseStory),
             panelView(),
             reading.word ? (openCard = wordCard(reading.word)) : el('p.soft', {}, '點有綠線的字，看意思、音標和發音。'),
             el('.grid.cols', {}, practiceCard(), ticksCard()),
@@ -218,23 +248,23 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     function ticksCard() {
         const date = getLocalDateKey();
         return el('section.card', {}, el('h2', {}, `我做到了 ${countTicks(story)} / ${story.steps.length}`),
-            el('p.soft', {}, '今天真的做到了，再打勾。打勾不算點數。'),
-            story.steps.map(([step, english, chinese]) => {
+            el('p.soft', {}, story.isChoice ? '這是自己選的活動，沒做也不算漏掉。做到了再打勾，打勾不算點數。' : '今天真的做到了，再打勾。打勾不算點數。'),
+            story.steps.map(([step, english, chinese, isChoice]) => {
                 const isDone = isTicked(story.id, step);
                 return el('button.tick', { type: 'button', 'aria-pressed': String(isDone), onclick: () => { stopSpeaking(); tickRoutineStep(story.id, step, !isDone, date); render(); } },
-                    el('i', { 'aria-hidden': 'true' }, isDone && '✓'), el('span', {}, el('span', { lang: 'en' }, english), el('span.soft', {}, chinese)));
+                    el('i', { 'aria-hidden': 'true' }, isDone && '✓'), el('span', {}, el('span', { lang: 'en' }, english), el('span.soft', {}, isChoice ? `${chinese}（自己選，不用每天）` : chinese)));
             }));
     }
 
     function weekCard() {
         const today = getLocalDateKey();
         const week = getRoutineWeek();
-        return el('section.card', {}, el('h2', {}, '這一週的早上'),
+        return el('section.card', {}, el('h2', {}, story.weekTitle),
             el('table.ticks-week', {},
                 el('thead', {}, el('tr', {}, el('th', {}, ''), week.map(({ name, date }) => el('th', { scope: 'col' }, name, el('br'), shortDate(date))))),
-                el('tbody', {}, story.steps.map(([step, , chinese]) => el('tr', {}, el('th', { scope: 'row' }, chinese),
-                    week.map(({ date }) => el('td', {}, isTicked(story.id, step, date) ? '✓' : date > today ? '' : el('span.soft', { 'aria-label': '沒有打勾' }, '·'))))))),
-            el('p.soft', {}, '週末不用上學，所以不列。'));
+                el('tbody', {}, story.steps.map(([step, , chinese, isChoice]) => el('tr', {}, el('th', { scope: 'row' }, chinese),
+                    week.map(({ date }) => el('td', {}, isTicked(story.id, step, date) ? '✓' : date > today || isChoice || story.isChoice ? '' : el('span.soft', { 'aria-label': '沒有打勾' }, '·'))))))),
+            el('p.soft', {}, '只列星期一到星期五。'));
     }
 
     /* ---------- Practice ---------- */
@@ -308,7 +338,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             render();
         };
         return [
-            el('h1', {}, '照早上的順序，一格一格點'),
+            el('h1', {}, '照故事的順序，一格一格點'),
             el('p', { role: 'status' }, isDone ? '順序全對了！' : wrong >= 0 ? '這一格還沒到，再想一想。' : `現在找第 ${found + 1} 格。`),
             isDone && button('下一個練習：填單字', finishPart, 'primary'),
             el('.order', {}, tiles.map(place => el(`button${place < found ? '.done' : ''}${place === wrong ? '.shake' : ''}`, {
@@ -403,7 +433,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             kiwiLane(),
             pointsEarnedCard(game.pointsBefore, '日常生活的點數一天算一次，今天已經拿過了。'),
             missed.length > 0 && el('section.card', {}, el('h2', {}, '下次會先出這些字'), el('p', { lang: 'en' }, missed.join('、')), el('p.soft', {}, '拼錯的字也放進「筆記」了。')),
-            button('去打勾：今天早上做到的事', leave, 'primary')
+            button('去打勾：今天做到的事', leave, 'primary')
         ];
     }
 

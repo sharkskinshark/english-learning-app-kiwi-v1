@@ -60,6 +60,18 @@ function markRoutineWordsSeen(words, date = getLocalDateKey()) {
 const hasRoutinePart = (storyId, part, date = getLocalDateKey()) => !!getRoutineData().days[date]?.parts.includes(`${storyId}:${part}`);
 const getNextRoutinePart = (storyId, date = getLocalDateKey()) => ROUTINE_PARTS.find(part => !hasRoutinePart(storyId, part, date)) || '';
 const finishRoutinePart = (storyId, part, date) => saveRoutines({ days: { [date]: { parts: [`${storyId}:${part}`] } } });
+
+// One story a day, taking turns: the one that is under way today, or else the one that was not
+// finished for the longest time.
+function getRoutineStoryOfDay(date = getLocalDateKey()) {
+    const { days } = getRoutineData();
+    const isDone = (story, day) => ROUTINE_PARTS.every(part => days[day].parts.includes(`${story.id}:${part}`));
+    const started = ROUTINE_STORIES.filter(({ id }) => days[date]?.parts.some(part => part.startsWith(`${id}:`)));
+    if (started.length) return started.find(story => !isDone(story, date)) || started[0];
+    const lastDone = story => Object.keys(days).filter(day => isDone(story, day)).sort().at(-1) || '';
+    return [...ROUTINE_STORIES].sort((a, b) => (lastDone(a) < lastDone(b) ? -1 : lastDone(a) > lastDone(b) ? 1 : 0))[0];
+}
+
 const isRoutineDay = ({ parts = [] }) => ROUTINE_STORIES.some(({ id }) => ROUTINE_PARTS.every(part => parts.includes(`${id}:${part}`)));
 
 // Words that went wrong last time come first, then those that were not asked for the longest time.

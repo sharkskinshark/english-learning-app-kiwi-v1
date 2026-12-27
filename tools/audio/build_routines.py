@@ -22,13 +22,23 @@ GB_VOICE = "charles"  # Pocket TTS, after VCTK speaker p254: male, 21, Surrey
 SENTENCE_SPEED = 0.85
 VOWEL_SOUNDS = "aeiouAIOWYæɑɔəɛɜɪʊʌ"
 # Kokoro phonemes that the dictionary lacks, and how little words sound inside a sentence.
-US_READINGS = {"muesli": "mjˈuzli"}
+US_READINGS = {
+    "muesli": "mjˈuzli", "hairdryer": "hˈɛɹdɹˌIəɹ", "miss a shot": "mˈɪs ə ʃˈɑt", "score a goal": "skˈɔɹ ə ɡˈOl",
+    "animals": "ˈænəməlz", "bookshelves": "bˈʊkʃˌɛlvz", "classmates": "klˈæsmˌAts", "defenders": "dəfˈɛndəɹz",
+    "puts": "pˌʊts", "shoelaces": "ʃˈulˌAsᵻz", "teacher's": "tˈiʧəɹz", "textbooks": "tˈɛkstbˌʊks",
+    "That's": "ðˈæts", "wants": "wˈɑnts", "workbooks": "wˈɜɹkbˌʊks",
+}
 US_WEAK = {"a": "ə", "to": "tə", "in": "ɪn", "at": "æt", "for": "fɔɹ", "and": "ænd", "but": "bʌt", "some": "sʌm", "the": "ðə"}
 # (text, seed) for a British take that needs another try.
 GB_TAKES = {
     "faucet": ("Faucet!", 1),
     "muesli": ("Muesli!", 1),
 }
+
+
+def plain(text):
+    """The text without its printed quotes and dashes, for the voices."""
+    return re.sub("[“”]", "", text).replace("’", "'").replace("–", " ")
 
 
 def tidy(clip, quiet):
@@ -48,8 +58,8 @@ class AmericanRecorder(Recorder):
         return self.record_sentence(text) if text[-1] in ".!?" else super().record(text)
 
     def record_sentence(self, text):
-        found = re.findall(r"([A-Za-z']+)([,.!?]?)", text)
-        sounds = [US_WEAK.get(word) or self.phonemes(word) for word, _ in found]
+        found = re.findall(r"([A-Za-z'-]+)([,.!?]?)", text)
+        sounds = [US_WEAK.get(word.lower()) or self.phonemes(word) for word, _ in found]
         for i, (word, _) in enumerate(found[:-1]):
             if word.lower() == "the" and sounds[i + 1].lstrip("ˈˌ")[0] in VOWEL_SOUNDS:
                 sounds[i] = "ði"
@@ -85,7 +95,7 @@ def main():
     if unknown:
         sys.exit(f"Not played by the app: {sorted(unknown)}")
     for text in names or [text for text in texts if not (out / f"{slug(text)}.mp3").exists()]:
-        save(recorder.record(text), out / f"{slug(text)}.mp3")
+        save(recorder.record(plain(text)), out / f"{slug(text)}.mp3")
         print(text)
 
 
