@@ -30,6 +30,10 @@ const MARQUEE_THEMES = {
         seconds: 15, colors: ['#d79de0', 'linear-gradient(110deg, #fff0fb, #edf6ff 46%, #fff2e2)', '#74308b'], floating: ['🎈', '✨', '🎉', '⭐'],
         items: [['🎂', 'Cake Time'], ['🎈', 'Balloon Party'], ['🎁', 'Gift Surprise'], ['⭐', 'Wish Moment'], ['🎉', 'Celebrate'], ['🕯️', 'Blow the Candles']]
     },
+    nationalday: {
+        seconds: 14, colors: ['#d9707a', 'linear-gradient(110deg, #ffe9ea, #ffffff 48%, #e6f0ff)', '#8c1d2b'], floating: ['✈️', '🚁', '🎆', '✨'],
+        items: [['✈️', 'Planes in the Sky'], ['🚁', 'Helicopters'], ['🥁', 'Marching Band'], ['💃', 'Big Parade'], ['🧋', 'Bubble Tea'], ['🎆', 'Fireworks at Night']]
+    },
     halloween: {
         seconds: 13, colors: ['#bf6f00', 'linear-gradient(110deg, #342043, #4a2e5f 40%, #894512)', '#ffd592'], floating: ['🎃', '🦇', '👻', '✨'],
         items: [['🎃', 'Pumpkin Parade'], ['👻', 'Ghostly Giggles'], ['🧙‍♀️', 'Witchy Magic'], ['🍬', 'Candy Rush'], ['🦇', 'Night Flight'], ['🌙', 'Spooky Night']]

@@ -149,7 +149,8 @@
       {
         "word": "tail",
         "meaning": "the part at the back of an animal's body",
-        "emoji": "🐕"
+        "emoji": "🐕",
+        "picture": "tail.svg"
       },
       {
         "word": "tiger",
@@ -2932,7 +2933,8 @@
       {
         "word": "country",
         "meaning": "a nation with its own government",
-        "emoji": "🇺🇳"
+        "emoji": "🇺🇳",
+        "picture": "country.svg"
       },
       {
         "word": "countryside",
@@ -3518,7 +3520,8 @@
       {
         "word": "wool",
         "meaning": "the soft, thick hair of a sheep",
-        "emoji": "🐑"
+        "emoji": "🐑",
+        "picture": "wool.svg"
       }
     ],
     "names": [
@@ -4618,7 +4621,8 @@
       {
         "word": "cave",
         "meaning": "a large hole in the side of a hill, cliff, or mountain",
-        "emoji": "⛰️"
+        "emoji": "⛰️",
+        "picture": "cave.svg"
       },
       {
         "word": "desert",
@@ -5652,6 +5656,209 @@
         "word": "surprise",
         "meaning": "something that you did not expect",
         "emoji": "😲"
+      },
+      {
+        "word": "Taiwan",
+        "meaning": "the island where we live",
+        "emoji": "🏝️",
+        "picture": "taiwan.svg"
+      },
+      {
+        "word": "National Day",
+        "meaning": "a special day for a whole country",
+        "emoji": "🎉",
+        "picture": "national-day.svg"
+      },
+      {
+        "word": "ceremony",
+        "meaning": "a special event with speeches and music",
+        "emoji": "",
+        "picture": "ceremony.svg"
+      },
+      {
+        "word": "marching band",
+        "meaning": "people who walk and play music together",
+        "emoji": "",
+        "picture": "marching-band.svg"
+      },
+      {
+        "word": "president",
+        "meaning": "the leader of a country",
+        "emoji": "",
+        "picture": "president.svg"
+      },
+      {
+        "word": "anthem",
+        "meaning": "the special song of a country",
+        "emoji": "",
+        "picture": "anthem.svg"
+      },
+      {
+        "word": "celebrate",
+        "meaning": "to do something fun on a special day",
+        "emoji": "",
+        "picture": "celebrate.svg"
+      },
+      {
+        "word": "culture",
+        "meaning": "the food, art, music and ideas that people share",
+        "emoji": "",
+        "picture": "culture.svg"
+      },
+      {
+        "word": "proud",
+        "meaning": "very happy about something good that you did or have",
+        "emoji": "",
+        "picture": "proud.svg"
+      },
+      {
+        "word": "night market",
+        "meaning": "a place to buy food and play games in the evening",
+        "emoji": "",
+        "picture": "night-market.svg"
+      },
+      {
+        "word": "fighter jet",
+        "meaning": "a very fast plane that the air force flies",
+        "emoji": "",
+        "picture": "fighter-jet.svg"
+      },
+      {
+        "word": "parade",
+        "meaning": "many people walking down the street together on a special day",
+        "emoji": "",
+        "picture": "parade.svg"
+      },
+      {
+        "word": "performance",
+        "meaning": "when people sing, dance or act for others to watch",
+        "emoji": "",
+        "picture": "performance.svg"
+      },
+      {
+        "word": "guest",
+        "meaning": "a person who is invited to visit",
+        "emoji": "",
+        "picture": "guest.svg"
+      },
+      {
+        "word": "overseas",
+        "meaning": "in another country, across the sea",
+        "emoji": "",
+        "picture": "overseas.svg"
+      },
+      {
+        "word": "peace",
+        "meaning": "a time with no war or fighting",
+        "emoji": "🕊️",
+        "picture": "peace.svg"
+      },
+      {
+        "word": "monument",
+        "meaning": "something tall that is built to remember people",
+        "emoji": "",
+        "picture": "monument.svg"
+      },
+      {
+        "word": "respect",
+        "meaning": "to be polite because you think someone is important",
+        "emoji": "",
+        "picture": "respect.svg"
+      },
+      {
+        "word": "truth",
+        "meaning": "what really happened",
+        "emoji": "",
+        "picture": "truth.svg"
+      },
+      {
+        "word": "sorry",
+        "meaning": "what you say when you did something wrong",
+        "emoji": "",
+        "picture": "sorry.svg"
+      },
+      {
+        "word": "rat",
+        "meaning": "an animal like a big mouse",
+        "emoji": "🐀",
+        "picture": "rat.svg"
+      },
+      {
+        "word": "ox",
+        "meaning": "a big, strong animal that can pull heavy things",
+        "emoji": "🐂",
+        "picture": "ox.svg"
+      },
+      {
+        "word": "rooster",
+        "meaning": "a male chicken",
+        "emoji": "🐓",
+        "picture": "rooster.svg"
+      },
+      {
+        "word": "lamb",
+        "meaning": "a young sheep",
+        "emoji": "",
+        "picture": "lamb.svg"
+      },
+      {
+        "word": "horn",
+        "meaning": "a hard, pointed part on an animal's head",
+        "emoji": "",
+        "picture": "horn.svg"
+      },
+      {
+        "word": "brave",
+        "meaning": "not afraid to do hard things",
+        "emoji": "",
+        "picture": "brave.svg"
+      },
+      {
+        "word": "climb",
+        "meaning": "to go up something with your hands and feet",
+        "emoji": "🧗",
+        "picture": "climb.svg"
+      },
+      {
+        "word": "farm",
+        "meaning": "a place where people grow food and keep animals",
+        "emoji": "🚜",
+        "picture": "farm.svg"
+      },
+      {
+        "word": "mud",
+        "meaning": "soft, wet earth",
+        "emoji": "",
+        "picture": "mud.svg"
+      },
+      {
+        "word": "democracy",
+        "meaning": "a country where the people choose their leaders",
+        "emoji": "",
+        "picture": "democracy.svg"
+      },
+      {
+        "word": "vote",
+        "meaning": "to choose a leader or an idea, often by marking a paper",
+        "emoji": "",
+        "picture": "vote.svg"
+      },
+      {
+        "word": "freedom",
+        "meaning": "being able to think, speak and choose for yourself",
+        "emoji": "",
+        "picture": "freedom.svg"
+      },
+      {
+        "word": "tolerance",
+        "meaning": "letting other people be different from you",
+        "emoji": "",
+        "picture": "tolerance.svg"
+      },
+      {
+        "word": "love",
+        "meaning": "to care about someone or something very much",
+        "emoji": "❤️"
       }
     ]
   }
