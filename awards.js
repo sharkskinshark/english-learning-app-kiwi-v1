@@ -36,8 +36,9 @@ function getLongestDayRun(days) {
 
 function readAwardRecords(vocabulary) {
     const reviews = getReviewWords();
-    // In Spelling Buds part of the word is on screen, and in 日常生活 the story was just read. Those rounds earn no badges.
-    const rounds = getPracticeSessions().filter(round => round.completed && !['buds', 'routines'].includes(round.category));
+    // The badges are about whole words. In Spelling Buds part of the word is on screen, in 日常生活
+    // the story was just read, and 動詞變化 has records of its own.
+    const rounds = getPracticeSessions().filter(round => round.completed && !['buds', 'routines', 'verbs'].includes(round.category));
     const progress = getProgress();
     const wasRight = word => reviews[word]?.correct > 0;
     const wordsOf = items => [...new Set(items.map(item => item.word))];

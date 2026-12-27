@@ -33,8 +33,16 @@ US_WEAK = {"a": "ə", "to": "tə", "in": "ɪn", "at": "æt", "for": "fɔɹ", "an
 SAID = {"7-ELEVEN": "Seven Eleven", "FamilyMart": "Family Mart", "EasyCard": "Easy Card"}
 # (text, seed) for a British take that needs another try.
 GB_TAKES = {
+    "bench": ("Bench!", 1),
+    "broom": ("Broom.", 1),
+    "dustpan": ("Dustpan.", 3),
     "faucet": ("Faucet!", 1),
     "muesli": ("Muesli!", 1),
+    "pass": ("Pass!", 2),
+    "rubber": ("Rubber!", 3),
+    "shoe rack": ("Shoe rack!", 1),
+    "slippers": ("Slippers!", 1),
+    "stairs": ("Stairs!", 2),
 }
 
 
