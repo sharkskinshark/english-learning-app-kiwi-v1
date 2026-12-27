@@ -18,7 +18,7 @@ function createSettingsViews({ el, button, menuButton, row, say, openTab, render
             text && el(failed ? 'p.tip' : 'p.soft', { role: 'status' }, text),
             canSignIn && button('登入 Gmail', askToSignIn, 'primary'),
             hasGuestRecords && [el('p', {}, '這台裝置還有一份登入前的練習，沒有加進帳號。'), button('加進這個帳號', addGuestRecords)],
-            signedIn && el('.pair', {}, whenIdle(button('立即同步', syncAccount)), whenIdle(button('登出', signOutAccount))),
+            signedIn && el('.pair', {}, whenIdle(button('立即同步', syncAccount)), whenIdle(button('登出', askToSignOut))),
             signedIn && el('p.soft', {}, '登出時會先上傳，再清掉這台裝置上的紀錄。下次登入會再下載回來。'));
     }
 

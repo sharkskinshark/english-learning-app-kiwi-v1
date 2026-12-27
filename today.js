@@ -125,6 +125,12 @@
       .topic-list { display: grid; gap: 8px; }
       a { color: var(--green); }
       .lane { height: 104px; }
+      .account-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; font-size: 15px; line-height: 1.35; }
+      .account-line[hidden] { display: none; }
+      .account-line span { overflow-wrap: anywhere; }
+      .account-line button { min-height: 44px; }
+      .account-line .tip { grid-column: 1 / -1; margin: 0; }
+      .account-line.out { background: #fff3bf; border-radius: 14px; padding: 8px 12px; }
       .account main { max-width: 480px; }
       .account h1 { text-align: center; }
       .google { min-height: 44px; display: grid; justify-items: center; }
@@ -377,11 +383,27 @@
         ].filter(Boolean);
         return [
             el('.row', {}, el('h1', {}, '今天的練習'), button(`${getPointsBalance().available} 點`, () => openTab('points'), 'pill')),
+            accountLine(),
             kiwiLane(),
             !isMemorialDay() && holidays.filter(id => !EVENTS[id].solemn).map(id => holidayMarquee(el, id, mayBeAsked)),
             dayCard(words.length),
             shortcutGrid(shortcuts)
         ];
+    }
+
+    // Whose records these are, on 今天 and in the drawer. Without an account the points start at 0,
+    // which looks like lost records on a second device.
+    function accountLine() {
+        const { nickname, email, text, failed, signedIn, signingOut, isSignedOut } = getAccountInfo();
+        if (nickname) {
+            const signOut = signedIn && button('登出', askToSignOut);
+            if (signOut) signOut.disabled = signingOut;
+            return el('.account-line', { 'data-account': true },
+                el('span', {}, el('strong', {}, `${signedIn ? '已登入' : '離線'}：${nickname}`), el('br'), el('span.soft', {}, email)), signOut,
+                failed && el('p.tip', { role: 'status' }, text));
+        }
+        return el(`.account-line${isSignedOut ? '.out' : ''}`, { 'data-account': true, hidden: !isSignedOut },
+            el('span', {}, el('strong', {}, '還沒登入'), el('br'), '登入後才看得到原本的點數和紀錄'), button('登入 Gmail', askToSignIn));
     }
 
     const shortcut = (label, value, onclick, kind = '') => el(`button.shortcut${kind}`, { type: 'button', onclick },
@@ -1177,13 +1199,25 @@
 
     function signInCard({ message, trial, optional }) {
         return el('section.card', {},
-            el('p', {}, '先登入 Gmail 再開始練習。每個帳號只有一份進度，換 iPhone 或 iPad 都會接著練。'),
+            el('h2', {}, '登入後才看得到原本的點數和紀錄'),
+            el('p', {}, '請用平常練習的那個 Gmail。每個帳號只有一份進度，換 iPhone 或 iPad 都會接著練。'),
             message && el('p.tip', { role: 'alert' }, message),
             !trial && el('.google', {}, el('slot', { name: 'google' })),
             !trial && el('p.soft', {}, '在同一台裝置登入一次就好，之後打開會直接進到「今天」。看不到登入按鈕時，請檢查網路，再重新整理。'),
             optional && button('先不登入，直接練習', () => setAccountScreen(null)),
             trial && el('p.tip', {}, '這是預覽網址，不能用 Google 登入。試用的紀錄只留在這個瀏覽器，不會帶到正式網站。'),
-            trial && button('不登入，試用看看', startTrial, 'primary'));
+            trial && button('不登入，試用看看', startTrial, 'primary'),
+            trial && button('看登入後的示範', startDemo));
+    }
+
+    function signOutCard() {
+        const { nickname, email } = getAccountInfo();
+        return el('section.card', {},
+            el('p', {}, el('strong', {}, nickname), el('br'), email),
+            el('p', {}, '會先把紀錄上傳到帳號，再清掉這台裝置上的紀錄。用同一個 Gmail 登入，點數和紀錄就會回來。'),
+            el('p.soft', {}, '如果沒有上傳成功，就不會登出，紀錄也不會清掉。'),
+            button('不要登出', () => setAccountScreen(null), 'primary'),
+            button('登出', signOutAccount));
     }
 
     function firstSignInCards({ profile, records }) {
@@ -1217,9 +1251,10 @@
         const screen = getAccountScreen();
         return [
             kiwiLane(),
-            el('h1', {}, screen.kind === 'first' ? '第一次登入' : 'Kiwi 英文練習'),
+            el('h1', {}, { first: '第一次登入', 'sign-out': '要登出嗎？' }[screen.kind] || 'Kiwi 英文練習'),
             screen.kind === 'sign-in' && signInCard(screen),
             screen.kind === 'first' && firstSignInCards(screen),
+            screen.kind === 'sign-out' && signOutCard(),
             screen.kind === 'loading' && el('.card', {}, el('p', { role: 'status' }, screen.message))
         ];
     }
@@ -1268,7 +1303,7 @@
         openParent: () => { parentFrom = 'points'; openTab('parent'); }
     });
     const drawer = createDrawer({
-        el, button, row, render, shortDate, find: selector => root.querySelector(selector),
+        el, button, row, render, shortDate, accountLine, find: selector => root.querySelector(selector),
         startPart: (id) => { openTab('today'); startPart[id](); }
     });
     const settingsViews = createSettingsViews({
@@ -1346,7 +1381,10 @@
     root.host.addEventListener('input', touchSessionLog);
     window.addEventListener('vocab:loaded', () => refresh());
     window.addEventListener('account:changed', () => { if (!round && !isPlaying()) { render(); window.scrollTo(0, 0); } });
-    window.addEventListener('account:status', () => refresh('settings'));
+    window.addEventListener('account:status', () => {
+        root.querySelectorAll('[data-account]').forEach(line => line.replaceWith(accountLine()));
+        refresh('settings');
+    });
     window.addEventListener('cloud:applied', () => refresh());
     // A tab left open overnight must not show yesterday's round.
     let parentHiddenAt = 0;
