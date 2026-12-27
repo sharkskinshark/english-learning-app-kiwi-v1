@@ -223,7 +223,7 @@
     let order = 'recent';
     let parentFrom = 'points';
     const PARENT_AWAY_MS = 2 * 60 * 1000;
-    let parentOpen = ''; // 'demo' or 'real' once the PIN was entered
+    let parentOpen = ''; // once the PIN was entered: which PIN that was
     let resetStep = ''; // where 忘記密碼 is: '' closed, 'email' or 'code', which asks for the code from the mail
     let pinNote = ''; // shown once in 家長設定, after a new PIN or email
     let prizesSaved = false; // says so once, after the page is drawn again
@@ -1055,8 +1055,10 @@
     /* ---------- 家長設定 ---------- */
 
     // Opened with the PIN of the demo, it stays closed for the real rewards.
-    const openParentPage = () => { parentOpen = isRewardDemo() ? 'demo' : 'real'; };
-    const isParentPageOpen = () => parentOpen === (isRewardDemo() ? 'demo' : 'real');
+    // A sync can bring the PIN of the account, and then the one that was entered no longer counts.
+    const getPinKey = () => `${isRewardDemo() ? 'demo' : 'real'}:${getRewardData().settings.pin?.hash || ''}`;
+    const openParentPage = () => { parentOpen = getPinKey(); };
+    const isParentPageOpen = () => parentOpen === getPinKey();
     const pinInput = (id, onEnter) => el('input', {
         id, type: 'password', inputmode: 'numeric', maxlength: '4', autocomplete: 'off',
         onkeydown: (event) => { if (event.key === 'Enter') onEnter(); }
@@ -1100,7 +1102,7 @@
 
     function changePinFields() {
         const old = pinInput('old-pin', () => root.getElementById('new-pin').focus());
-        return newPinFields('換成新密碼', () => { pinNote = '密碼換好了。其他裝置同步以後也用新的。'; render(); }, {
+        return newPinFields('換成新密碼', () => { pinNote = '密碼換好了。其他裝置同步以後也用新的。'; openParentPage(); render(); }, {
             fields: [el('label', { for: 'old-pin' }, '舊密碼'), old],
             check: () => checkPinInput(old)
         });
@@ -1115,6 +1117,7 @@
             const error = await checkPinInput(input) || (await setParentPin(pin, readEmail(email)) ? '' : '沒有存成功，請再試一次。');
             if (error) { message.textContent = error; return; }
             pinNote = 'email 存好了。';
+            openParentPage();
             render();
         };
         const input = pinInput('email-pin', save);
@@ -1479,7 +1482,10 @@
         root.querySelectorAll('[data-account]').forEach(line => line.replaceWith(accountLine()));
         refresh('settings');
     });
-    window.addEventListener('cloud:applied', () => refresh());
+    window.addEventListener('cloud:applied', () => {
+        // Also while something is being typed there, when refresh() would wait.
+        if (parentOpen && !isParentPageOpen()) { parentOpen = ''; render(); } else refresh();
+    });
     // A tab left open overnight must not show yesterday's round.
     let parentHiddenAt = 0;
     document.addEventListener('visibilitychange', () => {

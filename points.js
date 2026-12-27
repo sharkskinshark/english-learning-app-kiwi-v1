@@ -505,9 +505,11 @@ const isPinResetReady = () => getPinReset() > 0 && getRewardTime() - getPinReset
 
 // Records made without an account join one that has a PIN. They bring their requests, but the PIN,
 // the prizes and the limit stay as the parent set them there, or a child could make their own.
+const hasRulesOfParent = payload => !!payload?.data?.[REWARDS_KEY]?.settings?.pin;
+
 function leaveOutGuestRules(payload, accountPayload) {
     const guest = payload.data?.[REWARDS_KEY];
-    if (!guest || !accountPayload?.data?.[REWARDS_KEY]?.settings?.pin) return payload;
+    if (!guest || !hasRulesOfParent(accountPayload)) return payload;
     return { ...payload, data: { ...payload.data, [REWARDS_KEY]: { requests: guest.requests } } };
 }
 

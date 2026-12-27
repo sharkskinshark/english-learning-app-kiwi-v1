@@ -285,6 +285,8 @@ function addGuestRecords() {
     const email = normalizeEmail(backendAuthState.user?.email);
     const profile = getActiveProfile();
     if (!email || !profile) return;
+    // The PIN of the account may not have reached this device yet.
+    if (!hasRulesOfParent(buildCloudPayload())) localStorage.setItem(JOINING_KEY, '1');
     addParkedRecords(GUEST_OWNER);
     dropOtherAccounts(email);
     useProfile(profile);
@@ -347,8 +349,8 @@ async function runSync() {
         const isJoining = localStorage.getItem(JOINING_KEY) !== null;
         const merged = remote ? mergeCloudPayload(isJoining ? leaveOutGuestRules(local, remote) : local, remote) : local;
         if (!sameData(merged.data, local.data)) applyCloudPayload(merged);
-        // Without a cloud copy, another device can still upload the first one before this one does.
-        if (remote) localStorage.removeItem(JOINING_KEY);
+        // Without a PIN there, another device can still upload one before this upload arrives.
+        if (hasRulesOfParent(remote)) localStorage.removeItem(JOINING_KEY);
         const payload = fitCloudPayload(merged);
         if (remote && sameData(payload.data, remote.data)) return syncDone();
 
