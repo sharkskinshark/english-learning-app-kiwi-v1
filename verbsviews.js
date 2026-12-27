@@ -53,7 +53,7 @@ const VERBS_CSS = `
       .sources { font-size: 14px; color: var(--soft); }
       .sources summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; }`;
 
-function createVerbsViews({ el, button, menuButton, row, say, openTab, render, wordInput, markedLetters, choices, shortDate, kiwiLane, pointsEarnedCard }) {
+function createVerbsViews({ el, button, menuButton, row, say, openTab, render, wordInput, markedLetters, choices, shortDate, kiwiLane, pointsEarnedCard, celebrateWeekGoal }) {
     const DRILLS = 2;
 
     let game = null; // the open check, round or single question, see openGame()
@@ -140,6 +140,13 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
             !isDone && el('.rule-row', {}, el('span', {}, { habit: '要加強', fresh: '今天學', review: '今天複習' }[reason]), el('strong', {}, VERB_RULES[focus].name)),
             // An often-made mistake comes first, else the verbs are met in stories.
             reason === 'habit' ? [roundButton, storyButton] : [storyButton, roundButton], rooms);
+    }
+
+    // The same first step as on the card above.
+    function startToday() {
+        if (!getVerbsData().check) startCheck();
+        else if (planVerbRound(vocab).reason === 'habit') startRound();
+        else openSide('stories');
     }
 
     /* ---------- The course of a practice ---------- */
@@ -244,7 +251,12 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
     function goOn() {
         if (game.index < game.questions.length) ask(game.questions[game.index], 'main');
         else if (game.mode === 'note') leave('notes');
-        else if (game.mode === 'check') finish(() => saveVerbCheck(game.questions, game.results));
+        else if (game.mode === 'check') finish(() => {
+            saveVerbCheck(game.questions, game.results);
+            // It has more questions than a round, so it is the verb practice of its day. The check itself
+            // cannot tell: a sync keeps only the first one of two devices.
+            saveVerbDay(game.date, { done: true });
+        });
         else if (game.missed.length) {
             game.retestAt = 0;
             ask(withoutStory(game.missed[0]), 'retest');
@@ -256,7 +268,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
         finishSessionLog();
         syncAccount();
         show({ step: 'done' });
-        if (['round', 'story'].includes(game.mode)) window.playConfetti?.();
+        if (!celebrateWeekGoal() && ['round', 'story'].includes(game.mode)) window.playConfetti?.();
     }
 
     function startDrill() {
@@ -686,7 +698,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
     return {
         views: { verbs: gameView, verbinfo: sideView, verbprogress: progressView },
         isPlaying: () => !!game, isTyping: () => !!game && !side.length && game.step === 'ask' && !(game.phase === 'main' && game.question.pick),
-        canBeSlip, todayCard, progressCard, notes, notesSwitch,
+        canBeSlip, todayCard, startToday, progressCard, notes, notesSwitch,
         // today.js calls this when a page opens from the menu.
         tabOpened: (next, previous) => { if (next !== 'verbinfo') side = []; else if (previous !== 'verbinfo') sideFrom = previous; }
     };

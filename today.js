@@ -102,6 +102,8 @@
       .date strong { font-size: 15px; font-variant-numeric: tabular-nums; }
       .date.done { background: var(--green); color: #fff; }
       .date.now { box-shadow: 0 0 0 2px #1f2d12; }
+      .check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+      .check input { appearance: auto; flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; accent-color: #3f6d12; }
       .field.number { width: 120px; }
       .chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
       .week { display: grid; justify-items: center; text-align: center; font-size: 14px; line-height: 1.4; }
@@ -131,6 +133,8 @@
       ${BUDS_CSS}
       ${ROUTINE_CSS}
       ${VERBS_CSS}
+      ${POINTS_CSS}
+      ${DRAWER_CSS}
       .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
       .badge { align-content: start; justify-items: center; text-align: center; gap: 4px; padding: 14px 10px; border: 2px solid transparent; }
       .badge.earned { background: #fff8d6; border-color: #e0b400; }
@@ -190,8 +194,10 @@
     let notesKind = 'word';
     let order = 'recent';
     let parentFrom = 'points';
-    let parentOpen = false;
-    let notice = '';
+    const PARENT_AWAY_MS = 2 * 60 * 1000;
+    let parentOpen = ''; // 'demo' or 'real' once the PIN was entered
+    let pinSaved = false;
+    let prizesSaved = false; // says so once, after the page is drawn again
     let round = null;
     let speechNoteTimer = 0;
     let clearReading = () => {}; // takes the mark off the sentence that was read before
@@ -304,27 +310,25 @@
     const describePractice = (isDone, minutes) => (!isDone ? '沒有練習' : minutes ? `練了 ${minutes} 分鐘` : '有練習，沒有記時間');
 
     function getWeek() {
-        const now = new Date();
-        const today = getLocalDateKey(now);
-        const monday = addDays(today, -((now.getDay() + 6) % 7));
+        const today = getLocalDateKey();
+        const saturday = getReportSaturday(today); // the week of the points
         const practised = getPracticeDays();
-        const finished = new Set(Object.values(getPointsEntries()).filter(entry => entry.done).map(entry => entry.date));
-        return ['一', '二', '三', '四', '五', '六', '日'].map((name, i) => {
-            const date = addDays(monday, i);
-            return { name, date, isToday: date === today, reachedGoal: finished.has(date), isDone: date in practised, minutes: practised[date] };
+        return ['六', '日', '一', '二', '三', '四', '五'].map((name, i) => {
+            const date = addDays(saturday, i);
+            return { name, date, isToday: date === today, isDone: date in practised, minutes: practised[date] };
         });
     }
 
     function weekCard() {
         const week = getWeek();
         const practised = week.filter(day => day.isDone).length;
-        const missing = WEEK_GOAL_DAYS - week.filter(day => day.reachedGoal).length;
+        const missing = WEEK_GOAL_DAYS - countGoalDays();
         return el('section.card', {},
             el('h2', {}, `這週練了 ${practised} 天`),
             el('.days', {}, week.map(day => el(`.day${day.isDone ? '.done' : ''}${day.isToday ? '.now' : ''}`,
                 { role: 'img', 'aria-label': `星期${day.name}，${describePractice(day.isDone, day.minutes)}` },
                 el('span', {}, day.name), el('i', {}, day.isDone && (day.minutes || '✓'))))),
-            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再有 ${missing} 天練完一回，就達到本週目標。` : '本週目標達成了。'));
+            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再有 ${missing} 天做完當天的必練，就達到本週目標。` : '本週目標達成了。'));
     }
 
     function todayView() {
@@ -340,14 +344,15 @@
             kiwiLane(),
             !isMemorialDay() && holidays.filter(id => !EVENTS[id].solemn).map(id => holidayMarquee(el, id, mayBeAsked)),
             budsViews.reportCard(),
+            pointsViews.settledNote(),
             el('.grid.cols', {},
-                el('section.card', {},
+                el('.grid', {}, pointsViews.checklist(), el('section.card', {},
                     totalsPanel(),
                     ['mistake', 'learned', 'warmup', 'new'].filter(count).map(kind => row(KIND_LABELS[kind], `${count(kind)} 個`)),
                     plan.words.length > 0
                         ? button('開始今天的練習', () => startRound(plan.words, TODAY), 'primary')
                         : el('p', {}, '今天沒有要練的字，明天再來。'),
-                    plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`)),
+                    plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`))),
                 // No spellings here: these words may come up as soon as a round starts.
                 el('.grid', {}, budsViews.todayCard(), verbsViews.todayCard(), routineViews.todayCard(), holidays.map(holidayCard), extraCard(waiting.length), weekCard(), badgesCard()))
         ];
@@ -631,14 +636,14 @@
 
     function celebrateWeekGoal() {
         const week = getWeek();
-        if (week.filter(day => day.reachedGoal).length < WEEK_GOAL_DAYS) return false;
+        if (countGoalDays() < WEEK_GOAL_DAYS) return false;
         try {
             if (localStorage.getItem(WEEK_GOAL_KEY) === week[0].date) return false;
             localStorage.setItem(WEEK_GOAL_KEY, week[0].date);
         } catch {
             return false; // Without storage it would play after every round.
         }
-        window.playGoalCelebration?.('本週目標達成', `這週有 ${WEEK_GOAL_DAYS} 天練完一回。`);
+        window.playGoalCelebration?.('本週目標達成', `這週有 ${WEEK_GOAL_DAYS} 天做完必練。`);
         return true;
     }
 
@@ -947,87 +952,81 @@
 
     /* ---------- 點數 ---------- */
 
-    const REASON_LABELS = { rounds: '完成一回練習', first: '第一次就拼對', corrected: '當場訂正', fixed: '克服以前的錯誤', mastered: '把字記牢', week: `一週有 ${WEEK_GOAL_DAYS} 天練完一回`,
-        buds: '完成每日 Spelling Buds', budsClean: 'Spelling Buds 沒有猜錯的字', cards: '背完一輪本週字卡',
-        verbs: '練完一回動詞變化', verbsClean: '看完動詞教學，再練都答對', verbsFixed: '改掉常犯的動詞錯誤', verbsLearned: '學會一條動詞規則', routine: '完成日常生活的練習' };
-    const REQUEST_LABELS = { pending: '等家長確認', approved: '已兌換', declined: '沒有兌換，點數已退回' };
-
     function pointsEarnedCard(before, emptyText = '每天前兩回才有完成點數。多練還是會記在紀錄裡。') {
         const after = getPointsSummary().byReason;
-        const gained = Object.keys(REASON_LABELS).map(reason => [reason, after[reason] - before[reason]]).filter(([, points]) => points > 0);
+        const gained = Object.keys(POINT_LABELS).map(reason => [reason, after[reason] - before[reason]]);
         const total = gained.reduce((sum, [, points]) => sum + points, 0);
-        return el('section.card', {}, el('h2', {}, total ? `這一回得到 ${total} 點` : '這一回沒有新的點數'),
-            gained.map(([reason, points]) => row(REASON_LABELS[reason], `+${points}`)),
-            !total && el('p.soft', {}, emptyText));
-    }
-
-    function pointsView() {
-        const balance = getPointsBalance();
-        const rewards = listRewards();
-        const requests = listRewardRequests();
-        const { rounds, first, corrected, fixed, mastered, week, buds, budsClean, cards, verbs, verbsClean, verbsFixed, verbsLearned, routine } = POINT_RULES;
-        return [
-            el('h1', {}, '我的點數'),
-            el('section.card.balance', {}, el('span', {}, '現在可以用'), el('strong', {}, String(balance.available)),
-                el('span', {}, `一共得到 ${balance.earned} 點，換掉 ${balance.spent} 點${balance.held ? `，等確認 ${balance.held} 點` : ''}。`)),
-            notice && el('p.tip', { role: 'status' }, notice),
-            el('.grid.cols', {},
-                el('section.card', {}, el('h2', {}, '可以換的獎勵'),
-                    rewards.length === 0 && el('p', {}, '還沒有獎勵。請家長到下面的「家長設定」加上去。'),
-                    rewards.map(reward => el('.row.reward', {}, el('span', {}, reward.title, el('br'), el('strong', {}, `${reward.cost} 點`)),
-                        reward.cost <= balance.available
-                            ? button('我要換', () => {
-                                notice = requestReward(reward.id) ? `「${reward.title}」已經送出，等家長確認。` : '沒有送出，請再試一次。';
-                                render();
-                            })
-                            : el('span.soft', {}, `還差 ${reward.cost - balance.available} 點`)))),
-                el('section.card', {}, el('h2', {}, '怎麼得到點數'),
-                    row('當天第一回練完', `${rounds[0]} 點`), row('當天第二回練完', `${rounds[1]} 點`),
-                    row('第一次就拼對一個字', `${first.each} 點`), row('當場訂正一個字', `${corrected.each} 點`), row('克服一個舊錯誤', `${fixed.each} 點`),
-                    row('把一個字記牢', `${mastered.each} 點`), row(REASON_LABELS.week, `${week.points} 點`),
-                    el('p.soft', {}, `答錯不會扣點。每天最多：第一次拼對 ${first.dailyMax} 點、訂正 ${corrected.dailyMax} 點、克服 ${fixed.dailyMax} 點、記牢 ${mastered.dailyMax} 點。以上只算「今天」的練習。`),
-                    row(REASON_LABELS.buds, `${buds} 點`), row('Spelling Buds 沒有猜錯的字，每個', `${budsClean.each} 點`), row(REASON_LABELS.cards, `${cards} 點`),
-                    el('p.soft', {}, `猜錯不會扣點。Spelling Buds 每天算一次，沒猜錯的字每天最多 ${budsClean.dailyMax} 點。字卡每週算一次。`),
-                    row(REASON_LABELS.verbs, `${verbs} 點`), row(REASON_LABELS.verbsClean, `${verbsClean.each} 點`), row(REASON_LABELS.verbsFixed, `${verbsFixed.each} 點`), row(REASON_LABELS.verbsLearned, `${verbsLearned} 點`),
-                    el('p.soft', {}, `動詞每天算一回。每天最多：再練都答對 ${verbsClean.dailyMax} 點、改掉常犯的錯 ${verbsFixed.dailyMax} 點。每條規則學會只算一次。`),
-                    row(REASON_LABELS.routine, `${routine} 點`), el('p.soft', {}, '日常生活每天算一次。'))),
-            requests.length > 0 && el('section.card', {}, el('h2', {}, '兌換紀錄'), requests.slice(0, 10).map(request =>
-                el('.row.reward', {}, el('span', {}, request.title, el('br'), el('span.soft', {}, `${shortDate(getLocalDateKey(new Date(request.askedAt)))}　${REQUEST_LABELS[request.status]}`)),
-                    el('strong', {}, `${request.cost} 點`)))),
-            button('家長設定', () => { parentFrom = 'points'; openTab('parent'); })
-        ];
+        // At the daily limit a new bonus can take the place of another one, so the rows stop at the total.
+        let left = total;
+        const rows = gained.filter(([, points]) => points > 0).map(([reason, points]) => {
+            const shown = Math.min(points, left);
+            left -= shown;
+            return [reason, shown];
+        }).filter(([, points]) => points > 0);
+        const bonus = getBonusPoints(getPointsByDay()[getLocalDateKey()]);
+        return el('section.card', {}, el('h2', {}, total > 0 ? `這一回得到 ${total} 點` : '這一回沒有新的點數'),
+            rows.map(([reason, points]) => row(POINT_LABELS[reason], `+${points}`)),
+            total <= 0 && el('p.soft', {}, emptyText),
+            bonus >= BONUS_DAILY_MAX && el('p.soft', {}, `今天的加分已經到 ${BONUS_DAILY_MAX} 點上限了。`));
     }
 
     /* ---------- 家長設定 ---------- */
 
-    function pinView() {
-        const { pin, resetAt } = getParentPin();
+    // Opened with the PIN of the demo, it stays closed for the real rewards.
+    const openParentPage = () => { parentOpen = isRewardDemo() ? 'demo' : 'real'; };
+    const isParentPageOpen = () => parentOpen === (isRewardDemo() ? 'demo' : 'real');
+    const pinInput = (id, onEnter) => el('input', {
+        id, type: 'password', inputmode: 'numeric', maxlength: '4', autocomplete: 'off',
+        onkeydown: (event) => { if (event.key === 'Enter') onEnter(); }
+    });
+
+    // Twice, because a typing mistake would lock the parent out.
+    function newPinFields(label, done) {
         const message = el('p', { role: 'status' });
-        const submit = () => {
+        const save = async () => {
             const value = input.value.trim();
-            if (!/^\d{4}$/.test(value)) message.textContent = '請輸入 4 個數字。';
-            else if (pin && value !== pin) { message.textContent = '密碼不對，請再試一次。'; input.value = ''; }
-            else if (!pin && !setParentPin(value)) message.textContent = '這個瀏覽器不能存密碼，可能是無痕模式。';
-            else { parentOpen = true; render(); return; }
-            input.focus();
+            if (!/^\d{4}$/.test(value)) { message.textContent = '請輸入 4 個數字。'; input.focus(); return; }
+            if (again.value.trim() !== value) { message.textContent = '兩次輸入的不一樣，請再試一次。'; again.value = ''; again.focus(); return; }
+            if (await setParentPin(value)) done();
+            else message.textContent = '這個瀏覽器不能存密碼，可能是無痕模式。';
         };
-        const input = el('input', {
-            id: 'pin', type: 'password', inputmode: 'numeric', maxlength: '4', autocomplete: 'off',
-            onkeydown: (event) => { if (event.key === 'Enter') submit(); }
-        });
-        return [
-            el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain')),
-            el('section.card', {}, el('label', { for: 'pin' }, pin ? '請輸入家長密碼' : '請家長設一組 4 位數密碼'), input, message,
-                button(pin ? '進入' : '設定並進入', submit, 'primary'),
-                el('p.soft', {}, '這組密碼只防孩子誤按，請不要用您在其他地方的密碼。密碼只存在這台裝置。'),
-                resetAt && el('p.soft', {}, `密碼在 ${describePastDay(resetAt)} 重設過。`),
-                pin && button('忘記密碼，重新設定', () => { resetParentPin(); render(); }))
-        ];
+        const input = pinInput('new-pin', () => again.focus());
+        const again = pinInput('new-pin-again', save);
+        return [el('label', { for: 'new-pin' }, '新密碼，4 個數字'), input, el('label', { for: 'new-pin-again' }, '再輸入一次'), again, message, button(label, save, 'primary')];
     }
 
+    function pinView() {
+        const enter = () => { if (tab === 'parent') { openParentPage(); render(); } };
+        const head = el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain'));
+        const demo = isRewardDemo() && pointsViews.demoCard();
+        if (!hasParentPin() || isPinResetReady()) {
+            return [head, demo, el('section.card', {}, el('h2', {}, hasParentPin() ? '重新設定家長密碼' : '請家長設一組密碼'),
+                newPinFields('設定並進入', enter),
+                el('p.soft', {}, '請家長自己設，不要讓孩子看到，也不要用您在其他地方的密碼。同意兌換和改獎項都要輸入它，同一個帳號的每台裝置都用這一組。'))];
+        }
+        const message = el('p', { role: 'status' });
+        const describePause = () => `輸錯太多次，請等 ${Math.ceil(getPinPause() / 60000)} 分鐘再試。`;
+        const submit = async () => {
+            const value = input.value.trim();
+            if (!/^\d{4}$/.test(value)) message.textContent = '請輸入 4 個數字。';
+            else if (await checkParentPin(value)) { enter(); return; }
+            else { message.textContent = getPinPause() ? describePause() : '密碼不對，請再試一次。'; input.value = ''; }
+            input.focus();
+        };
+        const input = pinInput('pin', submit);
+        if (getPinPause()) message.textContent = describePause();
+        const askedAt = getPinReset();
+        return [head, demo,
+            el('section.card', {}, el('label', { for: 'pin' }, '請輸入家長密碼'), input, message, button('進入', submit, 'primary')),
+            askedAt ? resetNote() : el('details.more', {}, el('summary', {}, '忘記密碼'), el('.grid', {},
+                el('p.soft', {}, '申請重設後要等 24 小時，才能設新的密碼。這段時間「點數」頁會一直顯示有人申請重設，免得孩子自己重設。想起原本的密碼，輸入後就會取消。'),
+                button('申請重設密碼', () => { askPinReset(); render(); })))];
+    }
+
+    const resetNote = () => el('p.tip', {}, `有人在 ${describePastDay(getPinReset())} 申請重設家長密碼，${describePastDay(getPinReset() + PIN_RESET_WAIT_MS)} 以後可以設新的。如果不是家長申請的，請家長輸入原本的密碼，就會取消。`);
+
     function parentView() {
-        if (!parentOpen) return pinView();
-        const { resetAt } = getParentPin();
+        if (!isParentPageOpen()) return pinView();
         const pending = listRewardRequests().filter(request => request.status === 'pending');
         const today = getLocalDateKey();
         const { byDay } = getPointsSummary();
@@ -1035,30 +1034,83 @@
         const message = el('p', { role: 'status' });
         const title = el('input.field', { id: 'reward-title', type: 'text', maxlength: '40', autocomplete: 'off' });
         const cost = el('input.field.number', { id: 'reward-cost', type: 'text', inputmode: 'numeric', maxlength: '5', autocomplete: 'off' });
-        const add = () => {
-            const points = Number(cost.value.trim());
-            if (!title.value.trim() || !Number.isInteger(points) || points < 1) { message.textContent = '請填獎勵名稱，點數要是 1 以上的整數。'; return; }
-            if (!addReward(title.value.trim(), points)) { message.textContent = '沒有存成功，請再試一次。'; return; }
+        const max = el('input.field.number', { id: 'redeem-max', type: 'text', inputmode: 'numeric', maxlength: '5', autocomplete: 'off', value: String(getRedeemMax()) });
+        const maxMessage = el('p', { role: 'status' });
+        const prizeMessage = el('p', { role: 'status' });
+        const prizeFields = listPrizes().map(prize => ({
+            prize,
+            title: el('input.field', { id: prize.id, type: 'text', maxlength: '40', autocomplete: 'off', value: prize.title }),
+            byHour: DEFAULT_REWARDS[prize.id].maxHours && el('input', { id: `${prize.id}-hour`, type: 'checkbox' })
+        }));
+        prizeFields.forEach(({ prize, byHour }) => { if (byHour) byHour.checked = prize.maxHours > 1; });
+        const savePrizeForm = () => {
+            const saved = savePrizes(prizeFields.map(({ prize, title: field, byHour }) => ({ id: prize.id, title: field.value.trim(), byHour: !!byHour?.checked })));
+            if (!saved) { prizeMessage.textContent = '沒有存成功，請再試一次。'; return; }
+            prizesSaved = true;
             render();
+        };
+        if (prizesSaved) prizeMessage.textContent = '存好了。孩子在「申請兌換」會看到新的內容。';
+        prizesSaved = false;
+        const pinNote = pinSaved && el('p', { role: 'status' }, '密碼換好了。其他裝置同步以後也用新的。');
+        pinSaved = false;
+        const heading = el('h3', {}, '加一個獎項');
+        const isPoints = points => Number.isInteger(points) && points >= 1;
+        let editedId; // the reward in the form, none for a new one
+        const edit = (reward) => {
+            editedId = reward.id;
+            heading.textContent = `修改「${reward.title}」`;
+            title.value = reward.title;
+            cost.value = reward.cost;
+            title.focus();
+        };
+        const save = () => {
+            const points = Number(cost.value.trim());
+            if (!title.value.trim() || !isPoints(points)) { message.textContent = '請填獎項名稱，點數要是 1 以上的整數。'; return; }
+            if (points > getRedeemMax()) { message.textContent = `點數不能超過每週上限 ${getRedeemMax()} 點，不然孩子換不到。`; return; }
+            if (!saveReward(title.value.trim(), points, editedId)) { message.textContent = '沒有存成功，請再試一次。'; return; }
+            render();
+        };
+        const saveMax = () => {
+            const points = Number(max.value.trim());
+            const highest = Math.max(0, ...listRewards().map(reward => reward.cost));
+            if (!isPoints(points)) maxMessage.textContent = '上限要是 1 以上的整數。';
+            else if (points < highest) maxMessage.textContent = `最高的獎項要 ${highest} 點，上限不能比它少。`;
+            else maxMessage.textContent = setRedeemMax(points) ? '存好了。' : '沒有存成功，請再試一次。';
         };
         return [
             el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain')),
+            isRewardDemo() && pointsViews.demoCard(),
             el('.grid.cols', {},
                 el('section.card', {}, el('h2', {}, '等您確認的兌換'),
                     pending.length === 0 && el('p', {}, '目前沒有。'),
-                    pending.map(request => el('.grid.reward', {}, row(request.title, `${request.cost} 點`), el('.pair', {},
-                        canApproveRequest(request)
-                            ? button('同意', () => { decideRewardRequest(request.id, true); render(); })
-                            : el('span.soft', {}, '點數不夠，現在不能同意。'),
+                    pending.map(request => el('.grid.reward', {}, row(request.title, `${request.cost} 點`),
+                        el('span.soft', {}, `${describePastDay(request.askedAt)} 申請`), el('.pair', {},
+                        getApprovalBlock(request)
+                            ? el('span.soft', {}, getApprovalBlock(request))
+                            : button('同意', () => { decideRewardRequest(request.id, true); render(); }),
                         button('不同意，退回點數', () => { decideRewardRequest(request.id, false); render(); }))))),
-                el('section.card', {}, el('h2', {}, '獎勵項目'),
-                    listRewards().map(reward => el('.row.reward', {}, el('span', {}, `${reward.title}，${reward.cost} 點`),
-                        button('刪除', () => { removeReward(reward.id); render(); }))),
-                    el('label', { for: 'reward-title' }, '獎勵名稱'), title,
+                pointsViews.parentCards(),
+                el('section.card', {}, el('h2', {}, '一到四獎的內容'),
+                    el('p.soft', {}, '填上您家要給的獎勵。這裡只改這個帳號，留空就是不提供這一獎。'),
+                    prizeFields.map(({ prize, title: field, byHour }) => el('.grid', {},
+                        el('label', { for: prize.id }, `${prize.rank}（${prize.cost} 點）`), field,
+                        byHour && el('label.check', { for: byHour.id }, byHour, `按小時算：一次 1 小時，再加 1 小時要再 ${prize.cost} 點，最多 ${PRIZE_HOURS} 小時`))),
+                    prizeMessage,
+                    button('存獎項內容', savePrizeForm, 'primary')),
+                el('section.card', {}, el('h2', {}, '調整點數或加獎項'),
+                    listRewards().map(reward => el('.grid.reward', {}, row(nameReward(reward), `${reward.cost} 點`), el('.pair', {},
+                        button('修改', () => edit(reward)), button('刪除', () => { removeReward(reward.id); render(); })))),
+                    heading,
+                    el('label', { for: 'reward-title' }, '獎項名稱'), title,
                     el('label', { for: 'reward-cost' }, '需要幾點'), cost, message,
-                    button('加入獎勵', add, 'primary'),
-                    el('p.soft', {}, `訂點數時可以參考：最近 7 天一共得到 ${recent} 點。`))),
-            resetAt && el('p.soft', {}, `家長密碼在 ${describePastDay(resetAt)} 重設過。如果不是您做的，請看看兌換紀錄。`)
+                    button('存起來', save, 'primary'),
+                    el('p.soft', {}, `訂點數時可以參考：最近 7 天一共得到 ${recent} 點。`)),
+                el('section.card', {}, el('h2', {}, '每週兌換上限'),
+                    el('label', { for: 'redeem-max' }, '每週最多換幾點'), max, maxMessage,
+                    button('存上限', saveMax, 'primary'),
+                    el('p.soft', {}, `孩子從週五晚上 ${REDEEM_FROM_HOUR - 12} 點到週日可以換，同一個獎項每週一次。${describeExtraHour()}沒用完的點數留到下週。`))),
+            el('section.card', {}, el('details.more', {}, el('summary', {}, '換家長密碼'), el('.grid', {}, newPinFields('換成新密碼', () => { pinSaved = true; render(); }))),
+                pinNote)
         ];
     }
 
@@ -1119,8 +1171,11 @@
         verbsViews.tabOpened(next, tab);
         tab = next;
         window.stopConfetti?.();
-        if (next !== 'parent') parentOpen = false;
-        if (next !== 'points') notice = '';
+        if (next !== 'parent') parentOpen = '';
+        if (!['points', 'parent'].includes(next)) {
+            stopRewardDemo();
+            pointsViews.closed();
+        }
         if (next !== 'cards') budsViews.closeCards();
         if (next !== 'routines') routineViews.closeStory();
         render();
@@ -1128,23 +1183,42 @@
     }
 
     const budsViews = createBudsViews({
-        el, button, menuButton, row, say, openTab, render, wordPicture, listenPair, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard
+        el, button, menuButton, row, say, openTab, render, wordPicture, listenPair, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, celebrateWeekGoal
     });
     const routineViews = createRoutineViews({
         el, button, row, say, openTab, render, wordPicture, wordInput, normalizeAnswer, markedLetters, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, getVocabByWord
     });
     const verbsViews = createVerbsViews({
-        el, button, menuButton, row, say, openTab, render, wordInput, markedLetters, choices, shortDate, kiwiLane, pointsEarnedCard
+        el, button, menuButton, row, say, openTab, render, wordInput, markedLetters, choices, shortDate, kiwiLane, pointsEarnedCard, celebrateWeekGoal
     });
     // Practices that take the whole screen, without the menu.
     const isPlaying = () => budsViews.isPlaying() || verbsViews.isPlaying() || routineViews.isPlaying();
+    // Starts a part of the day from the list on 今天 or from 點數.
+    const startPart = {
+        today: () => {
+            const { words } = planTodayRound(vocab);
+            if (words.length) startRound(words, TODAY);
+        },
+        buds: () => budsViews.startToday(), verbs: () => verbsViews.startToday(), routine: () => routineViews.startToday()
+    };
+    const pointsViews = createPointsViews({
+        el, button, row, render, choices, shortDate, find: selector => root.querySelector(selector),
+        startPart: (id) => { openTab('today'); startPart[id](); },
+        openPoints: () => openTab('points'),
+        resetNote: () => getPinReset() > 0 && resetNote(),
+        openParent: () => { parentFrom = 'points'; openTab('parent'); }
+    });
+    const drawer = createDrawer({
+        el, button, row, render, shortDate, find: selector => root.querySelector(selector),
+        startPart: (id) => { openTab('today'); startPart[id](); }
+    });
     const settingsViews = createSettingsViews({
         el, button, menuButton, row, say, openTab, render, refresh, budsCard: budsViews.analysisCard,
         openRewards: () => { parentFrom = 'settings'; openTab('parent'); }
     });
     const VIEWS = {
         round: roundView, account: accountView, today: todayView, topics: topicsView, holiday: holidayView, badges: badgesView, notes: notesView,
-        progress: progressView, points: pointsView, parent: parentView, ...budsViews.views, ...verbsViews.views, ...routineViews.views, ...settingsViews
+        progress: progressView, points: pointsViews.view, parent: parentView, ...budsViews.views, ...verbsViews.views, ...routineViews.views, ...settingsViews
     };
 
     function render() {
@@ -1154,10 +1228,13 @@
         const view = round ? 'round' : budsViews.isPlaying() ? 'buds' : verbsViews.isPlaying() ? 'verbs' : routineViews.isPlaying() ? 'routine' : getAccountScreen() ? 'account' : tab;
         const markedTab = tab === 'parent' ? parentFrom : SUB_PAGES[tab] || tab;
         const solemn = view === 'holiday' && EVENTS[shownHoliday].solemn ? '.solemn' : '';
+        const hasMenu = !['round', 'buds', 'verbs', 'routine', 'account'].includes(view);
+        const side = hasMenu && view !== 'parent' && Object.keys(vocab).length > 0 && drawer.view();
         const app = el(`.app.${view}${typing}${solemn}`, { lang: 'zh-Hant' },
-            el('main', {}, VIEWS[view]()),
-            !['round', 'buds', 'verbs', 'routine', 'account'].includes(view) && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
-                el('button', { type: 'button', 'aria-current': markedTab === key ? 'page' : null, onclick: () => openTab(key) }, label))));
+            el('main', { inert: drawer.isOpen() && !!side }, VIEWS[view]()),
+            hasMenu && el('nav', { 'aria-label': '主選單', inert: drawer.isOpen() }, TABS.map(([key, label]) =>
+                el('button', { type: 'button', 'aria-current': markedTab === key ? 'page' : null, onclick: () => openTab(key) }, label))),
+            side);
         const focused = view === 'buds' && root.activeElement;
         root.replaceChildren(el('style', {}, CSS), app);
         // For a keyboard: stay at the letters, or go to the button for the next word.
@@ -1165,6 +1242,7 @@
             const target = root.querySelector(`[data-letter="${focused.dataset.letter}"]:enabled`) || root.querySelector('[data-letter]:enabled, .primary');
             target?.focus({ preventScroll: true });
         }
+        if (side) drawer.drawn();
         placeKiwis();
         if (typing && !round) root.querySelector('input').focus({ preventScroll: true });
         if (round) window.scrollTo(0, 0);
@@ -1212,6 +1290,12 @@
     window.addEventListener('account:status', () => refresh('settings'));
     window.addEventListener('cloud:applied', () => refresh());
     // A tab left open overnight must not show yesterday's round.
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tab !== 'parent') refresh(); });
+    let parentHiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') parentHiddenAt = Date.now();
+        else if (tab !== 'parent') refresh();
+        // A parent who left the page open does not leave it open for the child.
+        else if (parentOpen && Date.now() - parentHiddenAt > PARENT_AWAY_MS) { parentOpen = ''; render(); }
+    });
     render();
 })();

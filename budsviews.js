@@ -30,7 +30,7 @@ const BUDS_CSS = `
       .flashcard .emoji { font-size: 88px; }
       .flashcard .chunks { justify-content: center; }`;
 
-function createBudsViews({ el, button, menuButton, row, say, openTab, render, wordPicture, listenPair, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard }) {
+function createBudsViews({ el, button, menuButton, row, say, openTab, render, wordPicture, listenPair, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, celebrateWeekGoal }) {
     const drawing = (text) => {
         const template = document.createElement('template');
         template.innerHTML = text;
@@ -127,7 +127,7 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
         else {
             game.finished = true;
             render();
-            window.playConfetti?.();
+            if (!celebrateWeekGoal()) window.playConfetti?.();
         }
         window.scrollTo(0, 0);
     }
@@ -331,6 +331,6 @@ function createBudsViews({ el, button, menuButton, row, say, openTab, render, wo
 
     return {
         views: { buds: gameView, weekly: weeklyView, cards: cardsView },
-        isPlaying: () => !!game, todayCard, reportCard, progressCard, notesCard, analysisCard, closeCards
+        isPlaying: () => !!game, todayCard, startToday: () => start(), reportCard, progressCard, notesCard, analysisCard, closeCards
     };
 }

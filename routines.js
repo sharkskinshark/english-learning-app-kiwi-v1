@@ -61,18 +61,33 @@ const hasRoutinePart = (storyId, part, date = getLocalDateKey()) => !!getRoutine
 const getNextRoutinePart = (storyId, date = getLocalDateKey()) => ROUTINE_PARTS.find(part => !hasRoutinePart(storyId, part, date)) || '';
 const finishRoutinePart = (storyId, part, date) => saveRoutines({ days: { [date]: { parts: [`${storyId}:${part}`] } } });
 
-// One story a day, taking turns: the one that is under way today, or else the one that was not
-// finished for the longest time.
-function getRoutineStoryOfDay(date = getLocalDateKey()) {
-    const { days } = getRoutineData();
-    const isDone = (story, day) => ROUTINE_PARTS.every(part => days[day].parts.includes(`${story.id}:${part}`));
-    const started = ROUTINE_STORIES.filter(({ id }) => days[date]?.parts.some(part => part.startsWith(`${id}:`)));
-    if (started.length) return started.find(story => !isDone(story, date)) || started[0];
-    const lastDone = story => Object.keys(days).filter(day => isDone(story, day)).sort().at(-1) || '';
-    return [...ROUTINE_STORIES].sort((a, b) => (lastDone(a) < lastDone(b) ? -1 : lastDone(a) > lastDone(b) ? 1 : 0))[0];
+// The must-do stories of Monday to Friday, in this order. Any of them counts on any school day,
+// so a new order changes no points of the past. The other stories count at weekends.
+const SCHOOL_DAY_STORIES = ['morning', 'class', 'pack', 'home', 'bed'];
+
+function getDayOfWeek(date) {
+    const [year, month, day] = date.split('-').map(Number);
+    return new Date(year, month - 1, day).getDay();
 }
 
-const isRoutineDay = ({ parts = [] }) => ROUTINE_STORIES.some(({ id }) => ROUTINE_PARTS.every(part => parts.includes(`${id}:${part}`)));
+// Monday to Friday. Holidays are not known here.
+const isSchoolDay = (date = getLocalDateKey()) => getDayOfWeek(date) % 6 !== 0;
+const isStoryOfDay = ({ id }, date = getLocalDateKey()) => !isSchoolDay(date) || SCHOOL_DAY_STORIES.includes(id);
+
+// One story a day: the one that is under way today, or else the one of the weekday. At weekends
+// it is the one that was not finished for the longest time.
+function getRoutineStoryOfDay(date = getLocalDateKey()) {
+    const { days } = getRoutineData();
+    const stories = ROUTINE_STORIES.filter(story => isStoryOfDay(story, date));
+    const isDone = (story, day) => ROUTINE_PARTS.every(part => days[day].parts.includes(`${story.id}:${part}`));
+    const started = stories.filter(({ id }) => days[date]?.parts.some(part => part.startsWith(`${id}:`)));
+    if (started.length) return started.find(story => !isDone(story, date)) || started[0];
+    if (isSchoolDay(date)) return stories.find(({ id }) => id === SCHOOL_DAY_STORIES[getDayOfWeek(date) - 1]);
+    const lastDone = story => Object.keys(days).filter(day => isDone(story, day)).sort().at(-1) || '';
+    return [...stories].sort((a, b) => (lastDone(a) < lastDone(b) ? -1 : lastDone(a) > lastDone(b) ? 1 : 0))[0];
+}
+
+const isRoutineDay = ({ parts = [] }, stories = ROUTINE_STORIES) => stories.some(({ id }) => ROUTINE_PARTS.every(part => parts.includes(`${id}:${part}`)));
 
 // Words that went wrong last time come first, then those that were not asked for the longest time.
 function sortByNeed(words, part) {
@@ -113,6 +128,13 @@ function recordRoutineSpelling(item, typed, right, questionKey) {
         const cause = suggestMistakeCause(item.word, typed);
         if (cause) saveMistakeCause(item.word, cause, cause);
     }
+}
+
+// The must-do story of a school day: the one that was finished, or else the one that is planned.
+function getSchoolDayStory(date) {
+    const day = getRoutineData().days[date] || {};
+    const stories = SCHOOL_DAY_STORIES.map(id => ROUTINE_STORIES.find(story => story.id === id));
+    return stories.find(story => isRoutineDay(day, [story])) || stories[getDayOfWeek(date) - 1];
 }
 
 /* ---------- Steps of the real day ---------- */

@@ -109,7 +109,7 @@ function addParkedRecords(owner) {
 
 // The older version left days, points or totals behind without a list of rounds.
 function hasPracticeRecords() {
-    return sumPractice().days > 0 || listRewards().length > 0
+    return sumPractice().days > 0 || Object.keys(getRewardData().rewards).length > 0
         || [getReviewWords(), getProgress(), getPointsEntries()].some(records => Object.keys(records).length > 0);
 }
 
