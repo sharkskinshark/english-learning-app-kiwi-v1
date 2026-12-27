@@ -2,8 +2,6 @@ const { sendJson, methodNotAllowed } = require('../_lib/http.js');
 const { requireUser, isRegistered } = require('../_lib/auth-required.js');
 const { ALLOWED_LEADERBOARD_TYPES, isValidLeaderboardType, listLeaderboardByType } = require('../_lib/db.js');
 
-const ADMIN_EMAIL = 'sharkskinshark@gmail.com';
-
 function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
 }
@@ -27,6 +25,8 @@ function getQueryValue(req, key) {
   }
 }
 
+const ADMIN_EMAIL = normalizeEmail(process.env.ADMIN_EMAIL);
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') return methodNotAllowed(res, ['GET']);
 
@@ -36,7 +36,7 @@ module.exports = async function handler(req, res) {
     if (!(await isRegistered(user))) return sendJson(res, 403, { error: 'Registration required.' });
 
     const viewerEmail = normalizeEmail(user.email);
-    const isAdminViewer = viewerEmail === ADMIN_EMAIL;
+    const isAdminViewer = !!ADMIN_EMAIL && viewerEmail === ADMIN_EMAIL;
 
     const boardTypeRaw = String(getQueryValue(req, 'boardType') || '').trim();
     const limitRaw = Number(getQueryValue(req, 'limit'));

@@ -224,7 +224,8 @@
     let parentFrom = 'points';
     const PARENT_AWAY_MS = 2 * 60 * 1000;
     let parentOpen = ''; // 'demo' or 'real' once the PIN was entered
-    let pinSaved = false;
+    let resetStep = ''; // where 忘記密碼 is: '' closed, 'email' or 'code', which asks for the code from the mail
+    let pinNote = ''; // shown once in 家長設定, after a new PIN or email
     let prizesSaved = false; // says so once, after the page is drawn again
     let round = null;
     let speechNoteTimer = 0;
@@ -1061,19 +1062,108 @@
         onkeydown: (event) => { if (event.key === 'Enter') onEnter(); }
     });
 
-    // Twice, because a typing mistake would lock the parent out.
-    function newPinFields(label, done) {
+    const emailInput = (id, value = '') => el('input.field', { id, type: 'email', maxlength: '254', autocomplete: 'off', value });
+    const EMAIL_HINT = '忘記密碼時，重設碼會寄到這裡。請選孩子的裝置打不開的信箱。這個 email 只用來寄重設碼。';
+    const readEmail = input => input.value.trim().toLowerCase();
+
+    // The new PIN is asked for twice, because a typing mistake would lock the parent out. check()
+    // resolves to an error text, and runs once the new PIN is fine.
+    function newPinFields(label, done, { fields = [], check = () => '', email } = {}) {
         const message = el('p', { role: 'status' });
+        let isSaving = false;
         const save = async () => {
+            if (isSaving) return;
             const value = input.value.trim();
             if (!/^\d{4}$/.test(value)) { message.textContent = '請輸入 4 個數字。'; input.focus(); return; }
             if (again.value.trim() !== value) { message.textContent = '兩次輸入的不一樣，請再試一次。'; again.value = ''; again.focus(); return; }
-            if (await setParentPin(value)) done();
-            else message.textContent = '這個瀏覽器不能存密碼，可能是無痕模式。';
+            isSaving = true;
+            const error = await check() || (await setParentPin(value, email?.()) ? '' : '這個瀏覽器不能存密碼，可能是無痕模式。');
+            isSaving = false;
+            if (error) message.textContent = error;
+            else done();
         };
         const input = pinInput('new-pin', () => again.focus());
         const again = pinInput('new-pin-again', save);
-        return [el('label', { for: 'new-pin' }, '新密碼，4 個數字'), input, el('label', { for: 'new-pin-again' }, '再輸入一次'), again, message, button(label, save, 'primary')];
+        return [fields, el('label', { for: 'new-pin' }, '新密碼，4 個數字'), input, el('label', { for: 'new-pin-again' }, '再輸入一次'), again, message, button(label, save, 'primary')];
+    }
+
+    const describePause = () => `輸錯太多次，請等 ${Math.ceil(getPinPause() / 60000)} 分鐘再試。`;
+
+    // Resolves to an error text, or '' for the right PIN.
+    async function checkPinInput(input) {
+        const value = input.value.trim();
+        if (!/^\d{4}$/.test(value)) return '請輸入 4 個數字的密碼。';
+        if (await checkParentPin(value)) return '';
+        input.value = '';
+        return getPinPause() ? describePause() : '密碼不對，請再試一次。';
+    }
+
+    function changePinFields() {
+        const old = pinInput('old-pin', () => root.getElementById('new-pin').focus());
+        return newPinFields('換成新密碼', () => { pinNote = '密碼換好了。其他裝置同步以後也用新的。'; render(); }, {
+            fields: [el('label', { for: 'old-pin' }, '舊密碼'), old],
+            check: () => checkPinInput(old)
+        });
+    }
+
+    function parentEmailFields() {
+        const message = el('p', { role: 'status' });
+        const email = emailInput('parent-email');
+        const save = async () => {
+            if (!isEmail(readEmail(email))) { message.textContent = '請輸入完整的 email。'; email.focus(); return; }
+            const pin = input.value.trim();
+            const error = await checkPinInput(input) || (await setParentPin(pin, readEmail(email)) ? '' : '沒有存成功，請再試一次。');
+            if (error) { message.textContent = error; return; }
+            pinNote = 'email 存好了。';
+            render();
+        };
+        const input = pinInput('email-pin', save);
+        return [el('label', { for: 'parent-email' }, '家長 email'), email, el('p.soft', {}, EMAIL_HINT),
+            el('label', { for: 'email-pin' }, '家長密碼'), input, message, button('存 email', save, 'primary')];
+    }
+
+    const maskEmail = email => `${email[0]}***${email.slice(email.indexOf('@'))}`;
+
+    // Until an email is there, it stands open at the top of the page.
+    const missingEmailCard = () => !getParentEmail() && el('section.card', {}, el('h2', {}, '請登記家長 email'), parentEmailFields());
+    const pinCard = () => el('section.card', {}, el('h2', {}, '家長密碼和 email'),
+        el('details.more', {}, el('summary', {}, '換家長密碼'), el('.grid', {}, changePinFields())),
+        getParentEmail() && el('details.more', {}, el('summary', {}, '換家長 email'), el('.grid', {}, el('p', {}, `現在是 ${maskEmail(getParentEmail())}`), parentEmailFields())));
+
+    // What 忘記密碼 opens: a code by email, or the wait of a day when no email was saved.
+    function forgottenPinFields(enter) {
+        if (!getParentEmail()) {
+            return [el('p.soft', {}, '這個密碼沒有登記家長 email，所以不能寄重設碼。申請重設後要等 24 小時，才能設新的密碼。這段時間「點數」頁會一直顯示有人申請重設，免得孩子自己重設。想起原本的密碼，輸入後就會取消。'),
+                button('申請重設密碼', () => { askPinReset(); render(); })];
+        }
+        const { signedIn, canSignIn } = getAccountInfo();
+        if (!signedIn && !isPinMailDemo()) {
+            return [el('p', {}, '請先登入這個帳號的 Gmail，才能寄重設碼。'), canSignIn && button('登入 Gmail', askToSignIn, 'primary')];
+        }
+        const message = el('p', { role: 'status' });
+        if (resetStep !== 'code') {
+            const email = emailInput('reset-email');
+            const send = button('寄重設碼', async () => {
+                send.disabled = true;
+                message.textContent = '正在寄信。';
+                message.textContent = await mailResetCode(readEmail(email));
+                send.disabled = false;
+                if (message.textContent) return;
+                resetStep = 'code';
+                render();
+            }, 'primary');
+            return [el('label', { for: 'reset-email' }, '登記的家長 email'), email, message, send];
+        }
+        const code = el('input.field.number', { id: 'reset-code', type: 'text', inputmode: 'numeric', maxlength: '6', autocomplete: 'one-time-code' });
+        return [
+            el('p.tip', {}, isPinMailDemo() ? `這是示範，沒有真的寄信。重設碼請填 ${DEMO_RESET_CODE}。`
+                : '如果填的 email 和登記的一樣，幾分鐘內會收到重設碼。沒收到時，請看垃圾信件匣，或檢查 email 有沒有打錯。'),
+            newPinFields('重設密碼', () => { resetStep = ''; enter(); }, {
+                fields: [el('label', { for: 'reset-code' }, '信裡的重設碼，6 個數字'), code],
+                check: () => useResetCode(code.value.trim())
+            }),
+            button('重新寄一次', () => { resetStep = 'email'; render(); }, 'plain')
+        ];
     }
 
     function pinView() {
@@ -1081,27 +1171,27 @@
         const head = el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain'));
         const demo = isRewardDemo() && pointsViews.demoCard();
         if (!hasParentPin() || isPinResetReady()) {
+            const email = emailInput('parent-email');
             return [head, demo, el('section.card', {}, el('h2', {}, hasParentPin() ? '重新設定家長密碼' : '請家長設一組密碼'),
-                newPinFields('設定並進入', enter),
+                newPinFields('設定並進入', enter, {
+                    fields: [el('label', { for: 'parent-email' }, '家長 email'), email, el('p.soft', {}, EMAIL_HINT)],
+                    check: () => (isEmail(readEmail(email)) ? '' : '請輸入完整的 email。'),
+                    email: () => readEmail(email)
+                }),
                 el('p.soft', {}, '請家長自己設，不要讓孩子看到，也不要用您在其他地方的密碼。同意兌換和改獎項都要輸入它，同一個帳號的每台裝置都用這一組。'))];
         }
         const message = el('p', { role: 'status' });
-        const describePause = () => `輸錯太多次，請等 ${Math.ceil(getPinPause() / 60000)} 分鐘再試。`;
         const submit = async () => {
-            const value = input.value.trim();
-            if (!/^\d{4}$/.test(value)) message.textContent = '請輸入 4 個數字。';
-            else if (await checkParentPin(value)) { enter(); return; }
-            else { message.textContent = getPinPause() ? describePause() : '密碼不對，請再試一次。'; input.value = ''; }
-            input.focus();
+            message.textContent = await checkPinInput(input);
+            if (message.textContent) input.focus();
+            else enter();
         };
         const input = pinInput('pin', submit);
         if (getPinPause()) message.textContent = describePause();
-        const askedAt = getPinReset();
         return [head, demo,
             el('section.card', {}, el('label', { for: 'pin' }, '請輸入家長密碼'), input, message, button('進入', submit, 'primary')),
-            askedAt ? resetNote() : el('details.more', {}, el('summary', {}, '忘記密碼'), el('.grid', {},
-                el('p.soft', {}, '申請重設後要等 24 小時，才能設新的密碼。這段時間「點數」頁會一直顯示有人申請重設，免得孩子自己重設。想起原本的密碼，輸入後就會取消。'),
-                button('申請重設密碼', () => { askPinReset(); render(); })))];
+            getPinReset() ? resetNote()
+                : el('details.more', { open: !!resetStep }, el('summary', {}, '忘記密碼'), el('.grid', {}, forgottenPinFields(enter)))];
     }
 
     const resetNote = () => el('p.tip', {}, `有人在 ${describePastDay(getPinReset())} 申請重設家長密碼，${describePastDay(getPinReset() + PIN_RESET_WAIT_MS)} 以後可以設新的。如果不是家長申請的，請家長輸入原本的密碼，就會取消。`);
@@ -1132,8 +1222,8 @@
         };
         if (prizesSaved) prizeMessage.textContent = '存好了。孩子在「申請兌換」會看到新的內容。';
         prizesSaved = false;
-        const pinNote = pinSaved && el('p', { role: 'status' }, '密碼換好了。其他裝置同步以後也用新的。');
-        pinSaved = false;
+        const savedNote = pinNote && el('p.tip', { role: 'status' }, pinNote);
+        pinNote = '';
         const heading = el('h3', {}, '加一個獎項');
         const isPoints = points => Number.isInteger(points) && points >= 1;
         let editedId; // the reward in the form, none for a new one
@@ -1161,6 +1251,8 @@
         return [
             el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain')),
             isRewardDemo() && pointsViews.demoCard(),
+            savedNote,
+            missingEmailCard(),
             el('.grid.cols', {},
                 el('section.card', {}, el('h2', {}, '等您確認的兌換'),
                     pending.length === 0 && el('p', {}, '目前沒有。'),
@@ -1190,8 +1282,7 @@
                     el('label', { for: 'redeem-max' }, '每週最多換幾點'), max, maxMessage,
                     button('存上限', saveMax, 'primary'),
                     el('p.soft', {}, `孩子從週五晚上 ${REDEEM_FROM_HOUR - 12} 點到週日可以換，同一個獎項每週一次。${describeExtraHour()}沒用完的點數留到下週。`))),
-            el('section.card', {}, el('details.more', {}, el('summary', {}, '換家長密碼'), el('.grid', {}, newPinFields('換成新密碼', () => { pinSaved = true; render(); }))),
-                pinNote)
+            pinCard()
         ];
     }
 

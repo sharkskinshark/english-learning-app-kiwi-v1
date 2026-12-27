@@ -458,14 +458,18 @@ async function hashPin(pin, salt) {
     return [...new Uint8Array(bits)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function setParentPin(pin) {
+// The email of the parent is saved with the PIN: a forgotten PIN is replaced with a code mailed there.
+const getParentEmail = () => getRewardData().settings.pin?.email || '';
+const isEmail = email => email.length <= 254 && /^[^\s@<>",;:]+@[^\s@<>",;:]+\.[^\s@<>",;:]+$/.test(email);
+
+async function setParentPin(pin, email = getParentEmail()) {
     const demo = rewardDemo;
     try {
         const salt = crypto.randomUUID();
         const hash = await hashPin(pin, salt);
         if (demo !== rewardDemo) return false;
         const change = (getRewardData().settings.pin?.change || 0) + 1;
-        if (!saveRewardItem('settings', 'pin', { salt, hash, change })) return false;
+        if (!saveRewardItem('settings', 'pin', { salt, hash, change, email })) return false;
     } catch {
         return false; // no Web Crypto on this address
     }
@@ -493,9 +497,9 @@ async function checkParentPin(pin) {
     return true;
 }
 
-// A forgotten PIN can be replaced a day after it was asked for. Until then every device of the
-// account says so, so that the parent notices when it was the child.
-const getPinReset = () => getRewardData().settings.pinReset?.askedAt || 0;
+// Without an email, a forgotten PIN can be replaced a day after it was asked for. Until then every
+// device of the account says so, so that the parent notices when it was the child.
+const getPinReset = () => (getParentEmail() ? 0 : getRewardData().settings.pinReset?.askedAt || 0);
 const askPinReset = () => saveRewardItem('settings', 'pinReset', { askedAt: getRewardTime() });
 const isPinResetReady = () => getPinReset() > 0 && getRewardTime() - getPinReset() >= PIN_RESET_WAIT_MS;
 
@@ -505,6 +509,37 @@ function leaveOutGuestRules(payload, accountPayload) {
     const guest = payload.data?.[REWARDS_KEY];
     if (!guest || !accountPayload?.data?.[REWARDS_KEY]?.settings?.pin) return payload;
     return { ...payload, data: { ...payload.data, [REWARDS_KEY]: { requests: guest.requests } } };
+}
+
+/* ---------- A code by email for a forgotten PIN ---------- */
+
+const PIN_MAIL_ERRORS = {
+    email: '請輸入完整的 email。',
+    code: '重設碼不對，或已經過期。請檢查信件，或重新寄一次。',
+    limit: '今天寄太多次了，請明天再試。',
+    mail: '信沒有寄出去，請稍後再試。',
+    'not-ready': '現在還不能寄信，請稍後再試。',
+    'signed-out': '登入已經過期，請重新登入。'
+};
+const DEMO_RESET_CODE = '123456';
+const isPinMailDemo = () => isRewardDemo() || isDemo;
+
+// Both resolve to an error text, or '' when it went well.
+async function askPinServer(body) {
+    const { ok, data } = await fetchBackendJson('/api/parent/pin-reset', { method: 'POST', body });
+    return ok ? '' : PIN_MAIL_ERRORS[data.reason] || '現在連不上，請檢查網路，再試一次。';
+}
+
+async function mailResetCode(email) {
+    if (!isEmail(email)) return PIN_MAIL_ERRORS.email;
+    if (isPinMailDemo()) return '';
+    await syncAccount(); // the server reads the email from the cloud copy
+    return askPinServer({ action: 'mail', email });
+}
+
+async function useResetCode(code) {
+    if (isPinMailDemo()) return code === DEMO_RESET_CODE ? '' : PIN_MAIL_ERRORS.code;
+    return askPinServer({ action: 'use', code });
 }
 
 // A later change of the PIN wins. Between two first ones the older wins, or a device that has
