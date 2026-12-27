@@ -3,7 +3,7 @@
 // lines: [English, Chinese, where the text shows the form, the words that show it]. {walk:s} is a gap: verb and rule.
 // One gap a sentence, so that a sentence can be played without giving another answer away.
 // times: questions about the time before the gaps. ask: a question about the story after them.
-const STORY_TOPICS = { school: '小學生活' };
+const STORY_TOPICS = { school: '小學生活', after: '週三、週五下午' };
 const STORY_TIMES = ['s', 'ing', 'past'].map(getTenseName);
 const VERB_STORIES = [
     {
@@ -98,6 +98,104 @@ const VERB_STORIES = [
             ['After that, Sam {practise:d} every day for a week.', '在那之後，Sam 連續練習了一個星期。', '小心，這裡有 every day，但是 After that 說的是上星期五以後，已經做完的事。', 'After that'],
             ['Today is Friday again, and Sam is {wear:ing} his new cap.', '今天又是星期五了，Sam 正戴著他的新帽子。', '前面有 is，他現在正戴著。', 'Sam is'],
             ['Can he catch the ball this time?', '這一次，他接得到球嗎？']
+        ]
+    },
+    {
+        id: 'after-lunch', topic: 'after', zh: '午餐和接送的車',
+        times: [['前半段，On Wednesdays and Fridays 開始，說的是什麼時候的事？', 0, 'On Wednesdays and Fridays 是「每個星期三和星期五」，always 是「總是」。'],
+            ['But last Friday 之後，說的是什麼時候的事？', 2, 'last Friday 是「上星期五」，已經過去了。']],
+        ask: ['Why was the van late?', ['The driver was ill.', 'There were a lot of cars.', 'The children were slow.'], 1, 'The road was full of cars because it was raining.'],
+        lines: [
+            ['On Wednesdays and Fridays, school finishes after lunch.', '每個星期三和星期五，吃完午餐就放學。'],
+            ['The children {eat:plain} their free school lunch in the classroom.', '孩子們在教室吃學校的免費午餐。', '說的是每個星期三和星期五，平常的事。The children 不只一個人，等於 they，所以不加 s。', 'The children'],
+            ['Then a yellow van from the after-school class {fetch:es} them.', '然後安親班的黃色廂型車來接他們。', '還是平常的事。a yellow van 是一輛車，等於 it。', 'a yellow van'],
+            ['The driver always {wait:s} next to the school door.', '司機總是在校門旁邊等。', 'always 是「總是」，而且只有司機一個人。', 'The driver always'],
+            ['But last Friday, the van was late.', '可是上星期五，車子遲到了。'],
+            ['Ben {look:ed} down the road, but he could only see buses.', 'Ben 往馬路那邊看，可是只看到公車。', '後面的 could 是 can 的過去式，說的是上星期五。', 'could'],
+            ['Lucy {phone:d} Dad because she was worried.', 'Lucy 打電話給爸爸，因為她很擔心。', '後面的 was 告訴我們，事情過去了。', 'was'],
+            ['The road was full of cars because it was raining.', '因為下雨，路上都是車。'],
+            ['At last, the van {stop:dbl} in front of the school.', '最後，車子停在學校前面。', '小心，At last 是「最後、終於」，不是時間。說的還是上星期五。', 'last Friday'],
+            ['The driver {say:irr} sorry and gave everyone a sweet.', '司機說對不起，還給每個人一顆糖。', '後面的 gave 是 give 的過去式，兩件事都過去了。', 'gave'],
+            ['They {hurry:ied} into the van, and soon everyone was laughing.', '他們趕快上車，很快大家都笑了。', '後面的 was 告訴我們，還是上星期五。', 'was']
+        ]
+    },
+    {
+        id: 'after-homework', topic: 'after', zh: '午休和寫功課',
+        times: [['第一句到第三句說的是什麼時候的事？', 0, 'usually 是「通常」，說的是平常的事。'],
+            ['Today is Wednesday 之後，Sam、Amy 和 Tom 的事是什麼時候的事？', 1, 'Today is 和 Look! 說的是現在，後面的 is 告訴我們正在做。'],
+            ['ten minutes ago 那裡，說的是什麼時候的事？', 2, 'ten minutes ago 是「十分鐘以前」，已經過去了。']],
+        ask: ['Why is Tom drawing a robot?', ['He is tired.', 'He is bored.', 'He is angry.'], 1, 'He finished his maths ten minutes ago, and now he is bored.'],
+        lines: [
+            ['After lunch, the children have a short sleep at the after-school class.', '午餐以後，孩子們在安親班睡一下午覺。'],
+            ['Kim usually {sleep:s} next to the window with her blue blanket.', 'Kim 通常睡在窗戶旁邊，蓋著她的藍色毯子。', 'usually 是「通常」，而且只有 Kim 一個人。', 'Kim usually'],
+            ['When they wake up, the teacher {help:s} them with their homework.', '他們醒來以後，老師教他們寫功課。', '前面的 wake 沒有變成過去式，說的是平常的事。the teacher 是一個人。', 'the teacher'],
+            ['Today is Wednesday, and the room is very quiet.', '今天是星期三，教室很安靜。'],
+            ['Sam is {write:ingE} his new words in a notebook.', 'Sam 正在把新單字寫在筆記本上。', '前面有 is，他現在正在做。', 'Sam is'],
+            ['Amy is {read:ing} the same question again because it is difficult.', 'Amy 正在把同一題再讀一次，因為題目很難。', '前面有 is，她現在正在做。', 'Amy is'],
+            ['Look, Tom is {draw:ing} a robot on his homework!', '你看，Tom 正在功課上畫機器人！', 'Look 叫你現在看，前面也有 is。', 'Tom is'],
+            ['He {finish:ed} his maths ten minutes ago, and now he is bored.', '他十分鐘以前寫完數學，現在很無聊。', 'ten minutes ago 是「十分鐘以前」，已經做完了。', 'ten minutes ago'],
+            ["The teacher isn't angry because the robot is very funny.", '老師沒有生氣，因為機器人很好笑。'],
+            ['Yesterday, he {try:ied} to draw a dragon, but it looked like a cat.', '昨天他試著畫一條龍，可是看起來像一隻貓。', 'Yesterday 是「昨天」，後面的 looked 也是過去式。', 'Yesterday'],
+            ['Now he is {clean:ing} the page with a rubber.', '現在他正在用橡皮擦把那一頁擦乾淨。', 'Now 把故事帶回現在，前面也有 is。', 'Now he is']
+        ]
+    },
+    {
+        id: 'after-english', topic: 'after', zh: '上英文課',
+        times: [['前三句說的是什麼時候的事？', 0, 'Every Wednesday 是「每個星期三」。'],
+            ['從 Last week 開始，說的是什麼時候的事？', 2, 'Last week 是「上星期」，已經過去了。'],
+            ['Today is Wednesday again 之後，說的是什麼時候的事？', 1, 'Today 和 is 說的是現在。']],
+        ask: ['Why did Vicky start again?', ['The story was too short.', 'Nobody could hear her.', 'Jack asked her a question.'], 1, 'Nobody could hear her. 她一開始說得太小聲了。'],
+        lines: [
+            ["Every Wednesday, the children {study:plain} English at three o'clock.", '每個星期三三點，孩子們上英文。', '每個星期三是平常的事。the children 等於 they，所以 y 不用變。', 'Every Wednesday, the children'],
+            ['Their teacher {teach:es} them with songs, games and funny pictures.', '老師用歌曲、遊戲和好笑的圖片教他們。', '還是每個星期三的事。Their teacher 是一個人。', 'Their teacher'],
+            ['Vicky {enjoy:ys} the games, but she is a little shy.', 'Vicky 很喜歡那些遊戲，可是她有點害羞。', '後面的 is 不是過去式，說的是平常的事，而且只有 Vicky 一個人。', 'is'],
+            ['Last week, the teacher chose her to read a story to the class.', '上星期，老師選她唸故事給全班聽。'],
+            ['At first, Vicky {whisper:ed} because she was afraid.', '一開始，Vicky 說得很小聲，因為她很害怕。', '後面的 was 告訴我們，事情過去了。', 'was'],
+            ['Nobody could hear her, so she {start:ed} again.', '沒有人聽得到，所以她重新開始。', '前面的 could 是 can 的過去式。', 'could'],
+            ['This time, her voice was loud and clear.', '這一次，她的聲音又大聲又清楚。'],
+            ['Everyone {clap:dbl} when she got to the last page.', '她唸到最後一頁的時候，大家都拍手。', '後面的 got 是 get 的過去式，兩件事都過去了。', 'got'],
+            ['After the class, Jack {ask:ed} her to read another story.', '下課以後，Jack 請她再唸一個故事。', '這一句沒有寫時間，但是說的還是上星期那一天。', 'Last week'],
+            ["Today is Wednesday again, and Vicky isn't afraid.", '今天又是星期三了，Vicky 不害怕。'],
+            ['She is {sing:ing} the new song with a big smile!', '她笑得很開心，正在唱新的歌！', '前面有 is，她現在正在做。', 'She is']
+        ]
+    },
+    {
+        id: 'after-stem', topic: 'after', zh: '上 STEM 課',
+        times: [['前兩句說的是什麼時候的事？', 0, 'Every Friday 是「每個星期五」。'],
+            ['從 Last Friday 開始，說的是什麼時候的事？', 2, 'Last Friday 是「上星期五」，已經過去了。'],
+            ['最後一句的 Now，說的是什麼時候的事？', 1, 'Now 是「現在」，後面的 are 告訴我們正在做。']],
+        ask: ['What did Sam do after the bridge broke?', ['He went home.', 'He phoned Dad.', 'He used more boxes.'], 2, 'He added two more boxes under it.'],
+        lines: [
+            ['Every Friday, Sam {go:es} to the STEM room with his friends.', '每個星期五，Sam 和朋友們去 STEM 教室。', '每個星期五是平常的事，而且主角是 Sam 一個人。', 'Every Friday, Sam'],
+            ['They {make:plain} cars, bridges and robots with paper and old boxes.', '他們用紙和舊盒子做車子、橋和機器人。', '還是平常的事。They 是「他們」，所以不加 s。', 'They'],
+            ['Last Friday, they had to make a bridge for a toy car.', '上星期五，他們要做一座給玩具車走的橋。'],
+            ['Sam {design:ed} the bridge, and Daisy found some strong boxes.', 'Sam 設計了橋，Daisy 找到一些堅固的盒子。', '後面的 found 是 find 的過去式，兩件事都過去了。', 'found'],
+            ['They {glue:d} the boxes together, but the bridge broke.', '他們把盒子黏在一起，可是橋斷了。', '後面的 broke 是 break 的過去式。過去的時候，they 後面的動詞也要變。', 'broke'],
+            ['Daisy was sad, but Sam {have:irr} a new idea.', 'Daisy 很難過，可是 Sam 有了新的主意。', '前面的 was 告訴我們，事情過去了。', 'was'],
+            ['He {add:ed} two more boxes under it and waited for ten minutes.', '他在下面多加了兩個盒子，等了十分鐘。', '後面的 waited 是過去式，兩件事都過去了。', 'waited'],
+            ["Then the toy car {cross:ed} the bridge, and it didn't fall.", '然後玩具車過了橋，橋沒有倒。', "後面的 didn't 說的是過去的事。", "didn't"],
+            ['Their teacher was very happy and took a photo.', '老師很高興，拍了一張照片。'],
+            ['Now they are {invent:ing} a robot with very long arms!', '現在他們正在發明一個手臂很長的機器人！', 'Now 是「現在」，前面也有 are。', 'Now they are']
+        ]
+    },
+    {
+        id: 'after-maths', topic: 'after', zh: '上數學和吃點心',
+        times: [['前三句說的是什麼時候的事？', 0, 'on Fridays 是「每個星期五」，often 是「常常」。'],
+            ['從 Last Friday 開始，說的是什麼時候的事？', 2, 'Last Friday 是「上星期五」，已經過去了。'],
+            ['最後兩句，從 Now 開始，說的是什麼時候的事？', 1, 'Now 是「現在」，後面的 is 告訴我們正在做。']],
+        ask: ['How many pieces of pizza did each child get?', ['One.', 'Two.', 'Six.'], 1, 'There were six children and twelve pieces. 12 ÷ 6 = 2。'],
+        lines: [
+            ['Maths is the last class on Fridays, and everyone is hungry.', '數學是每個星期五的最後一堂課，大家都餓了。'],
+            ['Jane often {look:s} at the clock because she wants her snack.', 'Jane 常常看時鐘，因為她想吃點心。', 'often 是「常常」，而且只有 Jane 一個人。', 'Jane often'],
+            ['After the class, the teacher {cut:s} some fruit for the children.', '下課以後，老師切水果給孩子們吃。', '說的是每個星期五，平常的事。the teacher 是一個人。', 'the teacher'],
+            ['Last Friday was different.', '上星期五不一樣。'],
+            ['The teacher {buy:irr} a big pizza, and it was still hot.', '老師買了一個大披薩，還熱熱的。', '後面的 was 告訴我們，事情過去了。', 'was'],
+            ['But first, she {give:irr} them a question about the pizza.', '可是她先出了一題關於披薩的問題。', '這一句沒有寫時間，但是說的還是上星期五。', 'Last Friday'],
+            ['There were six children and twelve pieces of pizza.', '有六個孩子和十二片披薩。'],
+            ['Jane {answer:ed} quickly, and she was right.', 'Jane 很快就回答，而且答對了。', '後面的 was 告訴我們，事情過去了。', 'was'],
+            ['Everyone {get:irr} the same number of pieces, and they were very happy.', '每個人都拿到一樣多片，大家都很開心。', '後面的 were 是過去式，還是上星期五。', 'were'],
+            ['Now it is Friday again, and Jane is {wait:ing} for Dad at the door.', '現在又是星期五了，Jane 正在門口等爸爸。', '前面有 is，她現在正在做。', 'Jane is'],
+            ['She is {smile:ingE} because she has a piece of cake for him!', '她正在微笑，因為她留了一塊蛋糕給他！', '前面有 is，她現在正在做。', 'She is']
         ]
     }
 ];

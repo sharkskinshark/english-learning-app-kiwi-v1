@@ -133,7 +133,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
         const { focus, reason, stage } = planVerbRound(vocab);
         const isDone = !!data.days[getLocalDateKey()]?.done;
         const roundButton = button(isDone ? '再練一回規則' : `開始 ${VERB_ROUND_SIZE} 題動詞練習`, () => startRound());
-        const storyButton = button(`生活短文：${STORY_TOPICS.school}`, () => openSide('stories'));
+        const storyButton = button(`生活短文：${STORY_TOPICS[planStories()[0].topic]}`, () => openSide('stories'));
         return el('section.card', {}, el('h2', {}, '動詞變化'),
             el('p', {}, `第 ${stage} 關：${VERB_STAGES[stage - 1].name}`),
             isDone && el('p', {}, '今天這一回練完了，明天再來。'),
@@ -291,7 +291,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
 
     function heading() {
         const { mode, phase, index, questions, drills, retestAt, missed, results } = game;
-        const text = phase === 'drill' ? `再練同一條規則，第 ${drills + 1} 題，共 ${DRILLS} 題`
+        const text = phase === 'drill' && game.step !== 'whole' ? `再練同一條規則，第 ${drills + 1} 題，共 ${DRILLS} 題`
             : phase === 'retest' ? `最後再考，第 ${retestAt + 1} 題，共 ${missed.length} 題`
                 : mode === 'note' ? '從筆記練習' : mode === 'story' ? `生活短文第 ${Math.min(game.step === 'whole' ? index : index + 1, questions.length)} 題，共 ${questions.length} 題` : `${mode === 'check' ? '小檢查' : '動詞變化'}第 ${index + 1} 題，共 ${questions.length} 題`;
         return [
@@ -609,7 +609,7 @@ function createVerbsViews({ el, button, menuButton, row, say, openTab, render, w
             Object.entries(STORY_TOPICS).map(([topic, name]) => el('section.card', {}, el('h2', {}, name), VERB_STORIES.filter(story => story.topic === topic).map(({ id, zh }) => {
                 const date = getStoryDate(id, data);
                 return menuButton(zh, date ? `${shortDate(date)} 練過` : '還沒練', () => startStories(id));
-            }), el('p.soft', {}, '一天練一篇，每篇 8 個空格。也可以自己選。')))];
+            }))), el('p.soft', {}, '一天練一篇，每篇 8 個空格。也可以自己選。')];
     }
 
     const PAGES = { stories: storiesPage, rooms: roomsPage, vowels: vowelsPage, change: changePage, sounds: soundsPage, why: whyPage };
