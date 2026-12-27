@@ -102,6 +102,8 @@
       .date strong { font-size: 15px; font-variant-numeric: tabular-nums; }
       .date.done { background: var(--green); color: #fff; }
       .date.now { box-shadow: 0 0 0 2px #1f2d12; }
+      .check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+      .check input { appearance: auto; flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; accent-color: #3f6d12; }
       .field.number { width: 120px; }
       .chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
       .week { display: grid; justify-items: center; text-align: center; font-size: 14px; line-height: 1.4; }
@@ -215,6 +217,7 @@
     let order = 'recent';
     let parentFrom = 'points';
     let parentOpen = false;
+    let prizesSaved = false; // says so once, after the page is drawn again
     let round = null;
     let speechNoteTimer = 0;
     let clearReading = () => {}; // takes the mark off the sentence that was read before
@@ -1062,6 +1065,21 @@
         const cost = el('input.field.number', { id: 'reward-cost', type: 'text', inputmode: 'numeric', maxlength: '5', autocomplete: 'off' });
         const max = el('input.field.number', { id: 'redeem-max', type: 'text', inputmode: 'numeric', maxlength: '5', autocomplete: 'off', value: String(getRedeemMax()) });
         const maxMessage = el('p', { role: 'status' });
+        const prizeMessage = el('p', { role: 'status' });
+        const prizeFields = listPrizes().map(prize => ({
+            prize,
+            title: el('input.field', { id: prize.id, type: 'text', maxlength: '40', autocomplete: 'off', value: prize.title }),
+            byHour: DEFAULT_REWARDS[prize.id].maxHours && el('input', { id: `${prize.id}-hour`, type: 'checkbox' })
+        }));
+        prizeFields.forEach(({ prize, byHour }) => { if (byHour) byHour.checked = prize.maxHours > 1; });
+        const savePrizeForm = () => {
+            const saved = savePrizes(prizeFields.map(({ prize, title: field, byHour }) => ({ id: prize.id, title: field.value.trim(), byHour: !!byHour?.checked })));
+            if (!saved) { prizeMessage.textContent = '沒有存成功，請再試一次。'; return; }
+            prizesSaved = true;
+            render();
+        };
+        if (prizesSaved) prizeMessage.textContent = '存好了。孩子在「換獎勵」會看到新的內容。';
+        prizesSaved = false;
         const heading = el('h3', {}, '加一個獎項');
         const isPoints = points => Number.isInteger(points) && points >= 1;
         let editedId; // the reward in the form, none for a new one
@@ -1096,8 +1114,15 @@
                             ? el('span.soft', {}, getApprovalBlock(request))
                             : button('同意', () => { decideRewardRequest(request.id, true); render(); }),
                         button('不同意，退回點數', () => { decideRewardRequest(request.id, false); render(); }))))),
-                el('section.card', {}, el('h2', {}, '獎項'),
-                    listRewards().map(reward => el('.grid.reward', {}, row(reward.title, `${reward.cost} 點`), el('.pair', {},
+                el('section.card', {}, el('h2', {}, '一到四獎的內容'),
+                    el('p.soft', {}, '填上您家要給的獎勵。這裡只改這個帳號，留空就是不提供這一獎。'),
+                    prizeFields.map(({ prize, title: field, byHour }) => el('.grid', {},
+                        el('label', { for: prize.id }, `${prize.rank}（${prize.cost} 點）`), field,
+                        byHour && el('label.check', { for: byHour.id }, byHour, `按小時算：一次 1 小時，再加 1 小時要再 ${prize.cost} 點，最多 ${PRIZE_HOURS} 小時`))),
+                    prizeMessage,
+                    button('存獎項內容', savePrizeForm, 'primary')),
+                el('section.card', {}, el('h2', {}, '調整點數或加獎項'),
+                    listRewards().map(reward => el('.grid.reward', {}, row(nameReward(reward), `${reward.cost} 點`), el('.pair', {},
                         button('修改', () => edit(reward)), button('刪除', () => { removeReward(reward.id); render(); })))),
                     heading,
                     el('label', { for: 'reward-title' }, '獎項名稱'), title,
@@ -1107,7 +1132,7 @@
                 el('section.card', {}, el('h2', {}, '每週兌換上限'),
                     el('label', { for: 'redeem-max' }, '每週最多換幾點'), max, maxMessage,
                     button('存上限', saveMax, 'primary'),
-                    el('p.soft', {}, `孩子從週五晚上 ${REDEEM_FROM_HOUR - 12} 點到週日可以換，同一個獎項每週一次，只有玩遊戲可以再換第 2 個小時。沒用完的點數留到下週。`))),
+                    el('p.soft', {}, `孩子從週五晚上 ${REDEEM_FROM_HOUR - 12} 點到週日可以換，同一個獎項每週一次。${describeExtraHour()}沒用完的點數留到下週。`))),
             resetAt && el('p.soft', {}, `家長密碼在 ${describePastDay(resetAt)} 重設過。如果不是您做的，請看看兌換紀錄。`)
         ];
     }

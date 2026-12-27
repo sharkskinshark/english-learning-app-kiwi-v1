@@ -235,15 +235,16 @@ function suggestPractice(today = getLocalDateKey(), byDay = getPointsByDay()) {
 
 /* ---------- Rewards ---------- */
 
-// The rewards every account starts with. The parent can change or remove them in 家長設定.
-// With maxHours, one trade is one hour, and another hour costs the same points again.
+// The four prizes every account starts with, as examples. The parent of each account fills in
+// their own in 家長設定. A prize by the hour (maxHours) gives one hour for a trade, and another
+// hour costs the same points again.
+const PRIZE_HOURS = 2;
 const DEFAULT_REWARDS = {
-    'default-1': { title: '玩 Switch Donkey Kong return game，1 小時', cost: 300, maxHours: 2 },
-    'default-2': { title: '跑步去吃白霧餐廳', cost: 200 },
-    'default-3': { title: '看卡通', cost: 120 },
-    'default-4': { title: '練投棒球或打籃球', cost: 80 }
+    'default-1': { rank: '首獎', title: '玩遊戲', cost: 300, maxHours: PRIZE_HOURS },
+    'default-2': { rank: '二獎', title: '出去吃一餐', cost: 200 },
+    'default-3': { rank: '三獎', title: '看卡通', cost: 120 },
+    'default-4': { rank: '四獎', title: '一起去運動', cost: 80 }
 };
-const REWARD_RANKS = ['首獎', '二獎', '三獎', '四獎'];
 
 // Points are counted every Friday evening for the week from Saturday to Friday. From then
 // until the end of Sunday they can be traded, up to a limit, and each reward once. Only a
@@ -281,9 +282,35 @@ function saveRewardItem(kind, id, changes) {
 
 const newItemId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const saveReward = (title, cost, id = newItemId()) => saveRewardItem('rewards', id, { title, cost });
+const saveReward = (title, cost, id = newItemId()) => saveRewardItem('rewards', id, { title, cost, removed: false });
 // Kept as a marker, so that another device does not bring the reward back.
 const removeReward = id => saveRewardItem('rewards', id, { removed: true });
+
+// The four prizes as the parent set them. One without a title is not offered.
+function listPrizes() {
+    const { rewards } = getRewardData();
+    return Object.entries(DEFAULT_REWARDS).map(([id, prize]) => {
+        const { removed, ...reward } = { id, ...prize, ...rewards[id] };
+        return removed ? { ...reward, title: '' } : reward;
+    });
+}
+
+// Changes what the prizes are, not their points. Only a changed prize is written, so that an
+// untouched one does not replace a newer one from another device.
+function savePrizes(prizes) {
+    const before = Object.fromEntries(listPrizes().map(prize => [prize.id, prize]));
+    return prizes.every(({ id, title, byHour }) => {
+        const { title: oldTitle, maxHours = 1 } = before[id];
+        const hours = byHour ? PRIZE_HOURS : 1;
+        if (title === oldTitle && hours === maxHours) return true;
+        return saveRewardItem('rewards', id, title ? { title, maxHours: hours, removed: false } : { removed: true });
+    });
+}
+
+const hasOwnPrizes = () => Object.keys(DEFAULT_REWARDS).some(id => getRewardData().rewards[id]);
+const nameReward = ({ title, maxHours }) => (maxHours > 1 ? `${title}，1 小時` : title);
+const describeExtraHour = () => (listRewards().some(({ maxHours }) => maxHours > 1)
+    ? `按小時算的獎項可以再換 1 小時，最多 ${PRIZE_HOURS} 小時，加的那 1 小時不受上限限制。` : '');
 
 const getRedeemMax = () => getRewardData().settings.redeemMax?.points || DEFAULT_REDEEM_MAX;
 const setRedeemMax = points => saveRewardItem('settings', 'redeemMax', { points });
@@ -350,7 +377,7 @@ function requestReward(rewardId) {
     const reward = listRewards().find(item => item.id === rewardId);
     if (!reward || getRewardBlock(reward)) return false;
     return saveRewardItem('requests', newItemId(), {
-        rewardId, title: reward.title, cost: reward.cost, maxHours: reward.maxHours || 1, askedAt: Date.now(), status: 'pending'
+        rewardId, title: nameReward(reward), cost: reward.cost, maxHours: reward.maxHours || 1, askedAt: Date.now(), status: 'pending'
     });
 }
 
