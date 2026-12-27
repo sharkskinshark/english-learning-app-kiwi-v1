@@ -6983,6 +6983,11 @@ body.learner-view.kiwi-lane .kiwi-family {
   pointer-events: none; /* never in the way of a tap */
 }
 
+@media (max-width: 699px) {
+  body.learner-view.kiwi-lane #kiwi-container { height: 80px; }
+  body.learner-view.kiwi-lane .kiwi-family { zoom: 0.46; }
+}
+
 /* A phone on its side has no room for the lane. */
 @media (max-height: 500px) {
   body.learner-view.kiwi-lane #kiwi-container {

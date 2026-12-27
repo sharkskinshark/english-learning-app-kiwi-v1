@@ -153,13 +153,15 @@
       nav button { padding: 0; border: 0; min-height: 52px; font-weight: 700; }
       nav [aria-current] { background: #d4e6b8; }
       /* The day's practice and the shortcuts on 今天: all of it fits on one iPhone screen. */
-      .step { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 48px; padding: 4px 0;
+      .step { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 4px 0;
         text-align: left; border: 0; border-top: 1px solid #dbe8c8; border-radius: 0; }
       .step > i { width: 26px; height: 26px; border: 2px solid #6f9a35; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; }
       .step.done > i { background: var(--green); border-color: var(--green); color: #fff; }
       .step:disabled { opacity: 1; }
-      .shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .shortcut { display: grid; align-content: center; min-height: 54px; padding: 4px 14px; text-align: left; line-height: 1.35; }
+      .shortcuts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+      .shortcuts > * { grid-column: span 3; }
+      .shortcuts > .narrow { grid-column: span 2; }
+      .shortcut { display: grid; align-content: center; min-height: 48px; padding: 2px 12px; text-align: left; line-height: 1.35; }
       .shortcut.fresh { background: #fff3bf; border-color: #e0b400; }
       .step .soft, .shortcut .soft { font-weight: 400; }
       .totals { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid #dbe8c8; }
@@ -170,6 +172,7 @@
       @media (max-width: 699px) {
         .app.typing { padding-top: calc(8px + env(safe-area-inset-top)); }
         .typing main, .typing .grid { gap: 6px; }
+        .lane { height: 80px; }
         .typing .card > .soft { font-size: 13px; line-height: 1.3; }
         .typing .blanks { font-size: 22px; line-height: 1.3; }
         .typing .card > label { line-height: 1.3; }
@@ -181,9 +184,17 @@
         .typing .answer { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
         .typing .answer input { font-size: 24px; letter-spacing: 1px; height: 52px; padding: 0 10px; }
       }
+      /* A phone, or an iPad on its side. Opened from the home screen, they keep space free above and below. */
+      @media (max-width: 699px), (max-height: 850px) {
+        .app.today { padding-top: calc(10px + env(safe-area-inset-top)); }
+        .today main { gap: 9px; }
+        .today .card { padding: 12px 16px 6px; gap: 9px; }
+      }
       @media (min-width: 700px) {
         .cols { grid-template-columns: 1fr 1fr; align-items: start; }
         .shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .shortcuts.many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .shortcuts > *, .shortcuts > .narrow { grid-column: auto; }
         .shortcut { min-height: 58px; }
         .topic-list { grid-template-columns: 1fr 1fr; }
         .cols > .tall { grid-row: span 2; }
@@ -346,26 +357,36 @@
         const settled = getSettledWeek();
         const badges = listBadges(vocab);
         const { days, minutes } = sumPractice();
-        const time = `${minutes >= 60 ? `${Math.floor(minutes / 60)} 小時 ` : ''}${minutes % 60} 分`;
+        const hours = Math.floor(minutes / 60);
+        const time = [hours > 0 && `${hours} 小時`, hours < 100 && `${minutes % 60} 分`].filter(Boolean).join(' ');
+        // No spellings here: these words may come up as soon as a round starts.
+        const shortcuts = [
+            settled.isOpen && shortcut('本週結算', `${settled.points} 點`, pointsViews.openRewards, '.fresh'),
+            hasUnseenReport() && shortcut('每週總統計', '看字卡', budsViews.openReport, '.fresh'),
+            ...holidays.map(id => shortcut(`${EVENTS[id].name} ${EVENTS[id].emoji}`, `${EVENTS[id].words.length} 個單字`, () => openHoliday(id))),
+            shortcut('這週做完必練', `${countGoalDays()} / ${WEEK_GOAL_DAYS} 天`, () => openTab('progress')),
+            shortcut('我的徽章', `${badges.filter(badge => badge.earned).length} / ${badges.length} 個`, () => openTab('badges')),
+            shortcut('累積練習', `${days} 天 ${time}`, () => openTab('progress')),
+            shortcut('更多練習', unmastered.length > 0 ? `${unmastered.length} 個字還沒記牢` : '選主題、動詞教室', () => openTab('more'))
+        ].filter(Boolean);
         return [
             el('.row', {}, el('h1', {}, '今天的練習'), button(`${getPointsBalance().available} 點`, () => openTab('points'), 'pill')),
             kiwiLane(),
             !isMemorialDay() && holidays.filter(id => !EVENTS[id].solemn).map(id => holidayMarquee(el, id, mayBeAsked)),
             dayCard(words.length),
-            // No spellings here: these words may come up as soon as a round starts.
-            el('.shortcuts', {},
-                settled.isOpen && shortcut('本週結算', `${settled.points} 點，看獎勵`, pointsViews.openRewards, '.fresh'),
-                hasUnseenReport() && shortcut('每週總統計', '看統計和字卡', budsViews.openReport, '.fresh'),
-                holidays.map(id => shortcut(`${EVENTS[id].name} ${EVENTS[id].emoji}`, `${EVENTS[id].words.length} 個單字`, () => openHoliday(id))),
-                shortcut('這週做完必練', `${countGoalDays()} / ${WEEK_GOAL_DAYS} 天`, () => openTab('progress')),
-                shortcut('累積練習', `${days} 天 ${time}`, () => openTab('progress')),
-                shortcut('我的徽章', `${badges.filter(badge => badge.earned).length} / ${badges.length} 個`, () => openTab('badges')),
-                shortcut('更多練習', unmastered.length > 0 ? `${unmastered.length} 個字還沒記牢` : '選主題、動詞教室', () => openTab('more')))
+            shortcutGrid(shortcuts)
         ];
     }
 
     const shortcut = (label, value, onclick, kind = '') => el(`button.shortcut${kind}`, { type: 'button', onclick },
         el('span.soft', {}, label), el('span', {}, value));
+
+    // Never more than three lines on a phone: with over six, the first ones stand three in a line.
+    function shortcutGrid(items) {
+        const extra = Math.max(0, items.length - 6);
+        items.slice(0, extra * 3).forEach(item => item.classList.add('narrow'));
+        return el(`.shortcuts${extra ? '.many' : ''}`, {}, items);
+    }
 
     // The parts of the day. The big button always starts the next one that is not done.
     function dayCard(wordCount) {
