@@ -22,5 +22,13 @@ After adding a word to `vocab.json`, record it in both voices:
 5. Listen to the new files. If one sounds wrong, add another take to `TAKES` in
    its script and run the command again with the word at the end.
 
+## 動詞變化
+
+The changed verbs (`studied`) and the sentences of 動詞變化 are in `audio/words/`
+too. They exist in the American voice only. After changing a verb or a
+sentence in `verbs.js` or a story in `verbstories.js`, run
+`python tools/audio/build_verbs.py THAT_FOLDER`. It asks `list_verb_audio.js`
+(Node.js) what the app plays and records what has no file yet.
+
 A word without a British recording plays the American one. A word without any
 recording falls back to browser speech.
