@@ -35,6 +35,7 @@ const ROUTINE_CSS = `
       .sentence .hole { display: inline-block; min-width: 88px; border-bottom: 3px solid #6f9a35; text-align: center; font-weight: 700; line-height: 1.3; }
       .stories { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
       .stories button { display: grid; gap: 4px; align-content: start; justify-items: start; padding: 8px 8px 12px; text-align: left; white-space: normal; }
+      .stories .has-stage { padding: 2px 10px; border-radius: 99px; background: #dff0f6; color: #1f4a63; font-size: 14px; }
       .stories strong { color: var(--green); font-size: 15px; }
       .subtitle { display: block; font-size: 17px; font-weight: 400; }
       .small-comic { max-width: 260px; justify-self: center; }
@@ -80,7 +81,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             el('p', {}, '看漫畫讀短文，學每天都會用到的單字。'),
             row(`今天的短文：${today.zh}`, getNextRoutinePart(today.id) ? '還沒做' : '今天完成了'),
             ticked > 0 && row('今天打勾', `${ticked} 件事`),
-            button('打開今天的短文', () => { openStory(today); openTab('routines'); }));
+            button('選一篇短文', () => { openStory(today); reading.isChoosing = true; openTab('routines'); }));
     }
 
     /* ---------- The story ---------- */
@@ -264,11 +265,13 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     function choiceView() {
         const today = getRoutineStoryOfDay();
         const getNote = each => (!getNextRoutinePart(each.id) ? '✓ 今天練完了' : each === today ? '今天的短文' : '');
+        const stories = [today, ...ROUTINE_STORIES.filter(each => each !== today)];
         return [
             el('.row', {}, el('h1', {}, '選一篇短文'), button('回今天', () => openTab('today'), 'plain')),
             el('p', {}, '每篇都可以讀，也可以練習。'),
-            el('.stories', {}, ROUTINE_STORIES.map(each => el('button', { type: 'button', onclick: () => { openStory(each); render(); window.scrollTo(0, 0); } },
-                comic(each.panels[0]), el('span', {}, each.zh), el('span.soft', { lang: 'en' }, each.title), getNote(each) && el('strong', {}, getNote(each)))))
+            el('.stories', {}, stories.map(each => el('button', { type: 'button', onclick: () => { openStory(each); render(); window.scrollTo(0, 0); } },
+                comic(each.panels[0]), el('span', {}, each.zh), el('span.soft', { lang: 'en' }, each.title), getNote(each) && el('strong', {}, getNote(each)),
+                hasStageThings(each.id) && el('span.has-stage', {}, '有 3D 小舞台'))))
         ];
     }
 
