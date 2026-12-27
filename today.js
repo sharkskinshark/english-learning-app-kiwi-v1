@@ -194,7 +194,9 @@
     let notesKind = 'word';
     let order = 'recent';
     let parentFrom = 'points';
-    let parentOpen = false;
+    const PARENT_AWAY_MS = 2 * 60 * 1000;
+    let parentOpen = ''; // 'demo' or 'real' once the PIN was entered
+    let pinSaved = false;
     let prizesSaved = false; // says so once, after the page is drawn again
     let round = null;
     let speechNoteTimer = 0;
@@ -970,34 +972,61 @@
 
     /* ---------- 家長設定 ---------- */
 
-    function pinView() {
-        const { pin, resetAt } = getParentPin();
+    // Opened with the PIN of the demo, it stays closed for the real rewards.
+    const openParentPage = () => { parentOpen = isRewardDemo() ? 'demo' : 'real'; };
+    const isParentPageOpen = () => parentOpen === (isRewardDemo() ? 'demo' : 'real');
+    const pinInput = (id, onEnter) => el('input', {
+        id, type: 'password', inputmode: 'numeric', maxlength: '4', autocomplete: 'off',
+        onkeydown: (event) => { if (event.key === 'Enter') onEnter(); }
+    });
+
+    // Twice, because a typing mistake would lock the parent out.
+    function newPinFields(label, done) {
         const message = el('p', { role: 'status' });
-        const submit = () => {
+        const save = async () => {
             const value = input.value.trim();
-            if (!/^\d{4}$/.test(value)) message.textContent = '請輸入 4 個數字。';
-            else if (pin && value !== pin) { message.textContent = '密碼不對，請再試一次。'; input.value = ''; }
-            else if (!pin && !setParentPin(value)) message.textContent = '這個瀏覽器不能存密碼，可能是無痕模式。';
-            else { parentOpen = true; render(); return; }
-            input.focus();
+            if (!/^\d{4}$/.test(value)) { message.textContent = '請輸入 4 個數字。'; input.focus(); return; }
+            if (again.value.trim() !== value) { message.textContent = '兩次輸入的不一樣，請再試一次。'; again.value = ''; again.focus(); return; }
+            if (await setParentPin(value)) done();
+            else message.textContent = '這個瀏覽器不能存密碼，可能是無痕模式。';
         };
-        const input = el('input', {
-            id: 'pin', type: 'password', inputmode: 'numeric', maxlength: '4', autocomplete: 'off',
-            onkeydown: (event) => { if (event.key === 'Enter') submit(); }
-        });
-        return [
-            el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain')),
-            el('section.card', {}, el('label', { for: 'pin' }, pin ? '請輸入家長密碼' : '請家長設一組 4 位數密碼'), input, message,
-                button(pin ? '進入' : '設定並進入', submit, 'primary'),
-                el('p.soft', {}, '這組密碼只防孩子誤按，請不要用您在其他地方的密碼。密碼只存在這台裝置。'),
-                resetAt && el('p.soft', {}, `密碼在 ${describePastDay(resetAt)} 重設過。`),
-                pin && button('忘記密碼，重新設定', () => { resetParentPin(); render(); }))
-        ];
+        const input = pinInput('new-pin', () => again.focus());
+        const again = pinInput('new-pin-again', save);
+        return [el('label', { for: 'new-pin' }, '新密碼，4 個數字'), input, el('label', { for: 'new-pin-again' }, '再輸入一次'), again, message, button(label, save, 'primary')];
     }
 
+    function pinView() {
+        const enter = () => { if (tab === 'parent') { openParentPage(); render(); } };
+        const head = el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain'));
+        const demo = isRewardDemo() && pointsViews.demoCard();
+        if (!hasParentPin() || isPinResetReady()) {
+            return [head, demo, el('section.card', {}, el('h2', {}, hasParentPin() ? '重新設定家長密碼' : '請家長設一組密碼'),
+                newPinFields('設定並進入', enter),
+                el('p.soft', {}, '請家長自己設，不要讓孩子看到，也不要用您在其他地方的密碼。同意兌換和改獎項都要輸入它，同一個帳號的每台裝置都用這一組。'))];
+        }
+        const message = el('p', { role: 'status' });
+        const describePause = () => `輸錯太多次，請等 ${Math.ceil(getPinPause() / 60000)} 分鐘再試。`;
+        const submit = async () => {
+            const value = input.value.trim();
+            if (!/^\d{4}$/.test(value)) message.textContent = '請輸入 4 個數字。';
+            else if (await checkParentPin(value)) { enter(); return; }
+            else { message.textContent = getPinPause() ? describePause() : '密碼不對，請再試一次。'; input.value = ''; }
+            input.focus();
+        };
+        const input = pinInput('pin', submit);
+        if (getPinPause()) message.textContent = describePause();
+        const askedAt = getPinReset();
+        return [head, demo,
+            el('section.card', {}, el('label', { for: 'pin' }, '請輸入家長密碼'), input, message, button('進入', submit, 'primary')),
+            askedAt ? resetNote() : el('details.more', {}, el('summary', {}, '忘記密碼'), el('.grid', {},
+                el('p.soft', {}, '申請重設後要等 24 小時，才能設新的密碼。這段時間「點數」頁會一直顯示有人申請重設，免得孩子自己重設。想起原本的密碼，輸入後就會取消。'),
+                button('申請重設密碼', () => { askPinReset(); render(); })))];
+    }
+
+    const resetNote = () => el('p.tip', {}, `有人在 ${describePastDay(getPinReset())} 申請重設家長密碼，${describePastDay(getPinReset() + PIN_RESET_WAIT_MS)} 以後可以設新的。如果不是家長申請的，請家長輸入原本的密碼，就會取消。`);
+
     function parentView() {
-        if (!parentOpen && !isRewardDemo()) return pinView();
-        const { resetAt } = getParentPin();
+        if (!isParentPageOpen()) return pinView();
         const pending = listRewardRequests().filter(request => request.status === 'pending');
         const today = getLocalDateKey();
         const { byDay } = getPointsSummary();
@@ -1020,8 +1049,10 @@
             prizesSaved = true;
             render();
         };
-        if (prizesSaved) prizeMessage.textContent = '存好了。孩子在「換獎勵」會看到新的內容。';
+        if (prizesSaved) prizeMessage.textContent = '存好了。孩子在「申請兌換」會看到新的內容。';
         prizesSaved = false;
+        const pinNote = pinSaved && el('p', { role: 'status' }, '密碼換好了。其他裝置同步以後也用新的。');
+        pinSaved = false;
         const heading = el('h3', {}, '加一個獎項');
         const isPoints = points => Number.isInteger(points) && points >= 1;
         let editedId; // the reward in the form, none for a new one
@@ -1078,7 +1109,8 @@
                     el('label', { for: 'redeem-max' }, '每週最多換幾點'), max, maxMessage,
                     button('存上限', saveMax, 'primary'),
                     el('p.soft', {}, `孩子從週五晚上 ${REDEEM_FROM_HOUR - 12} 點到週日可以換，同一個獎項每週一次。${describeExtraHour()}沒用完的點數留到下週。`))),
-            resetAt && el('p.soft', {}, `家長密碼在 ${describePastDay(resetAt)} 重設過。如果不是您做的，請看看兌換紀錄。`)
+            el('section.card', {}, el('details.more', {}, el('summary', {}, '換家長密碼'), el('.grid', {}, newPinFields('換成新密碼', () => { pinSaved = true; render(); }))),
+                pinNote)
         ];
     }
 
@@ -1139,7 +1171,7 @@
         verbsViews.tabOpened(next, tab);
         tab = next;
         window.stopConfetti?.();
-        if (next !== 'parent') parentOpen = false;
+        if (next !== 'parent') parentOpen = '';
         if (!['points', 'parent'].includes(next)) {
             stopRewardDemo();
             pointsViews.closed();
@@ -1173,6 +1205,7 @@
         el, button, row, render, choices, shortDate, find: selector => root.querySelector(selector),
         startPart: (id) => { openTab('today'); startPart[id](); },
         openPoints: () => openTab('points'),
+        resetNote: () => getPinReset() > 0 && resetNote(),
         openParent: () => { parentFrom = 'points'; openTab('parent'); }
     });
     const drawer = createDrawer({
@@ -1257,6 +1290,12 @@
     window.addEventListener('account:status', () => refresh('settings'));
     window.addEventListener('cloud:applied', () => refresh());
     // A tab left open overnight must not show yesterday's round.
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tab !== 'parent') refresh(); });
+    let parentHiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') parentHiddenAt = Date.now();
+        else if (tab !== 'parent') refresh();
+        // A parent who left the page open does not leave it open for the child.
+        else if (parentOpen && Date.now() - parentHiddenAt > PARENT_AWAY_MS) { parentOpen = ''; render(); }
+    });
     render();
 })();

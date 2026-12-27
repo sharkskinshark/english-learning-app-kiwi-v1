@@ -2,8 +2,8 @@
 // Each round is kept as one short entry and all totals are worked out from the
 // entries, so merging two devices can never count a round twice.
 const POINTS_KEY = 'englishAppPoints'; // { sessionId: { date, start, done, first, corrected, fixed, mastered: [] } }
-const REWARDS_KEY = 'englishAppRewards'; // { rewards: { id: {...} }, requests: { id: {...} }, settings: { redeemMax } }
-const PARENT_PIN_KEY = 'englishAppParentPin'; // stays on this device, never synced
+const REWARDS_KEY = 'englishAppRewards'; // { rewards: { id: {...} }, requests: { id: {...} }, settings: { redeemMax, pin, pinReset } }
+const PARENT_PIN_KEY = 'englishAppParentPin'; // wrong tries on this device, never synced
 
 // Doing all four parts of a day once gives POINTS_FULL_DAY, right or wrong. What was right,
 // or better than before, gives a bonus on top. The parts in MUST_DO are asked for every
@@ -269,7 +269,7 @@ function startRewardDemo() {
     rewardDemo = {
         start, startedAt: Date.now(), earned: 1000, weekPoints: 340,
         data: {
-            rewards: getRewardData().rewards, settings: getRewardData().settings,
+            rewards: getRewardData().rewards, settings: { redeemMax: { points: getRedeemMax() } }, // asks for a PIN of its own
             requests: { 'demo-1': past(third, 3, 'approved', 90), 'demo-2': past(second, 2, 'declined'), 'demo-3': past(second, 1, 'approved', 340), 'demo-4': past(fourth, 1, 'declined') }
         }
     };
@@ -291,10 +291,11 @@ function mergeRewardData(localValue, remoteValue) {
         });
         return merged;
     };
+    const pin = mergePin(remoteValue?.settings?.pin, localValue?.settings?.pin);
     return {
         rewards: newest(remoteValue?.rewards, localValue?.rewards),
         requests: newest(remoteValue?.requests, localValue?.requests),
-        settings: newest(remoteValue?.settings, localValue?.settings)
+        settings: { ...newest(remoteValue?.settings, localValue?.settings), ...(pin && { pin }) }
     };
 }
 
@@ -434,7 +435,74 @@ function decideRewardRequest(id, approved) {
 
 /* ---------- Parent PIN ---------- */
 
-// A light lock against taps by the child, not real security.
-const getParentPin = () => readStoredObject(PARENT_PIN_KEY);
-const setParentPin = pin => writeStoredObject(PARENT_PIN_KEY, { ...getParentPin(), pin });
-const resetParentPin = () => writeStoredObject(PARENT_PIN_KEY, { resetAt: Date.now() });
+// It keeps a child from saying yes to their own request. Only a salted hash is kept, with the
+// rewards of the account, so that every device asks for the same PIN. Four digits can still be
+// guessed by someone who reads the browser storage: it is a lock for a child, not for a thief.
+const PIN_TRIES = 5;
+const PIN_PAUSE_MS = 5 * 60 * 1000;
+const PIN_RESET_WAIT_MS = 24 * 60 * 60 * 1000;
+
+const getPinTries = () => (rewardDemo ? rewardDemo.pinTries || {} : readStoredObject(PARENT_PIN_KEY));
+const setPinTries = (tries) => {
+    if (rewardDemo) rewardDemo.pinTries = tries;
+    else writeStoredObject(PARENT_PIN_KEY, tries);
+};
+// Until December 2026 the PIN was kept as typed, on one device. It is replaced once it is entered.
+const getOldPin = () => getPinTries().pin || '';
+const hasParentPin = () => !!(getRewardData().settings.pin || getOldPin());
+const getPinPause = () => Math.max(0, (getPinTries().until || 0) - Date.now());
+
+async function hashPin(pin, salt) {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 200000 }, key, 256);
+    return [...new Uint8Array(bits)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function setParentPin(pin) {
+    const demo = rewardDemo;
+    try {
+        const salt = crypto.randomUUID();
+        const hash = await hashPin(pin, salt);
+        if (demo !== rewardDemo) return false;
+        const change = (getRewardData().settings.pin?.change || 0) + 1;
+        if (!saveRewardItem('settings', 'pin', { salt, hash, change })) return false;
+    } catch {
+        return false; // no Web Crypto on this address
+    }
+    if (getPinReset()) saveRewardItem('settings', 'pinReset', { askedAt: 0 });
+    setPinTries({});
+    return true;
+}
+
+// The right PIN also calls off a reset that someone asked for.
+async function checkParentPin(pin) {
+    if (getPinPause()) return false;
+    const { pin: saved } = getRewardData().settings;
+    const isRight = saved ? await hashPin(pin, saved.salt) === saved.hash : pin === getOldPin();
+    if (!isRight) {
+        const tries = getPinTries();
+        const count = (tries.count || 0) + 1;
+        setPinTries({ ...tries, count: count % PIN_TRIES, until: count >= PIN_TRIES ? Date.now() + PIN_PAUSE_MS : 0 });
+        return false;
+    }
+    if (!saved) await setParentPin(pin);
+    else {
+        if (getPinReset()) saveRewardItem('settings', 'pinReset', { askedAt: 0 });
+        setPinTries({});
+    }
+    return true;
+}
+
+// A forgotten PIN can be replaced a day after it was asked for. Until then every device of the
+// account says so, so that the parent notices when it was the child.
+const getPinReset = () => getRewardData().settings.pinReset?.askedAt || 0;
+const askPinReset = () => saveRewardItem('settings', 'pinReset', { askedAt: getRewardTime() });
+const isPinResetReady = () => getPinReset() > 0 && getRewardTime() - getPinReset() >= PIN_RESET_WAIT_MS;
+
+// A later change of the PIN wins. Between two first ones the older wins, or a device that has
+// not synced yet could replace the PIN of the parent.
+function mergePin(a, b) {
+    if (!a || !b) return a || b;
+    if (a.change !== b.change) return a.change > b.change ? a : b;
+    return a.updatedAt <= b.updatedAt ? a : b;
+}
