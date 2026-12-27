@@ -132,6 +132,7 @@
       ${ROUTINE_CSS}
       ${VERBS_CSS}
       ${POINTS_CSS}
+      ${DRAWER_CSS}
       .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
       .badge { align-content: start; justify-items: center; text-align: center; gap: 4px; padding: 14px 10px; border: 2px solid transparent; }
       .badge.earned { background: #fff8d6; border-color: #e0b400; }
@@ -403,15 +404,13 @@
         const mustDo = getMustDo();
         const mustDoLeft = mustDo.filter(id => !isPartDone(id, day)).length;
         const points = getDonePoints(day);
-        // 日常生活 opens on the cards of all stories, not on the one of today.
-        const open = id => (id === 'routine' ? routineViews.chooseStory() : startPart[id]());
         return el('section.card', {},
             row(mustDoLeft > 0 ? `還有 ${mustDoLeft} 項必練` : points < POINTS_FULL_DAY ? '必練都完成了！' : '今天全部完成了！', `${points} / ${POINTS_FULL_DAY} 點`),
             el('.meter.tall', { 'aria-hidden': 'true' }, el('i', { style: `width: ${points / POINTS_FULL_DAY * 100}%` })),
-            next && button(`開始：${next.name}`, () => open(next.id), 'primary'),
+            next && button(`開始：${next.name}`, startPart[next.id], 'primary'),
             el('div', {}, DAILY_AREAS.map(({ id, name }) => {
                 const isDone = isPartDone(id, day);
-                return el(`button.step${isDone ? '.done' : ''}`, { type: 'button', disabled: isEmpty(id), onclick: () => open(id) },
+                return el(`button.step${isDone ? '.done' : ''}`, { type: 'button', disabled: isEmpty(id), onclick: startPart[id] },
                     el('i', { 'aria-hidden': 'true' }, isDone && '✓'),
                     el('span', {}, el('strong', {}, name), !mustDo.includes(id) && el('span.soft', {}, '（選練）')),
                     el('span.soft', {}, isDone ? '完成了' : details[id]));
@@ -962,7 +961,6 @@
         const compare = (label, pick) => el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, pick(previous)), el('td', {}, pick(current)));
         return [
             el('h1', {}, '練習紀錄'),
-            pointsViews.mustDoSheet(),
             el('.grid.cols', {}, el('section.card', {}, totalsPanel()), weekCard()),
             el('.grid.cols', {}, budsViews.progressCard(), verbsViews.progressCard()),
             el('.grid.cols', {},
@@ -1190,19 +1188,23 @@
     });
     // Practices that take the whole screen, without the menu.
     const isPlaying = () => budsViews.isPlaying() || verbsViews.isPlaying() || routineViews.isPlaying();
-    // Starts a part of the day from the list on 今天 or from 點數.
+    // Starts a part of the day from 今天, the drawer or 點數. 日常生活 opens on the cards of all stories.
     const startPart = {
         today: () => {
             const { words } = planTodayRound(vocab);
             if (words.length) startRound(words, TODAY);
         },
-        buds: () => budsViews.startToday(), verbs: () => verbsViews.startToday(), routine: () => routineViews.startToday()
+        buds: () => budsViews.startToday(), verbs: () => verbsViews.startToday(), routine: () => routineViews.chooseStory()
     };
     const pointsViews = createPointsViews({
         el, button, row, render, choices, shortDate, find: selector => root.querySelector(selector),
         startPart: (id) => { openTab('today'); startPart[id](); },
         openPoints: () => openTab('points'),
         openParent: () => { parentFrom = 'points'; openTab('parent'); }
+    });
+    const drawer = createDrawer({
+        el, button, row, render, shortDate, find: selector => root.querySelector(selector),
+        startPart: (id) => { openTab('today'); startPart[id](); }
     });
     const settingsViews = createSettingsViews({
         el, button, menuButton, row, say, openTab, render, refresh, budsCard: budsViews.analysisCard,
@@ -1220,10 +1222,13 @@
         const view = round ? 'round' : budsViews.isPlaying() ? 'buds' : verbsViews.isPlaying() ? 'verbs' : routineViews.isPlaying() ? 'routine' : getAccountScreen() ? 'account' : tab;
         const markedTab = tab === 'parent' ? parentFrom : SUB_PAGES[tab] || tab;
         const solemn = view === 'holiday' && EVENTS[shownHoliday].solemn ? '.solemn' : '';
+        const hasMenu = !['round', 'buds', 'verbs', 'routine', 'account'].includes(view);
+        const side = hasMenu && view !== 'parent' && Object.keys(vocab).length > 0 && drawer.view();
         const app = el(`.app.${view}${typing}${solemn}`, { lang: 'zh-Hant' },
-            el('main', {}, VIEWS[view]()),
-            !['round', 'buds', 'verbs', 'routine', 'account'].includes(view) && el('nav', { 'aria-label': '主選單' }, TABS.map(([key, label]) =>
-                el('button', { type: 'button', 'aria-current': markedTab === key ? 'page' : null, onclick: () => openTab(key) }, label))));
+            el('main', { inert: drawer.isOpen() && !!side }, VIEWS[view]()),
+            hasMenu && el('nav', { 'aria-label': '主選單', inert: drawer.isOpen() }, TABS.map(([key, label]) =>
+                el('button', { type: 'button', 'aria-current': markedTab === key ? 'page' : null, onclick: () => openTab(key) }, label))),
+            side);
         const focused = view === 'buds' && root.activeElement;
         root.replaceChildren(el('style', {}, CSS), app);
         // For a keyboard: stay at the letters, or go to the button for the next word.
@@ -1231,6 +1236,7 @@
             const target = root.querySelector(`[data-letter="${focused.dataset.letter}"]:enabled`) || root.querySelector('[data-letter]:enabled, .primary');
             target?.focus({ preventScroll: true });
         }
+        if (side) drawer.drawn();
         placeKiwis();
         if (typing && !round) root.querySelector('input').focus({ preventScroll: true });
         if (round) window.scrollTo(0, 0);
