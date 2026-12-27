@@ -22,11 +22,12 @@ After adding a word to `vocab.json`, record it in both voices:
 
 ## 動詞變化
 
-The changed verbs (`studied`) and the sentences of 動詞變化 are in `audio/words/`
-too. They exist in the American voice only. After changing a verb or a
-sentence in `verbs.js` or a story in `verbstories.js`, run
-`python tools/audio/build_verbs.py THAT_FOLDER`. It asks `list_verb_audio.js`
-(Node.js) what the app plays and records what has no file yet.
+The changed verbs (`studied`) and the sentences of 動詞變化 are in both folders
+too. After changing a verb or a sentence in `verbs.js` or a story in
+`verbstories.js`, run `python tools/audio/build_verbs.py THAT_FOLDER` for the
+American voice and `python tools/audio/build_verbs_gb.py` for the British one.
+Both ask `list_verb_audio.js` (Node.js) what the app plays and record what has no
+file yet.
 
 ## 節日短文
 
