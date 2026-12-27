@@ -29,25 +29,7 @@ function mergeRoutineData(localValue, remoteValue) {
             merged.answers[word] = [...byTime.values()].sort((a, b) => a.ts - b.ts).slice(-ROUTINE_ANSWER_LIMIT);
         });
     });
-    addUnsavedParts(merged);
     return merged;
-}
-
-// Until this fix a practice was saved only by the button after its last question. Whoever left
-// there lost it. The answers were kept, so a finished practice of those days can be added.
-const PARTS_SAVED_LATE_UNTIL = new Date(2026, 11, 30).getTime();
-
-function addUnsavedParts({ days, answers }) {
-    const listAnswered = (part, date) => Object.keys(answers).filter(word => answers[word].some(answer => answer.part === part
-        && answer.ts < PARTS_SAVED_LATE_UNTIL && getLocalDateKey(new Date(answer.ts)) === date));
-    Object.entries(days).filter(([date]) => new Date(`${date}T00:00`).getTime() < PARTS_SAVED_LATE_UNTIL).forEach(([date, day]) => {
-        ROUTINE_STORIES.forEach((story) => {
-            const has = part => day.parts.includes(`${story.id}:${part}`);
-            const isAnswered = (part, count) => listAnswered(part, date).filter(word => listRoutineWordsOf(story).includes(word)).length >= count;
-            if (has('order') && !has('gaps') && isAnswered('gaps', ROUTINE_GAPS)) day.parts = [...day.parts, `${story.id}:gaps`].sort();
-            if (has('order') && has('gaps') && !has('spelling') && isAnswered('spelling', ROUTINE_SPELLINGS)) day.parts = [...day.parts, `${story.id}:spelling`].sort();
-        });
-    });
 }
 
 const saveRoutines = changes => writeStoredObject(ROUTINES_KEY, mergeRoutineData(changes, getRoutineData()));
