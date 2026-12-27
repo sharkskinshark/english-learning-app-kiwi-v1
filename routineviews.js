@@ -498,6 +498,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
         views: { routine: gameView, routines: storyView },
         isPlaying: () => !!game,
         isTyping: () => game?.part === 'spelling' && ['ask', 'again'].includes(game.step),
-        todayCard, closeStory
+        todayCard, closeStory,
+        startToday: () => { openStory(getRoutineStoryOfDay()); openTab('routines'); }
     };
 }

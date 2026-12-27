@@ -131,6 +131,7 @@
       ${BUDS_CSS}
       ${ROUTINE_CSS}
       ${VERBS_CSS}
+      ${POINTS_CSS}
       .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
       .badge { align-content: start; justify-items: center; text-align: center; gap: 4px; padding: 14px 10px; border: 2px solid transparent; }
       .badge.earned { background: #fff8d6; border-color: #e0b400; }
@@ -191,7 +192,6 @@
     let order = 'recent';
     let parentFrom = 'points';
     let parentOpen = false;
-    let notice = '';
     let round = null;
     let speechNoteTimer = 0;
     let clearReading = () => {}; // takes the mark off the sentence that was read before
@@ -308,10 +308,10 @@
         const today = getLocalDateKey(now);
         const monday = addDays(today, -((now.getDay() + 6) % 7));
         const practised = getPracticeDays();
-        const finished = new Set(Object.values(getPointsEntries()).filter(entry => entry.done).map(entry => entry.date));
+        const points = getPointsByDay();
         return ['一', '二', '三', '四', '五', '六', '日'].map((name, i) => {
             const date = addDays(monday, i);
-            return { name, date, isToday: date === today, reachedGoal: finished.has(date), isDone: date in practised, minutes: practised[date] };
+            return { name, date, isToday: date === today, reachedGoal: isGoalDay(date, points), isDone: date in practised, minutes: practised[date] };
         });
     }
 
@@ -324,7 +324,7 @@
             el('.days', {}, week.map(day => el(`.day${day.isDone ? '.done' : ''}${day.isToday ? '.now' : ''}`,
                 { role: 'img', 'aria-label': `星期${day.name}，${describePractice(day.isDone, day.minutes)}` },
                 el('span', {}, day.name), el('i', {}, day.isDone && (day.minutes || '✓'))))),
-            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再有 ${missing} 天練完一回，就達到本週目標。` : '本週目標達成了。'));
+            el('p.soft', {}, '圈裡的數字是練習分鐘數。', missing > 0 ? `再有 ${missing} 天做完三項必練，就達到本週目標。` : '本週目標達成了。'));
     }
 
     function todayView() {
@@ -341,13 +341,13 @@
             !isMemorialDay() && holidays.filter(id => !EVENTS[id].solemn).map(id => holidayMarquee(el, id, mayBeAsked)),
             budsViews.reportCard(),
             el('.grid.cols', {},
-                el('section.card', {},
+                el('.grid', {}, pointsViews.checklist(), el('section.card', {},
                     totalsPanel(),
                     ['mistake', 'learned', 'warmup', 'new'].filter(count).map(kind => row(KIND_LABELS[kind], `${count(kind)} 個`)),
                     plan.words.length > 0
                         ? button('開始今天的練習', () => startRound(plan.words, TODAY), 'primary')
                         : el('p', {}, '今天沒有要練的字，明天再來。'),
-                    plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`)),
+                    plan.waiting > 0 && el('p.soft', {}, `還有 ${plan.waiting} 個錯過的字也該複習了，會排在下一回。`))),
                 // No spellings here: these words may come up as soon as a round starts.
                 el('.grid', {}, budsViews.todayCard(), verbsViews.todayCard(), routineViews.todayCard(), holidays.map(holidayCard), extraCard(waiting.length), weekCard(), badgesCard()))
         ];
@@ -638,7 +638,7 @@
         } catch {
             return false; // Without storage it would play after every round.
         }
-        window.playGoalCelebration?.('本週目標達成', `這週有 ${WEEK_GOAL_DAYS} 天練完一回。`);
+        window.playGoalCelebration?.('本週目標達成', `這週有 ${WEEK_GOAL_DAYS} 天做完必練。`);
         return true;
     }
 
@@ -947,55 +947,22 @@
 
     /* ---------- 點數 ---------- */
 
-    const REASON_LABELS = { rounds: '完成一回練習', first: '第一次就拼對', corrected: '當場訂正', fixed: '克服以前的錯誤', mastered: '把字記牢', week: `一週有 ${WEEK_GOAL_DAYS} 天練完一回`,
-        buds: '完成每日 Spelling Buds', budsClean: 'Spelling Buds 沒有猜錯的字', cards: '背完一輪本週字卡',
-        verbs: '練完一回動詞變化', verbsClean: '看完動詞教學，再練都答對', verbsFixed: '改掉常犯的動詞錯誤', verbsLearned: '學會一條動詞規則', routine: '完成日常生活的練習' };
-    const REQUEST_LABELS = { pending: '等家長確認', approved: '已兌換', declined: '沒有兌換，點數已退回' };
-
     function pointsEarnedCard(before, emptyText = '每天前兩回才有完成點數。多練還是會記在紀錄裡。') {
         const after = getPointsSummary().byReason;
-        const gained = Object.keys(REASON_LABELS).map(reason => [reason, after[reason] - before[reason]]).filter(([, points]) => points > 0);
+        const gained = Object.keys(POINT_LABELS).map(reason => [reason, after[reason] - before[reason]]);
         const total = gained.reduce((sum, [, points]) => sum + points, 0);
-        return el('section.card', {}, el('h2', {}, total ? `這一回得到 ${total} 點` : '這一回沒有新的點數'),
-            gained.map(([reason, points]) => row(REASON_LABELS[reason], `+${points}`)),
-            !total && el('p.soft', {}, emptyText));
-    }
-
-    function pointsView() {
-        const balance = getPointsBalance();
-        const rewards = listRewards();
-        const requests = listRewardRequests();
-        const { rounds, first, corrected, fixed, mastered, week, buds, budsClean, cards, verbs, verbsClean, verbsFixed, verbsLearned, routine } = POINT_RULES;
-        return [
-            el('h1', {}, '我的點數'),
-            el('section.card.balance', {}, el('span', {}, '現在可以用'), el('strong', {}, String(balance.available)),
-                el('span', {}, `一共得到 ${balance.earned} 點，換掉 ${balance.spent} 點${balance.held ? `，等確認 ${balance.held} 點` : ''}。`)),
-            notice && el('p.tip', { role: 'status' }, notice),
-            el('.grid.cols', {},
-                el('section.card', {}, el('h2', {}, '可以換的獎勵'),
-                    rewards.length === 0 && el('p', {}, '還沒有獎勵。請家長到下面的「家長設定」加上去。'),
-                    rewards.map(reward => el('.row.reward', {}, el('span', {}, reward.title, el('br'), el('strong', {}, `${reward.cost} 點`)),
-                        reward.cost <= balance.available
-                            ? button('我要換', () => {
-                                notice = requestReward(reward.id) ? `「${reward.title}」已經送出，等家長確認。` : '沒有送出，請再試一次。';
-                                render();
-                            })
-                            : el('span.soft', {}, `還差 ${reward.cost - balance.available} 點`)))),
-                el('section.card', {}, el('h2', {}, '怎麼得到點數'),
-                    row('當天第一回練完', `${rounds[0]} 點`), row('當天第二回練完', `${rounds[1]} 點`),
-                    row('第一次就拼對一個字', `${first.each} 點`), row('當場訂正一個字', `${corrected.each} 點`), row('克服一個舊錯誤', `${fixed.each} 點`),
-                    row('把一個字記牢', `${mastered.each} 點`), row(REASON_LABELS.week, `${week.points} 點`),
-                    el('p.soft', {}, `答錯不會扣點。每天最多：第一次拼對 ${first.dailyMax} 點、訂正 ${corrected.dailyMax} 點、克服 ${fixed.dailyMax} 點、記牢 ${mastered.dailyMax} 點。以上只算「今天」的練習。`),
-                    row(REASON_LABELS.buds, `${buds} 點`), row('Spelling Buds 沒有猜錯的字，每個', `${budsClean.each} 點`), row(REASON_LABELS.cards, `${cards} 點`),
-                    el('p.soft', {}, `猜錯不會扣點。Spelling Buds 每天算一次，沒猜錯的字每天最多 ${budsClean.dailyMax} 點。字卡每週算一次。`),
-                    row(REASON_LABELS.verbs, `${verbs} 點`), row(REASON_LABELS.verbsClean, `${verbsClean.each} 點`), row(REASON_LABELS.verbsFixed, `${verbsFixed.each} 點`), row(REASON_LABELS.verbsLearned, `${verbsLearned} 點`),
-                    el('p.soft', {}, `動詞每天算一回。每天最多：再練都答對 ${verbsClean.dailyMax} 點、改掉常犯的錯 ${verbsFixed.dailyMax} 點。每條規則學會只算一次。`),
-                    row(REASON_LABELS.routine, `${routine} 點`), el('p.soft', {}, '日常生活每天算一次。'))),
-            requests.length > 0 && el('section.card', {}, el('h2', {}, '兌換紀錄'), requests.slice(0, 10).map(request =>
-                el('.row.reward', {}, el('span', {}, request.title, el('br'), el('span.soft', {}, `${shortDate(getLocalDateKey(new Date(request.askedAt)))}　${REQUEST_LABELS[request.status]}`)),
-                    el('strong', {}, `${request.cost} 點`)))),
-            button('家長設定', () => { parentFrom = 'points'; openTab('parent'); })
-        ];
+        // At the daily limit a new bonus can take the place of another one, so the rows stop at the total.
+        let left = total;
+        const rows = gained.filter(([, points]) => points > 0).map(([reason, points]) => {
+            const shown = Math.min(points, left);
+            left -= shown;
+            return [reason, shown];
+        }).filter(([, points]) => points > 0);
+        const bonus = getBonusPoints(getPointsByDay()[getLocalDateKey()]);
+        return el('section.card', {}, el('h2', {}, total > 0 ? `這一回得到 ${total} 點` : '這一回沒有新的點數'),
+            rows.map(([reason, points]) => row(POINT_LABELS[reason], `+${points}`)),
+            total <= 0 && el('p.soft', {}, emptyText),
+            bonus >= BONUS_DAILY_MAX && el('p.soft', {}, `今天的加分已經到 ${BONUS_DAILY_MAX} 點上限了。`));
     }
 
     /* ---------- 家長設定 ---------- */
@@ -1120,7 +1087,7 @@
         tab = next;
         window.stopConfetti?.();
         if (next !== 'parent') parentOpen = false;
-        if (next !== 'points') notice = '';
+        if (next !== 'points') pointsViews.closed();
         if (next !== 'cards') budsViews.closeCards();
         if (next !== 'routines') routineViews.closeStory();
         render();
@@ -1128,23 +1095,36 @@
     }
 
     const budsViews = createBudsViews({
-        el, button, menuButton, row, say, openTab, render, wordPicture, listenPair, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard
+        el, button, menuButton, row, say, openTab, render, wordPicture, listenPair, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, celebrateWeekGoal
     });
     const routineViews = createRoutineViews({
         el, button, row, say, openTab, render, wordPicture, wordInput, normalizeAnswer, markedLetters, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, getVocabByWord
     });
     const verbsViews = createVerbsViews({
-        el, button, menuButton, row, say, openTab, render, wordInput, markedLetters, choices, shortDate, kiwiLane, pointsEarnedCard
+        el, button, menuButton, row, say, openTab, render, wordInput, markedLetters, choices, shortDate, kiwiLane, pointsEarnedCard, celebrateWeekGoal
     });
     // Practices that take the whole screen, without the menu.
     const isPlaying = () => budsViews.isPlaying() || verbsViews.isPlaying() || routineViews.isPlaying();
+    // Starts a part of the day from the list on 今天 or from 點數.
+    const startPart = {
+        today: () => {
+            const { words } = planTodayRound(vocab);
+            if (words.length) startRound(words, TODAY);
+        },
+        buds: () => budsViews.startToday(), verbs: () => verbsViews.startToday(), routine: () => routineViews.startToday()
+    };
+    const pointsViews = createPointsViews({
+        el, button, row, render, choices, shortDate, find: selector => root.querySelector(selector),
+        startPart: (id) => { openTab('today'); startPart[id](); },
+        openParent: () => { parentFrom = 'points'; openTab('parent'); }
+    });
     const settingsViews = createSettingsViews({
         el, button, menuButton, row, say, openTab, render, refresh, budsCard: budsViews.analysisCard,
         openRewards: () => { parentFrom = 'settings'; openTab('parent'); }
     });
     const VIEWS = {
         round: roundView, account: accountView, today: todayView, topics: topicsView, holiday: holidayView, badges: badgesView, notes: notesView,
-        progress: progressView, points: pointsView, parent: parentView, ...budsViews.views, ...verbsViews.views, ...routineViews.views, ...settingsViews
+        progress: progressView, points: pointsViews.view, parent: parentView, ...budsViews.views, ...verbsViews.views, ...routineViews.views, ...settingsViews
     };
 
     function render() {

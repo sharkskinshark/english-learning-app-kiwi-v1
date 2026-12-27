@@ -1,26 +1,57 @@
-// Encouragement points for 今天 rounds, and the rewards they can be traded for.
+// Encouragement points for the daily practice, and the rewards they can be traded for.
 // Each round is kept as one short entry and all totals are worked out from the
 // entries, so merging two devices can never count a round twice.
 const POINTS_KEY = 'englishAppPoints'; // { sessionId: { date, start, done, first, corrected, fixed, mastered: [] } }
 const REWARDS_KEY = 'englishAppRewards'; // { rewards: { id: {...} }, requests: { id: {...} } }
 const PARENT_PIN_KEY = 'englishAppParentPin'; // stays on this device, never synced
 
+// Doing all four parts of a day once gives POINTS_FULL_DAY, right or wrong. What was right,
+// or better than before, gives a bonus on top. The three parts in MUST_DO are asked for every day.
+const POINTS_FULL_DAY = 50;
+const BONUS_DAILY_MAX = 30;
+const MUST_DO = ['today', 'buds', 'verbs'];
 const POINT_RULES = {
-    rounds: [10, 5], // first and second finished round of a day, later ones earn nothing
-    first: { each: 1, dailyMax: 10 }, // spelled right the first time, so that a round without mistakes earns the most
+    rounds: 20, // the first finished round of a day
+    again: 5, // the second one, later ones earn nothing
+    first: { each: 1, dailyMax: 10 }, // spelled right the first time
     corrected: { each: 1, dailyMax: 5 },
     fixed: { each: 3, dailyMax: 15 },
     mastered: { each: 5, dailyMax: 15 },
-    week: { days: 4, points: 20 },
-    buds: 5, // the daily Spelling Buds, once a day
+    week: { days: 4, points: 20 }, // days with every part of MUST_DO
+    buds: 10, // the daily Spelling Buds, once a day
     budsClean: { each: 1, dailyMax: 5 }, // words without a wrong guess
     cards: 5, // all flashcards of a week, once a week
-    routine: 5, // all practice of a 日常生活 story, once a day; ticks earn nothing
-    verbs: 5, // the daily 動詞變化 round, once a day
+    routine: 10, // all practice of a 日常生活 story, once a day; ticks earn nothing
+    verbs: 10, // the daily 動詞變化 round or the first check, once a day
     verbsClean: { each: 1, dailyMax: 5 }, // both questions right after a lesson
     verbsFixed: { each: 5, dailyMax: 10 }, // an often-made mistake that is gone
     verbsLearned: 10 // a rule that is learned, once per rule
 };
+// All totals are worked out again from the records each time, so a day keeps the rules of its
+// time. Before this day there was no full day, no limit for all bonuses together, a week
+// counted the days with a finished round, and these parts gave less.
+// Set it to the day the rules go live, and add another step like this for the next change.
+const POINT_RULES_SINCE = '2026-12-27';
+const OLD_POINT_RULES = { ...POINT_RULES, rounds: 10, buds: 5, routine: 5, verbs: 5 };
+const hasNewPointRules = date => date >= POINT_RULES_SINCE;
+const getPointRules = date => (hasNewPointRules(date) ? POINT_RULES : OLD_POINT_RULES);
+
+// The parts of the practice, and the reasons for points in each. "done" is the one for doing it.
+const POINT_AREAS = [
+    { id: 'today', name: '今天的練習', done: 'rounds', reasons: ['rounds', 'again', 'first', 'corrected', 'fixed', 'mastered'] },
+    { id: 'buds', name: 'Spelling Buds', done: 'buds', reasons: ['buds', 'budsClean'] },
+    { id: 'verbs', name: '動詞變化', done: 'verbs', reasons: ['verbs', 'verbsClean', 'verbsFixed', 'verbsLearned'] },
+    { id: 'routine', name: '日常生活', done: 'routine', reasons: ['routine'] },
+    { id: 'week', name: '每週獎勵', reasons: ['week', 'cards'] }
+];
+const DAILY_AREAS = POINT_AREAS.filter(area => area.done);
+const POINT_LABELS = {
+    rounds: '練完第一回', again: '練完第二回', first: '第一次就拼對', corrected: '當場訂正', fixed: '克服以前的錯誤', mastered: '把字記牢',
+    buds: '完成每日 Spelling Buds', budsClean: '沒有猜錯的字',
+    verbs: '練完一回動詞變化', verbsClean: '看完動詞教學，再練都答對', verbsFixed: '改掉常犯的動詞錯誤', verbsLearned: '學會一條動詞規則',
+    routine: '完成日常生活的練習', week: `一週有 ${POINT_RULES.week.days} 天做完必練`, cards: '背完一輪本週字卡'
+};
+const BONUS_REASONS = ['again', 'first', 'corrected', 'fixed', 'mastered', 'budsClean', 'verbsClean', 'verbsFixed'];
 
 function readStoredObject(key) {
     try {
@@ -85,17 +116,22 @@ function getWeekStart(dateKey) {
     return addDays(dateKey, -((new Date(year, month - 1, day).getDay() + 6) % 7));
 }
 
-// Points of every day and week, by reason.
-function getPointsSummary(entries = getPointsEntries()) {
+// Points by day and reason: { date: { reason: points } }, without zeros.
+function getPointsByDay(entries = getPointsEntries()) {
+    const byDay = {};
+    const add = (date, reason, points) => {
+        if (points > 0) (byDay[date] ||= {})[reason] = (byDay[date][reason] || 0) + points;
+    };
+    const addCounted = (date, reason, count) => {
+        const rule = getPointRules(date)[reason];
+        add(date, reason, Math.min(rule.each * count, rule.dailyMax));
+    };
+
     const days = {};
-    const weekDays = {};
     const masteredBefore = new Set();
     Object.values(entries).sort((a, b) => a.start - b.start).forEach((entry) => {
         const day = days[entry.date] ||= { rounds: 0, first: 0, corrected: 0, fixed: 0, mastered: 0 };
-        if (entry.done) {
-            day.rounds++;
-            (weekDays[getWeekStart(entry.date)] ||= new Set()).add(entry.date);
-        }
+        if (entry.done) day.rounds++;
         day.first += entry.first || 0; // entries from before this rule have none
         day.corrected += entry.corrected;
         day.fixed += entry.fixed;
@@ -105,46 +141,80 @@ function getPointsSummary(entries = getPointsEntries()) {
             day.mastered++;
         });
     });
-
-    const capped = (rule, count) => Math.min(rule.each * count, rule.dailyMax);
-    const byReason = { rounds: 0, first: 0, corrected: 0, fixed: 0, mastered: 0, week: 0, buds: 0, budsClean: 0, cards: 0, routine: 0, verbs: 0, verbsClean: 0, verbsFixed: 0, verbsLearned: 0 };
-    const byDay = {};
     Object.entries(days).forEach(([date, day]) => {
-        const points = {
-            rounds: POINT_RULES.rounds.slice(0, day.rounds).reduce((sum, value) => sum + value, 0),
-            first: capped(POINT_RULES.first, day.first),
-            corrected: capped(POINT_RULES.corrected, day.corrected),
-            fixed: capped(POINT_RULES.fixed, day.fixed),
-            mastered: capped(POINT_RULES.mastered, day.mastered)
-        };
-        byDay[date] = Object.values(points).reduce((sum, value) => sum + value, 0);
-        Object.keys(points).forEach((reason) => { byReason[reason] += points[reason]; });
+        if (day.rounds > 0) add(date, 'rounds', getPointRules(date).rounds);
+        if (day.rounds > 1) add(date, 'again', getPointRules(date).again);
+        ['first', 'corrected', 'fixed', 'mastered'].forEach(reason => addCounted(date, reason, day[reason]));
     });
-    Object.entries(weekDays).forEach(([, dates]) => {
-        if (dates.size < POINT_RULES.week.days) return;
-        byReason.week += POINT_RULES.week.points;
-        const reachedOn = [...dates].sort()[POINT_RULES.week.days - 1];
-        byDay[reachedOn] += POINT_RULES.week.points;
-    });
-    const add = (reason, date, points) => {
-        byReason[reason] += points;
-        if (points) byDay[date] = (byDay[date] || 0) + points;
-    };
+
     const buds = getBudsData();
     Object.entries(buds.days).forEach(([date, day]) => {
-        add('buds', date, day.done ? POINT_RULES.buds : 0);
-        add('budsClean', date, capped(POINT_RULES.budsClean, day.clean.length));
+        if (day.done) add(date, 'buds', getPointRules(date).buds);
+        addCounted(date, 'budsClean', day.clean.length);
     });
-    Object.values(buds.cardWeeks).forEach(date => add('cards', date, POINT_RULES.cards));
-    Object.entries(getRoutineData().days).forEach(([date, day]) => add('routine', date, isRoutineDay(day) ? POINT_RULES.routine : 0));
+    Object.entries(getRoutineData().days).forEach(([date, day]) => {
+        if (isRoutineDay(day)) add(date, 'routine', getPointRules(date).routine);
+    });
     const verbs = getVerbsData();
+    const checkDate = verbs.check ? dayOf(verbs.check.ts) : '';
     Object.entries(verbs.days).forEach(([date, day]) => {
-        add('verbs', date, day.done ? POINT_RULES.verbs : 0);
-        add('verbsClean', date, capped(POINT_RULES.verbsClean, (day.clean || []).length));
-        add('verbsFixed', date, capped(POINT_RULES.verbsFixed, (day.fixed || []).length));
+        if (day.done) add(date, 'verbs', getPointRules(date).verbs);
+        addCounted(date, 'verbsClean', (day.clean || []).length);
+        addCounted(date, 'verbsFixed', (day.fixed || []).length);
     });
-    Object.values(verbs.learned).forEach(date => add('verbsLearned', date, POINT_RULES.verbsLearned));
+    // The first check has more questions than a round, so it is the verb practice of its day.
+    if (checkDate && hasNewPointRules(checkDate) && !byDay[checkDate]?.verbs) add(checkDate, 'verbs', POINT_RULES.verbs);
+
+    Object.entries(byDay).filter(([date]) => hasNewPointRules(date)).forEach(([, day]) => {
+        let left = BONUS_DAILY_MAX;
+        BONUS_REASONS.filter(reason => day[reason]).forEach((reason) => {
+            day[reason] = Math.min(day[reason], left);
+            left -= day[reason];
+            if (!day[reason]) delete day[reason];
+        });
+    });
+
+    // These come on top of the daily limit.
+    Object.values(verbs.learned).forEach(date => add(date, 'verbsLearned', getPointRules(date).verbsLearned));
+    Object.values(buds.cardWeeks).forEach(date => add(date, 'cards', getPointRules(date).cards));
+    const goalDays = {};
+    Object.keys(byDay).filter(date => isGoalDay(date, byDay)).sort().forEach(date => (goalDays[getWeekStart(date)] ||= []).push(date));
+    Object.values(goalDays).forEach((dates) => {
+        const reachedOn = dates[POINT_RULES.week.days - 1];
+        if (reachedOn) add(reachedOn, 'week', getPointRules(reachedOn).week.points);
+    });
+    return byDay;
+}
+
+const isPartDone = (id, day = {}) => !!day[POINT_AREAS.find(area => area.id === id).done];
+
+// A day that counts for the goal of the week.
+const isGoalDay = (date, byDay) => (hasNewPointRules(date) ? MUST_DO : ['today']).every(id => isPartDone(id, byDay[date]));
+
+// Points for doing the parts of a day, out of POINTS_FULL_DAY.
+const getDonePoints = (day = {}) => DAILY_AREAS.reduce((sum, { done }) => sum + (day[done] || 0), 0);
+const getAreaPoints = (day = {}, id = '') => POINT_AREAS.filter(area => !id || area.id === id).flatMap(area => area.reasons)
+    .reduce((sum, reason) => sum + (day[reason] || 0), 0);
+
+const getBonusPoints = (day = {}) => BONUS_REASONS.reduce((sum, reason) => sum + (day[reason] || 0), 0);
+
+function getPointsSummary() {
+    const days = getPointsByDay();
+    const byReason = Object.fromEntries(Object.keys(POINT_LABELS).map(reason => [reason, 0]));
+    Object.values(days).forEach(day => Object.entries(day).forEach(([reason, points]) => { byReason[reason] += points; }));
+    const byDay = Object.fromEntries(Object.entries(days).map(([date, day]) => [date, getAreaPoints(day)]));
     return { byReason, byDay, earned: Object.values(byReason).reduce((sum, value) => sum + value, 0) };
+}
+
+// What to practise next: a must-do part that is missing today, else the part that was
+// practised least this week. Points do not show what is weak, so the reason comes from the records.
+function suggestPractice(today = getLocalDateKey(), byDay = getPointsByDay()) {
+    const monday = getWeekStart(today);
+    const missing = DAILY_AREAS.filter(({ id }) => !isPartDone(id, byDay[today]));
+    const daysThisWeek = id => Object.keys(byDay).filter(date => date >= monday && date <= today && isPartDone(id, byDay[date])).length;
+    const mustDo = missing.filter(({ id }) => MUST_DO.includes(id)).sort((a, b) => daysThisWeek(a.id) - daysThisWeek(b.id));
+    const area = mustDo[0] || missing[0];
+    return area ? { area, isMustDo: MUST_DO.includes(area.id), points: getPointRules(today)[area.done], days: daysThisWeek(area.id) } : null;
 }
 
 /* ---------- Rewards ---------- */
