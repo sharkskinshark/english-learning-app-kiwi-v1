@@ -52,6 +52,7 @@ function createDrawer({ el, button, row, render, shortDate, find, startPart }) {
         const mustDo = getMustDo(today);
         const left = mustDo.filter(id => !isPartDone(id, day)).length;
         const next = DAILY_AREAS.find(({ id }) => mustDo.includes(id) && !isPartDone(id, day));
+        const underWay = getRoutineUnderWay(today);
         const begin = (id) => { isOpen = false; startPart(id); };
         return [
             el('.row', {}, el('h2', {}, left > 0 ? `今天還有 ${left} 項必練` : '今天的必練都完成了！'), button('關掉', close, 'plain')),
@@ -59,8 +60,9 @@ function createDrawer({ el, button, row, render, shortDate, find, startPart }) {
             el('div', {}, DAILY_AREAS.map(({ id, name }) => {
                 const isDone = isPartDone(id, day);
                 return el('.drawer-part', {}, el(`i${isDone ? '.done' : ''}`, { 'aria-hidden': 'true' }, isDone && '✓'),
-                    el('span', {}, name, !mustDo.includes(id) && el('span.soft', {}, '（選練）')),
-                    isDone ? el('span.soft', {}, '完成了') : button('去練習', () => begin(id)));
+                    el('span', {}, name, !mustDo.includes(id) && el('span.soft', {}, '（選練）'),
+                        id === 'routine' && underWay && el('span.soft', {}, el('br'), describeRoutineLeft(underWay))),
+                    isDone ? el('span.soft', {}, '完成了') : button(id === 'routine' && underWay ? '繼續' : '去練習', () => begin(id)));
             }))
         ];
     }

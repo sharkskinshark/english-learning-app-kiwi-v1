@@ -398,11 +398,12 @@
     function dayCard(wordCount) {
         const day = getPointsByDay()[getLocalDateKey()] || {};
         const budsCount = planBudsWords(vocab).length;
+        const underWay = getRoutineUnderWay();
         const details = {
             today: wordCount > 0 ? `${wordCount} 個字` : '今天沒有要練的字',
             buds: `${budsCount} 個字`,
             verbs: getVerbsData().check ? `第 ${planVerbRound(vocab).stage} 關` : '先做小檢查',
-            routine: getRoutineStoryOfDay().zh
+            routine: underWay ? `還差 ${underWay.left.length} 個練習` : getRoutineStoryOfDay().zh
         };
         const isEmpty = id => (id === 'today' && wordCount === 0) || (id === 'buds' && budsCount === 0);
         const next = DAILY_AREAS.find(({ id }) => !isPartDone(id, day) && !isEmpty(id));
@@ -1257,7 +1258,7 @@
             const { words } = planTodayRound(vocab);
             if (words.length) startRound(words, TODAY);
         },
-        buds: () => budsViews.startToday(), verbs: () => verbsViews.startToday(), routine: () => routineViews.chooseStory()
+        buds: () => budsViews.startToday(), verbs: () => verbsViews.startToday(), routine: () => routineViews.startToday()
     };
     const pointsViews = createPointsViews({
         el, button, row, render, choices, shortDate, find: selector => root.querySelector(selector),

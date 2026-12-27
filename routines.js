@@ -89,6 +89,18 @@ function getRoutineStoryOfDay(date = getLocalDateKey()) {
 
 const isRoutineDay = ({ parts = [] }, stories = ROUTINE_STORIES) => stories.some(({ id }) => ROUTINE_PARTS.every(part => parts.includes(`${id}:${part}`)));
 
+// The story that was begun today and is not finished, while no other one is: { story, left }.
+function getRoutineUnderWay(date = getLocalDateKey()) {
+    const day = getRoutineData().days[date];
+    const stories = ROUTINE_STORIES.filter(story => isStoryOfDay(story, date));
+    if (!day || isRoutineDay(day, stories)) return null;
+    const listLeft = ({ id }) => ROUTINE_PARTS.filter(part => !day.parts.includes(`${id}:${part}`));
+    const [story] = stories.filter(each => listLeft(each).length < ROUTINE_PARTS.length).sort((a, b) => listLeft(a).length - listLeft(b).length);
+    return story ? { story, left: listLeft(story) } : null;
+}
+const ROUTINE_PART_LABELS = { order: '排順序', gaps: '填單字', spelling: '拼單字' };
+const describeRoutineLeft = ({ story, left }) => `${story.zh}還差：${left.map(part => ROUTINE_PART_LABELS[part]).join('、')}`;
+
 // Words that went wrong last time come first, then those that were not asked for the longest time.
 function sortByNeed(words, part) {
     const { answers } = getRoutineData();
