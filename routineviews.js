@@ -20,6 +20,8 @@ const ROUTINE_CSS = `
       .dots i.now { background: #1f2d12; }
       .line .whole { white-space: nowrap; }
       .lookup { background: #fff8d6; scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom)); }
+      .lookup .row { flex-wrap: wrap; }
+      .lookup .row .word { flex: 1; }
       .syllables { font-size: 21px; letter-spacing: 1px; }
       .order { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .order button { position: relative; padding: 0; border-width: 0; border-radius: 14px; background: none; }
@@ -238,7 +240,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             panelView(),
             reading.word ? (openCard = wordCard(reading.word)) : el('p.soft', {}, '點有綠線的字，看意思、音標和發音。'),
             el('.grid.cols', {}, practiceCard(), ticksCard()),
-            weekCard(),
+            story.weekTitle && weekCard(),
             speechNote()
         ];
     }

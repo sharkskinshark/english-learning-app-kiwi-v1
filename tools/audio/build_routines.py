@@ -25,10 +25,12 @@ VOWEL_SOUNDS = "aeiouAIOWYæɑɔəɛɜɪʊʌ"
 US_READINGS = {
     "muesli": "mjˈuzli", "hairdryer": "hˈɛɹdɹˌIəɹ", "miss a shot": "mˈɪs ə ʃˈɑt", "score a goal": "skˈɔɹ ə ɡˈOl",
     "animals": "ˈænəməlz", "bookshelves": "bˈʊkʃˌɛlvz", "classmates": "klˈæsmˌAts", "defenders": "dəfˈɛndəɹz",
+    "bottles": "bˈɑɾəlz", "minutes": "mˈɪnəts", "opens": "ˈOpᵊnz",
     "puts": "pˌʊts", "shoelaces": "ʃˈulˌAsᵻz", "teacher's": "tˈiʧəɹz", "textbooks": "tˈɛkstbˌʊks",
     "That's": "ðˈæts", "wants": "wˈɑnts", "workbooks": "wˈɜɹkbˌʊks",
 }
 US_WEAK = {"a": "ə", "to": "tə", "in": "ɪn", "at": "æt", "for": "fɔɹ", "and": "ænd", "but": "bʌt", "some": "sʌm", "the": "ðə"}
+SAID = {"7-ELEVEN": "Seven Eleven", "FamilyMart": "Family Mart", "EasyCard": "Easy Card"}
 # (text, seed) for a British take that needs another try.
 GB_TAKES = {
     "faucet": ("Faucet!", 1),
@@ -37,7 +39,9 @@ GB_TAKES = {
 
 
 def plain(text):
-    """The text without its printed quotes and dashes, for the voices."""
+    """The text without its printed quotes and dashes, for the voices, and shop names as they are said."""
+    for name, said in SAID.items():
+        text = text.replace(name, said)
     return re.sub("[“”]", "", text).replace("’", "'").replace("–", " ")
 
 

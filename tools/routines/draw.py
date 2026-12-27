@@ -11,9 +11,10 @@ from pathlib import Path
 import evening
 import morning
 import school
+import shop
 
 WIDTH, HEIGHT = 500, 430
-PICTURES = {**morning.PICTURES, **evening.PICTURES, **school.PICTURES}
+PICTURES = {**morning.PICTURES, **evening.PICTURES, **school.PICTURES, **shop.PICTURES}
 
 
 def main():

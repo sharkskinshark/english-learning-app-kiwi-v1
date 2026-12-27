@@ -5,7 +5,8 @@
 // the word list below, and {socks:sock} is one that the text shows in another form.
 // steps: [id, English, Chinese] of what the learner can tick off on a real day. With `true` at
 // the end the step is a free choice; isChoice says so for a whole story.
-// The stories are in the order of the day, and that is also how they take turns.
+// weekTitle: the heading of the Monday to Friday table; without it there is no table.
+// The stories are in the order of the day, then shopping. That is also how they take turns.
 const ROUTINE_STORIES = [
     {
         id: 'morning', title: 'Good morning', zh: '早上篇', weekTitle: '這一週的早上',
@@ -370,6 +371,128 @@ const ROUTINE_STORIES = [
             ['face', 'I wash my face.', '洗臉'],
             ['bed', 'I go to bed.', '上床睡覺']
         ]
+    },
+    {
+        id: 'shop-date', title: 'Check the date', zh: '購物篇一：看有效日期', isChoice: true,
+        panels: [
+            { picture: 'shop-stores.webp', alt: '奇異鳥和媽媽走在街上，前面有三家便利商店', lines: [
+                ['Mum and I need some food for tomorrow. There are many {convenience stores:convenience store} near our home.', '媽媽和我需要買明天的食物。我們家附近有很多便利商店。'],
+                ['We can go to 7-ELEVEN, Hi-Life or FamilyMart.', '我們可以去 7-ELEVEN、萊爾富或全家。']
+            ] },
+            { picture: 'shop-basket.webp', alt: '奇異鳥拿著籃子，看購物清單', lines: [
+                ['Today we go to FamilyMart. The door opens, and I take a {basket}.', '今天我們去全家。門打開了，我拿一個籃子。'],
+                ['I look at our {shopping list}.', '我看我們的購物清單。']
+            ] },
+            { picture: 'shop-fridge.webp', alt: '奇異鳥打開冰箱，裡面有牛奶', lines: [
+                ['First, we need {milk}. I open the {fridge} and feel the cold air.', '首先，我們需要牛奶。我打開冰箱，感覺到冷空氣。'],
+                ['There are two {bottles:bottle} of milk, so I check the {expiry date} on each bottle.', '有兩瓶牛奶，所以我檢查每一瓶的有效日期。']
+            ] },
+            { picture: 'shop-dates.webp', alt: '兩瓶牛奶，一瓶寫 3 月 5 日，一瓶寫 3 月 10 日，牆上的日曆是 3 月 3 日', lines: [
+                ['Today is the third of March.', '今天是三月三日。'],
+                ['One bottle says the fifth of March, and the other bottle says the tenth of March.', '一瓶寫三月五日，另一瓶寫三月十日。'],
+                ['I {choose} the tenth, because the milk {stays good:stay good} for longer.', '我選十日的，因為那瓶牛奶可以放比較久。']
+            ] },
+            { picture: 'shop-soya-milk.webp', alt: '奇異鳥拿著豆漿和優酪乳', lines: [
+                ['Next, I get some {soya milk} and some {drinking yoghurt}. I {check} those dates, too.', '接著，我拿了豆漿和優酪乳。我也檢查它們的日期。']
+            ] },
+            { picture: 'shop-past-date.webp', alt: '媽媽指著一瓶過期的飲料', lines: [
+                ['“Look at this one,” says Mum. “The date is past, so we don’t {buy} it.', '媽媽說：「你看這一瓶。日期過了，所以我們不買。'],
+                ['Let’s tell the {shop assistant}.”', '我們去告訴店員。」']
+            ] },
+            { picture: 'shop-close-fridge.webp', alt: '奇異鳥把冰箱門關好，籃子裡有牛奶、豆漿和優酪乳', lines: [
+                ['I put the {fresh} food in my basket and {close} the fridge door.', '我把新鮮的食物放進籃子，關上冰箱門。'],
+                ['Now we are ready to {pay}.', '現在我們準備好要付錢了。']
+            ] }
+        ],
+        steps: [
+            ['list', 'I look at the shopping list.', '看購物清單'],
+            ['date', 'I check the expiry date.', '看有效日期'],
+            ['fridge', 'I close the fridge door.', '關好冰箱門']
+        ]
+    },
+    {
+        id: 'shop-pay', title: 'How much is it?', zh: '購物篇二：算錢和付錢', isChoice: true,
+        panels: [
+            { picture: 'shop-queue.webp', alt: '奇異鳥在櫃檯前排隊', lines: [
+                ['We are in 7-ELEVEN, and we wait in the {queue}.', '我們在 7-ELEVEN，正在排隊。'],
+                ['I put the milk and the soya milk on the {counter}.', '我把牛奶和豆漿放在櫃檯上。']
+            ] },
+            { picture: 'shop-scan.webp', alt: '店員掃描牛奶的條碼', lines: [
+                ['The shop assistant {scans:scan} them. Beep! Beep!', '店員掃描條碼。嗶！嗶！'],
+                ['The milk is forty dollars, and the soya milk is twenty-five dollars.', '牛奶四十元，豆漿二十五元。']
+            ] },
+            { picture: 'shop-add.webp', alt: '算式：40 加 25 等於 65', lines: [
+                ['How much is it? I {add} the {prices:price}. It is sixty-five dollars.', '多少錢？我把價錢加起來，一共六十五元。']
+            ] },
+            { picture: 'shop-ways-to-pay.webp', alt: '四種付錢的方法：現金、感應卡、信用卡和手機', lines: [
+                ['There are many ways to pay. Some people pay in {cash}. Some people {tap} an EasyCard.', '付錢的方法很多。有些人付現金，有些人用悠遊卡感應。'],
+                ['Mum sometimes pays with a {credit card} or her phone.', '媽媽有時候用信用卡或手機付錢。']
+            ] },
+            { picture: 'shop-pocket.webp', alt: '奇異鳥從長褲口袋拿出小錢包', lines: [
+                ['Today I pay in cash. My {purse} is in my {trouser pocket}, so I open the {zip} and take it out.', '今天我付現金。我的錢包在長褲口袋裡，所以我拉開拉鍊，把它拿出來。']
+            ] },
+            { picture: 'shop-note.webp', alt: '奇異鳥把一百元紙鈔交給店員', lines: [
+                ['I give the shop assistant a one hundred dollar {note}.', '我給店員一張一百元紙鈔。'],
+                ['She gives me a {receipt} and my {change}.', '她給我發票和找的錢。']
+            ] },
+            { picture: 'shop-coins.webp', alt: '三個十元和一個五元硬幣，一共 35 元', lines: [
+                ['I {count} the {coins:coin}. Three tens and one five make thirty-five dollars. That is right!', '我數硬幣。三個十元和一個五元是三十五元。對了！']
+            ] },
+            { picture: 'shop-close-zip.webp', alt: '錢包放回口袋，拉鍊拉好', lines: [
+                ['I put the coins in my purse, {put it back:put back} in my {pocket} and close the zip.', '我把硬幣放進錢包，把錢包放回口袋，再拉上拉鍊。']
+            ] },
+            { picture: 'shop-own-bag.webp', alt: '奇異鳥把東西放進自己的購物袋', lines: [
+                ['We don’t need a {plastic bag}. I put everything in my own {shopping bag}.', '我們不需要塑膠袋。我把東西都放進自己的購物袋。'],
+                ['Thank you! Goodbye!', '謝謝！再見！']
+            ] }
+        ],
+        steps: [
+            ['add', 'I add the prices.', '把價錢加起來'],
+            ['change', 'I count my change.', '數找回來的錢'],
+            ['purse', 'I put my purse back and close the zip.', '錢包收好，拉上拉鍊'],
+            ['bag', 'I use my own shopping bag.', '用自己的購物袋']
+        ]
+    },
+    {
+        id: 'shop-food', title: 'Hot and cold', zh: '購物篇三：熱食和冰淇淋', isChoice: true,
+        panels: [
+            { picture: 'shop-smell.webp', alt: '奇異鳥背著游泳袋，和爸爸走進店裡，茶葉蛋的鍋子冒著熱氣', lines: [
+                ['After my swimming lesson, I am {hungry}. Dad and I go to Hi-Life.', '游泳課後，我肚子餓了。爸爸和我去萊爾富。'],
+                ['Something {smells:smell} good! The {tea eggs:tea egg} are in a big, warm {pot}.', '有東西好香！茶葉蛋在一個溫熱的大鍋子裡。']
+            ] },
+            { picture: 'shop-tongs.webp', alt: '奇異鳥用夾子夾起一顆茶葉蛋', lines: [
+                ['I {pick up} one egg with the {tongs} and put it in a small bag.', '我用夾子夾起一顆蛋，放進小袋子。'],
+                ['Be {careful}! It is hot.', '小心！很燙。']
+            ] },
+            { picture: 'shop-meal.webp', alt: '爸爸拿著雞肉飯的微波食品', lines: [
+                ['Dad chooses a {microwave meal} from the fridge. It is chicken with rice.', '爸爸從冰箱選了一份微波食品，是雞肉飯。'],
+                ['He checks the {expiry date} and takes it to the counter.', '他檢查有效日期，再拿到櫃檯。']
+            ] },
+            { picture: 'shop-microwave.webp', alt: '店員把餐盒放進微波爐', lines: [
+                ['“Can you {heat it up:heat up}, please?” he asks.', '他問：「可以請你幫我加熱嗎？」'],
+                ['The shop assistant puts it in the {microwave}. We {wait} for two minutes.', '店員把它放進微波爐。我們等兩分鐘。']
+            ] },
+            { picture: 'shop-freezer.webp', alt: '奇異鳥從冷凍櫃拿出草莓冰淇淋', lines: [
+                ['I want an {ice cream}, so I open the {freezer}.', '我想吃冰淇淋，所以我打開冷凍櫃。'],
+                ['I choose {strawberry} and close the freezer quickly to keep the cold air in.', '我選草莓口味，很快關上冷凍櫃，不讓冷空氣跑出來。']
+            ] },
+            { picture: 'shop-steam.webp', alt: '爸爸慢慢打開餐盒的蓋子，蒸氣冒出來', lines: [
+                ['We pay and find a table.', '我們付錢，找到一張桌子。'],
+                ['Dad opens the {lid} slowly, because the {steam} is very hot.', '爸爸慢慢打開蓋子，因為蒸氣很燙。']
+            ] },
+            { picture: 'shop-peel.webp', alt: '奇異鳥剝茶葉蛋的殼，旁邊有冰淇淋', lines: [
+                ['I {peel} my tea egg and eat it. Then I eat my ice cream before it {melts:melt}.', '我剝茶葉蛋來吃。然後在冰淇淋融化以前吃完它。']
+            ] },
+            { picture: 'shop-recycle.webp', alt: '奇異鳥把空盒子放進回收桶', lines: [
+                ['We {wipe} the table, {recycle} the boxes and {throw away} the {rubbish}.', '我們擦桌子，把盒子回收，再把垃圾丟掉。'],
+                ['I am {full}! Let’s go home.', '我吃飽了！回家吧。']
+            ] }
+        ],
+        steps: [
+            ['hot', 'I am careful with hot food.', '拿熱食時小心燙'],
+            ['wipe', 'I wipe the table.', '擦桌子'],
+            ['recycle', 'I recycle the boxes.', '把盒子回收']
+        ]
     }
 ];
 
@@ -404,7 +527,7 @@ const ROUTINE_WORDS = {
     'dining table': { zh: '餐桌', syllables: 'din·ing ta·ble', not: ['face', 'pavement'], meaning: 'the table where you eat', emoji: '🍽️', picture: 'dining-table.svg' },
     breakfast: { zh: '早餐', syllables: 'break·fast', not: ['crossing', 'face'] },
     muesli: { isEveryday: true, zh: '瑞士燕麥穀片', syllables: 'mues·li', not: ['socks', 'teeth'], meaning: 'a breakfast food with grains, nuts and dry fruit', emoji: '🥣', picture: 'muesli.svg' },
-    milk: { zh: '牛奶', not: ['shoes', 'crossing'] },
+    milk: { zh: '牛奶', not: ['teeth', 'crossing'] },
     bowl: { zh: '碗', not: ['crossing', 'teeth'] },
     spoon: { zh: '湯匙', not: ['crossing', 'teeth'] },
     plate: { zh: '盤子', not: ['toothpaste', 'hair'] },
@@ -557,7 +680,61 @@ const ROUTINE_WORDS = {
     drawer: { isEveryday: true, zh: '抽屜', not: ['homework', 'lesson'], meaning: 'You pull this out of a desk to put things in.', emoji: '🗄️', picture: 'drawer.svg' },
     heavy: { zh: '很重的', syllables: 'heav·y', not: ['hungry', 'tired'] },
     wave: { zh: '揮手', not: ['wear', 'tidy'], sense: { meaning: 'to move your hand to say hello or goodbye', emoji: '👋' } },
-    'line up': { isEveryday: true, zh: '排隊', not: ['pick up', 'turn off'], meaning: 'to stand one behind another', emoji: '🚶' }
+    'line up': { isEveryday: true, zh: '排隊', not: ['pick up', 'turn off'], meaning: 'to stand one behind another', emoji: '🚶' },
+    // Check the date
+    'convenience store': { isEveryday: true, zh: '便利商店', syllables: 'con·ve·nience store', not: ['baskets', 'receipts'], meaning: 'a small shop that is open for many hours', emoji: '🏪' },
+    basket: { isEveryday: true, zh: '籃子', syllables: 'bas·ket', not: ['queue', 'price'], sense: { meaning: 'You carry your shopping in this.', emoji: '🧺' } },
+    'shopping list': { zh: '購物清單', syllables: 'shop·ping list', not: ['hungry', 'quietly'], meaning: 'the names of the things that you want to buy', emoji: '📝' },
+    fridge: { zh: '冰箱', note: 'fridge 是 refrigerator 的簡短說法', not: ['price', 'queue'] },
+    bottle: { zh: '瓶子', syllables: 'bot·tle', not: ['queues', 'stairs'] },
+    'expiry date': { isEveryday: true, zh: '有效日期', syllables: 'ex·pi·ry date', note: 'expiry date 是英式英文，美式英文叫 expiration date', not: ['queue', 'tongs'], meaning: 'Do not buy or eat the food after this day.', emoji: '📅', picture: 'expiry-date.svg' },
+    choose: { zh: '選', not: ['drink', 'wait'], meaning: 'to say which one you want', emoji: '👉' },
+    'stay good': { zh: '保持新鮮、不會壞', not: ['runs', 'waits'], meaning: 'to be safe and fresh to eat or drink', emoji: '👍' },
+    'soya milk': { isEveryday: true, zh: '豆漿', syllables: 'soy·a milk', note: 'soya milk 是英式英文，美式英文叫 soy milk', not: ['queue', 'fridge'], meaning: 'a drink made from beans', emoji: '🥛', picture: 'soya-milk.svg' },
+    'drinking yoghurt': { zh: '優酪乳', syllables: 'drink·ing yo·ghurt', note: '美式英文拼成 yogurt', not: ['queue', 'fridge'], meaning: 'yoghurt that you can drink', emoji: '🥤', picture: 'drinking-yoghurt.svg' },
+    buy: { zh: '買', not: ['wait', 'run'], meaning: 'to get something with money', emoji: '🛒' },
+    'shop assistant': { isEveryday: true, zh: '店員', syllables: 'shop as·sis·tant', note: 'shop assistant 是英式英文，美式英文叫 clerk', not: ['basket', 'fridge'], meaning: 'a person who works in a shop', emoji: '🧑‍💼' },
+    fresh: { isEveryday: true, zh: '新鮮的', not: ['tired', 'quickly'], sense: { meaning: 'new and good to eat', emoji: '🥬' } },
+    pay: { isEveryday: true, zh: '付錢', not: ['melt', 'peel'], meaning: 'to give money for something', emoji: '💵' },
+    // How much is it?
+    queue: { isEveryday: true, zh: '排隊的隊伍', note: 'queue 是英式英文，美式英文叫 line', not: ['price', 'receipt'], meaning: 'a line of people who are waiting', emoji: '🧍' },
+    counter: { isEveryday: true, zh: '櫃檯', syllables: 'coun·ter', not: ['queue', 'price'], meaning: 'the long table where you pay', emoji: '🏪', picture: 'counter.svg' },
+    scan: { isEveryday: true, zh: '掃描條碼', not: ['drinks', 'waits'], meaning: 'to read the price with a machine', emoji: '📠', picture: 'scan.svg' },
+    add: { zh: '加起來', not: ['drink', 'melt'], meaning: 'to put numbers together', emoji: '➕' },
+    price: { isEveryday: true, zh: '價錢', not: ['queues', 'zips'], meaning: 'how much money you pay for something', emoji: '🏷️' },
+    cash: { isEveryday: true, zh: '現金', not: ['queue', 'zip'], meaning: 'money in notes and coins', emoji: '💵' },
+    tap: { isEveryday: true, zh: '（把卡片）輕觸感應', not: ['melt', 'drink'], meaning: 'to touch a machine with your card to pay', emoji: '📲' },
+    'credit card': { isEveryday: true, zh: '信用卡', syllables: 'cred·it card', not: ['queue', 'price'], meaning: 'a card from a bank for paying', emoji: '💳' },
+    purse: { isEveryday: true, zh: '小錢包', note: '英式英文的 purse 是小錢包。美式英文的 purse 多半是女用手提包，零錢包叫 coin purse', not: ['queue', 'counter'], meaning: 'a small bag for your money', emoji: '👛' },
+    'trouser pocket': { zh: '長褲口袋', syllables: 'trou·ser pock·et', note: '美式英文叫 pants pocket', not: ['queue', 'price'], meaning: 'a place in your trousers for small things', emoji: '👖', picture: 'trouser-pocket.svg' },
+    note: { isEveryday: true, zh: '紙鈔', note: 'note 是英式英文，美式英文叫 bill', not: ['queue', 'zip'], meaning: 'paper money', emoji: '💵' },
+    receipt: { isEveryday: true, zh: '收據、發票', syllables: 're·ceipt', not: ['queue', 'counter'], meaning: 'the paper that shows what you paid', emoji: '🧾' },
+    change: { zh: '找的零錢', not: ['queue', 'counter'], meaning: 'the money that you get back when you pay too much', emoji: '🪙' },
+    count: { zh: '數', not: ['drink', 'melt'], meaning: 'to say one, two, three… to see how many there are', emoji: '🔢' },
+    coin: { isEveryday: true, zh: '硬幣', not: ['receipts', 'pockets'], meaning: 'a small, round piece of money', emoji: '🪙' },
+    'put back': { isEveryday: true, zh: '放回去', not: ['drink it', 'tap it'], meaning: 'to put something in its old place again', emoji: '↩️' },
+    pocket: { zh: '口袋', syllables: 'pock·et', not: ['price', 'receipt'] },
+    'plastic bag': { zh: '塑膠袋', syllables: 'plas·tic bag', not: ['tired', 'quickly'], meaning: 'a thin bag that a shop sells', emoji: '🛍️', picture: 'plastic-bag.svg' },
+    'shopping bag': { zh: '購物袋', syllables: 'shop·ping bag', not: ['receipt', 'price'], meaning: 'a strong bag for your shopping that you use many times', emoji: '🛍️' },
+    // Hot and cold
+    smell: { zh: '聞起來', not: ['waits', 'pays'] },
+    'tea egg': { zh: '茶葉蛋', not: ['lids', 'fridges'], meaning: 'an egg cooked in tea', emoji: '🥚', picture: 'tea-egg.svg' },
+    pot: { isEveryday: true, zh: '鍋子', not: ['price', 'receipt'], meaning: 'You cook food in this.', emoji: '🍲' },
+    tongs: { isEveryday: true, zh: '夾子', not: ['steam', 'price'], meaning: 'You pick up hot food with these.', emoji: '🥢', picture: 'tongs.svg' },
+    careful: { zh: '小心的', syllables: 'care·ful', not: ['quickly', 'steam'], meaning: 'thinking about what you do, so nothing bad happens', emoji: '⚠️' },
+    'microwave meal': { isEveryday: true, zh: '微波食品', syllables: 'mi·cro·wave meal', not: ['queue', 'price'], meaning: 'food in a box that you make hot in a microwave', emoji: '🍱' },
+    'heat up': { isEveryday: true, zh: '加熱', not: ['wear it', 'peel it'], meaning: 'to make food hot', emoji: '🔥' },
+    microwave: { isEveryday: true, zh: '微波爐', syllables: 'mi·cro·wave', not: ['steam', 'price'], meaning: 'a machine that makes food hot quickly', emoji: '♨️', picture: 'microwave.svg' },
+    'ice cream': { zh: '冰淇淋', not: ['fridge', 'pot'] },
+    freezer: { isEveryday: true, zh: '冷凍櫃', syllables: 'freez·er', not: ['price', 'steam'], meaning: 'a very cold box that keeps ice cream hard', emoji: '🧊' },
+    strawberry: { zh: '草莓', syllables: 'straw·ber·ry', not: ['steam', 'tongs'] },
+    lid: { isEveryday: true, zh: '蓋子', not: ['price', 'steam'], meaning: 'the top of a box or a pot', emoji: '🥡', picture: 'lid.svg' },
+    steam: { isEveryday: true, zh: '蒸氣', not: ['freezer', 'price'], meaning: 'the hot, white air from hot water or food', emoji: '♨️' },
+    peel: { isEveryday: true, zh: '剝殼、剝皮', not: ['wear', 'wait'], meaning: 'to take off the outside of an egg or a fruit', emoji: '🥚', picture: 'peel.svg' },
+    melt: { isEveryday: true, zh: '融化', not: ['pays', 'waits'], meaning: 'to change from ice to water', emoji: '🫠' },
+    recycle: { isEveryday: true, zh: '回收', syllables: 're·cy·cle', not: ['wear', 'drink'], meaning: 'to use old paper, plastic or glass to make new things', emoji: '♻️' },
+    'throw away': { zh: '丟掉', syllables: 'throw a·way', not: ['wear', 'drink'], meaning: 'to put something in the bin', emoji: '🚮' },
+    full: { zh: '吃飽的', not: ['quickly', 'strawberry'], sense: { meaning: 'not hungry any more', emoji: '😋' } }
 };
 
 // "I {put on} my {socks:sock}." -> ['I ', { text: 'put on', word: 'put on' }, ' my ', { text: 'socks', word: 'sock' }, '.']
