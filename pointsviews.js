@@ -230,8 +230,6 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
 
     /* ---------- The count on Friday ---------- */
 
-    const describeExtraHour = () => (listRewards().some(({ maxHours }) => maxHours > 1) ? '玩遊戲換了 1 小時，可以再換第 2 個小時，不受上限限制。' : '');
-
     function settledCard(balance) {
         const { isOpen, start, end, points } = getSettledWeek();
         const max = getRedeemMax();
@@ -289,12 +287,13 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
             settledCard(balance),
             el('section.card', {}, el('h2', {}, '可以換的獎勵'),
                 rewards.length === 0 && el('p', {}, '還沒有獎勵。請家長到下面的「家長設定」加上去。'),
-                rewards.map((reward, i) => {
+                !hasOwnPrizes() && rewards.length > 0 && el('p.tip', {}, '現在是範例。家長可以到下面的「家長設定」，改成自己家的獎項。'),
+                rewards.map((reward) => {
                     const block = getRewardBlock(reward, balance.available);
-                    return el('.row.reward', {}, el('span', {}, REWARD_RANKS[i] && el('span.soft', {}, REWARD_RANKS[i], el('br')), reward.title, el('br'), el('strong', {}, `${reward.cost} 點`),
-                            reward.maxHours > 1 && el('span.soft', {}, el('br'), `再玩 1 小時要再 ${reward.cost} 點，一次最多 ${reward.maxHours} 小時`)),
-                        block ? el('span.soft', {}, block) : button(countTraded(reward.id, getRedeemFriday()) ? '再玩 1 小時' : '我要換', () => {
-                            notice = requestReward(reward.id) ? `「${reward.title}」已經送出，等家長確認。` : '沒有送出，請再試一次。';
+                    return el('.row.reward', {}, el('span', {}, reward.rank && el('span.soft', {}, reward.rank, el('br')), nameReward(reward), el('br'), el('strong', {}, `${reward.cost} 點`),
+                            reward.maxHours > 1 && el('span.soft', {}, el('br'), `再加 1 小時要再 ${reward.cost} 點，最多 ${reward.maxHours} 小時`)),
+                        block ? el('span.soft', {}, block) : button(countTraded(reward.id, getRedeemFriday()) ? '再加 1 小時' : '我要換', () => {
+                            notice = requestReward(reward.id) ? `「${nameReward(reward)}」已經送出，等家長確認。` : '沒有送出，請再試一次。';
                             render();
                         }));
                 })),
