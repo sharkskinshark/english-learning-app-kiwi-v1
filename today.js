@@ -1380,7 +1380,10 @@
     root.host.addEventListener('click', touchSessionLog);
     root.host.addEventListener('input', touchSessionLog);
     window.addEventListener('vocab:loaded', () => refresh());
-    window.addEventListener('account:changed', () => { if (!round && !isPlaying()) { render(); window.scrollTo(0, 0); } });
+    window.addEventListener('account:changed', () => {
+        parentOpen = ''; // it may have been opened with the PIN of another account
+        if (!round && !isPlaying()) { render(); window.scrollTo(0, 0); }
+    });
     window.addEventListener('account:status', () => {
         root.querySelectorAll('[data-account]').forEach(line => line.replaceWith(accountLine()));
         refresh('settings');

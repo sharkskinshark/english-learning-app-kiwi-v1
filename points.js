@@ -499,6 +499,14 @@ const getPinReset = () => getRewardData().settings.pinReset?.askedAt || 0;
 const askPinReset = () => saveRewardItem('settings', 'pinReset', { askedAt: getRewardTime() });
 const isPinResetReady = () => getPinReset() > 0 && getRewardTime() - getPinReset() >= PIN_RESET_WAIT_MS;
 
+// Records made without an account join one that has a PIN. They bring their requests, but the PIN,
+// the prizes and the limit stay as the parent set them there, or a child could make their own.
+function leaveOutGuestRules(payload, accountPayload) {
+    const guest = payload.data?.[REWARDS_KEY];
+    if (!guest || !accountPayload?.data?.[REWARDS_KEY]?.settings?.pin) return payload;
+    return { ...payload, data: { ...payload.data, [REWARDS_KEY]: { requests: guest.requests } } };
+}
+
 // A later change of the PIN wins. Between two first ones the older wins, or a device that has
 // not synced yet could replace the PIN of the parent.
 function mergePin(a, b) {

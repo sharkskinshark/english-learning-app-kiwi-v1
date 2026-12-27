@@ -9,6 +9,7 @@ const SIGN_IN_REQUIRED = false;
 const DATA_OWNER_KEY = 'englishAppDataOwner'; // id of the account the records in this browser belong to
 const PARKED_KEY_PREFIX = 'englishAppParked:'; // records set aside, because they belong to someone else
 const GUEST_OWNER = 'guest';
+const JOINING_KEY = 'englishAppJoining'; // set until records made without an account have met the cloud copy
 const TRIAL_KEY = 'englishAppTrial'; // sessionStorage: this visit tries a preview without an account
 const RESYNC_AFTER_MS = 30 * 1000;
 const RETRY_DELAYS_MS = [30, 60, 300, 900].map(seconds => seconds * 1000);
@@ -96,7 +97,7 @@ function startDemo() {
 const getDataOwner = () => localStorage.getItem(DATA_OWNER_KEY) || '';
 
 function clearAccountRecords() {
-    [...CLOUD_SYNC_KEYS, 'englishAppWeekGoalCelebrated', DATA_OWNER_KEY].forEach(key => localStorage.removeItem(key));
+    [...CLOUD_SYNC_KEYS, 'englishAppWeekGoalCelebrated', DATA_OWNER_KEY, JOINING_KEY].forEach(key => localStorage.removeItem(key));
 }
 
 // Moves the records out of the way without losing them. Throws when the browser is
@@ -116,7 +117,8 @@ function addParkedRecords(owner) {
     const key = PARKED_KEY_PREFIX + owner;
     const parked = readStorageValue(key);
     if (!parked) return;
-    applyCloudPayload(mergeCloudPayload(buildCloudPayload(), parked));
+    const records = buildCloudPayload();
+    applyCloudPayload(mergeCloudPayload(records, owner === GUEST_OWNER ? leaveOutGuestRules(parked, records) : parked));
     localStorage.removeItem(key);
 }
 
@@ -261,6 +263,7 @@ async function enterAccount(id, email, profile) {
     if (isNewHere) {
         dropOtherAccounts(email);
         localStorage.setItem(DATA_OWNER_KEY, id);
+        localStorage.setItem(JOINING_KEY, '1');
     }
     addParkedRecords(id);
     useProfile(profile);
@@ -341,8 +344,11 @@ async function runSync() {
         await answerSettled();
         const local = buildCloudPayload();
         const remote = pulled.data.payload;
-        const merged = remote ? mergeCloudPayload(local, remote) : local;
+        const isJoining = localStorage.getItem(JOINING_KEY) !== null;
+        const merged = remote ? mergeCloudPayload(isJoining ? leaveOutGuestRules(local, remote) : local, remote) : local;
         if (!sameData(merged.data, local.data)) applyCloudPayload(merged);
+        // Without a cloud copy, another device can still upload the first one before this one does.
+        if (remote) localStorage.removeItem(JOINING_KEY);
         const payload = fitCloudPayload(merged);
         if (remote && sameData(payload.data, remote.data)) return syncDone();
 
@@ -361,6 +367,7 @@ async function runSync() {
 function syncDone() {
     failedTries = 0;
     lastSyncedAt = Date.now();
+    localStorage.removeItem(JOINING_KEY);
     const time = new Date(lastSyncedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
     setAccountStatus(`已同步，${time}。每練完一回會自動上傳。`);
     sendHolidayScore();
