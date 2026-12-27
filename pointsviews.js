@@ -29,6 +29,13 @@ const POINTS_CSS = `
       .detail { display: grid; gap: 2px; }
       .meter.tall { height: 14px; border-radius: 7px; }
       .next-part { background: #fff3bf; }
+      .sheet { table-layout: fixed; }
+      .sheet th, .sheet td { text-align: center; padding: 8px 0; border-top: 1px solid #dbe8c8; }
+      .sheet th:first-child { width: 30%; text-align: left; font-size: 15px; }
+      .sheet small { display: block; font-size: 13px; font-weight: 400; }
+      .sheet .now { background: #fff3bf; }
+      .sheet i { width: 28px; height: 28px; margin: 0 auto; border: 2px solid #b9cf9a; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; }
+      .sheet i.done { background: var(--green); border-color: var(--green); color: #fff; }
       .row.reward button { white-space: nowrap; }`;
 
 function createPointsViews({ el, button, row, render, choices, shortDate, find, startPart, openPoints, openParent }) {
@@ -42,6 +49,7 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
     let shownDate = ''; // a day of the shown period, '' for today
     let areaId = ''; // the chosen slice
     let pickedDay = '';
+    let sheetDay = ''; // a day of the week on the must-do sheet, '' for this week
 
     const getArea = id => POINT_AREAS.find(area => area.id === id);
     const getWeekday = date => WEEKDAYS[(new Date(`${date}T12:00`).getDay() + 6) % 7];
@@ -55,6 +63,7 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
         shownDate = '';
         areaId = '';
         pickedDay = '';
+        sheetDay = '';
     }
 
     /* ---------- The shown days ---------- */
@@ -238,6 +247,31 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
                 `每週最多換 ${max} 點，同一個獎項每週一次。沒用完的點數留到下週。`));
     }
 
+    /* ---------- 紀錄: the must-do sheet of Monday to Friday ---------- */
+
+    function mustDoSheet() {
+        const today = getLocalDateKey();
+        const byDay = getPointsByDay();
+        const week = getRoutineWeek(sheetDay || today);
+        const [monday, friday] = [week[0].date, week[4].date];
+        const first = Object.keys(byDay).sort()[0] || today;
+        const doneDays = week.filter(({ date }) => DAILY_AREAS.every(({ id }) => isPartDone(id, byDay[date]))).length;
+        const step = (label, text, days, disabled) => el('button', { type: 'button', 'aria-label': label, disabled, onclick: () => { sheetDay = addDays(monday, days); render(); } }, text);
+        const cell = (id, date) => {
+            const isDone = isPartDone(id, byDay[date]);
+            return el(`td${date === today ? '.now' : ''}`, {},
+                el(`i${isDone ? '.done' : ''}`, { role: 'img', 'aria-label': isDone ? '完成了' : date >= today ? '還沒做' : '沒有做' }, isDone ? '✓' : date < today && '－'),
+                id === 'routine' && hasNewPointRules(date) && el('small', {}, getSchoolDayStory(date).dayName));
+        };
+        return el('section.card', {}, row('必練紀錄單', `${doneDays} / 5 天全部完成`),
+            el('.period', {}, step('前一週', '‹', -7, monday <= first), el('span', { role: 'status' }, `${shortDate(monday)} 到 ${shortDate(friday)}`),
+                step('後一週', '›', 7, addDays(monday, 7) > today)),
+            el('table.sheet', {},
+                el('thead', {}, el('tr', {}, el('th', {}, ''), week.map(({ name, date }) => el(`th${date === today ? '.now' : ''}`, { scope: 'col' }, name, el('small', {}, shortDate(date)))))),
+                el('tbody', {}, DAILY_AREAS.map(({ id, name }) => el('tr', {}, el('th', { scope: 'row' }, name), week.map(({ date }) => cell(id, date)))))),
+            el('p.soft', {}, '練完會自己打勾。日常生活下面寫的是那天的短文。'));
+    }
+
     /* ---------- The pages ---------- */
 
     function chartPage() {
@@ -309,5 +343,5 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
         ];
     }
 
-    return { view, openRewards: () => { page = 'rewards'; openPoints(); }, closed: reset };
+    return { view, mustDoSheet, openRewards: () => { page = 'rewards'; openPoints(); }, closed: reset };
 }

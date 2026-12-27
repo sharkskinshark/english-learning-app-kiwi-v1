@@ -130,6 +130,13 @@ function recordRoutineSpelling(item, typed, right, questionKey) {
     }
 }
 
+// The must-do story of a school day: the one that was finished, or else the one that is planned.
+function getSchoolDayStory(date) {
+    const day = getRoutineData().days[date] || {};
+    const stories = SCHOOL_DAY_STORIES.map(id => ROUTINE_STORIES.find(story => story.id === id));
+    return stories.find(story => isRoutineDay(day, [story])) || stories[getDayOfWeek(date) - 1];
+}
+
 /* ---------- Steps of the real day ---------- */
 
 const isTicked = (storyId, step, date = getLocalDateKey()) => !!getRoutineData().days[date]?.ticks[`${storyId}:${step}`]?.[0];

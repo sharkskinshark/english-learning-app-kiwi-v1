@@ -962,6 +962,7 @@
         const compare = (label, pick) => el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, pick(previous)), el('td', {}, pick(current)));
         return [
             el('h1', {}, '練習紀錄'),
+            pointsViews.mustDoSheet(),
             el('.grid.cols', {}, el('section.card', {}, totalsPanel()), weekCard()),
             el('.grid.cols', {}, budsViews.progressCard(), verbsViews.progressCard()),
             el('.grid.cols', {},
