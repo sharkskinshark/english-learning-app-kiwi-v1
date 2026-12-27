@@ -35,6 +35,7 @@ const ROUTINE_CSS = `
       .sentence .hole { display: inline-block; min-width: 88px; border-bottom: 3px solid #6f9a35; text-align: center; font-weight: 700; line-height: 1.3; }
       .stories { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
       .stories button { display: grid; gap: 4px; align-content: start; justify-items: start; padding: 8px 8px 12px; text-align: left; white-space: normal; }
+      .stories .has-stage { padding: 2px 10px; border-radius: 99px; background: #dff0f6; color: #1f4a63; font-size: 14px; }
       .stories strong { color: var(--green); font-size: 15px; }
       .subtitle { display: block; font-size: 17px; font-weight: 400; }
       .small-comic { max-width: 260px; justify-self: center; }
@@ -50,7 +51,8 @@ const ROUTINE_CSS = `
         .pager { align-self: start; }
         .panel .text { grid-column: 2; grid-row: 1 / 3; }
         .order, .stories { grid-template-columns: repeat(3, 1fr); }
-      }`;
+      }
+      ${STAGE_CSS}`;
 
 function createRoutineViews({ el, button, row, say, openTab, render, wordPicture, wordInput, normalizeAnswer, markedLetters, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, getVocabByWord }) {
     const SLOW = 0.75;
@@ -79,7 +81,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             el('p', {}, '看漫畫讀短文，學每天都會用到的單字。'),
             row(`今天的短文：${today.zh}`, getNextRoutinePart(today.id) ? '還沒做' : '今天完成了'),
             ticked > 0 && row('今天打勾', `${ticked} 件事`),
-            button('打開今天的短文', () => { openStory(today); openTab('routines'); }));
+            button('選一篇短文', () => { openStory(today); reading.isChoosing = true; openTab('routines'); }));
     }
 
     /* ---------- The story ---------- */
@@ -97,6 +99,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     }
 
     function openStory(next) {
+        stage.close();
         story = next;
         Object.assign(reading, { at: 0, word: '', isChoosing: false });
     }
@@ -167,6 +170,44 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
             el('.zh', {}, button('跟著唸', () => repeatAfterMe(text), 'plain')));
     }
 
+    // The stage stays in view, so the page does not move to the word card.
+    function showStageWord(word) {
+        stopSpeaking();
+        reading.word = word;
+        render();
+        say(word);
+    }
+
+    const stage = createRoutineStage({ el, button, render, comic, lineView, turnNote, showWord: showStageWord });
+
+    // Tells the child when to repeat.
+    function turnNote() {
+        return el('p.turn', { role: 'status' }, speaking?.note || '');
+    }
+
+    function openStage() {
+        stopSpeaking();
+        reading.word = '';
+        stage.open(story.id);
+    }
+
+    function leaveStage() {
+        stopSpeaking();
+        reading.word = '';
+        stage.close();
+        render();
+        window.scrollTo(0, 0);
+    }
+
+    function stageView() {
+        return [
+            el('.row', {}, el('h1', {}, '3D 小舞台'), button('回短文', leaveStage, 'plain')),
+            stage.view(),
+            reading.word ? (openCard = wordCard(reading.word)) : el('p.soft', {}, '點有綠線的字，看意思、音標和發音。'),
+            speechNote()
+        ];
+    }
+
     function sayWord(word, slow) {
         const wasRepeating = !!speaking;
         stopSpeaking();
@@ -206,7 +247,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
                     el('button', { type: 'button', disabled: reading.at === 0, onclick: () => showPanel(reading.at - 1) }, '上一格'),
                     el('.dots', { role: 'img', 'aria-label': `第 ${reading.at + 1} 格，共 ${story.panels.length} 格` }, story.panels.map((_, i) => el(`i${i === reading.at ? '.now' : ''}`))),
                     el('button', { type: 'button', disabled: reading.at === story.panels.length - 1, onclick: () => showPanel(reading.at + 1) }, '下一格')),
-                el('.text', {}, panel.lines.map(lineView), el('p.turn', { role: 'status' }, speaking?.note || ''))),
+                el('.text', {}, panel.lines.map(lineView), turnNote())),
             el('.filters.two', { role: 'group', 'aria-label': '閱讀設定' }, toggle('chinese', '看中文'), toggle('slow', '慢慢聽')));
 
     }
@@ -224,19 +265,22 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     function choiceView() {
         const today = getRoutineStoryOfDay();
         const getNote = each => (!getNextRoutinePart(each.id) ? '✓ 今天練完了' : each === today ? '今天的短文' : '');
+        const stories = [today, ...ROUTINE_STORIES.filter(each => each !== today)];
         return [
             el('.row', {}, el('h1', {}, '選一篇短文'), button('回今天', () => openTab('today'), 'plain')),
             el('p', {}, '每篇都可以讀，也可以練習。'),
-            el('.stories', {}, ROUTINE_STORIES.map(each => el('button', { type: 'button', onclick: () => { openStory(each); render(); window.scrollTo(0, 0); } },
-                comic(each.panels[0]), el('span', {}, each.zh), el('span.soft', { lang: 'en' }, each.title), getNote(each) && el('strong', {}, getNote(each)))))
+            el('.stories', {}, stories.map(each => el('button', { type: 'button', onclick: () => { openStory(each); render(); window.scrollTo(0, 0); } },
+                comic(each.panels[0]), el('span', {}, each.zh), el('span.soft', { lang: 'en' }, each.title), getNote(each) && el('strong', {}, getNote(each)),
+                hasStageThings(each.id) && el('span.has-stage', {}, '有 3D 小舞台'))))
         ];
     }
 
     function storyView() {
+        if (stage.isOpen()) return stageView();
         if (reading.isChoosing) return choiceView();
         return [
             el('.row', {}, el('h1', {}, el('span', { lang: 'en' }, story.title), el('span.soft.subtitle', {}, story.zh)), button('回今天', () => openTab('today'), 'plain')),
-            button('換一篇短文', chooseStory),
+            hasStageThings(story.id) ? el('.pair', {}, button('換一篇短文', chooseStory), button('3D 小舞台', openStage)) : button('換一篇短文', chooseStory),
             panelView(),
             reading.word ? (openCard = wordCard(reading.word)) : el('p.soft', {}, '點有綠線的字，看意思、音標和發音。'),
             el('.grid.cols', {}, practiceCard(), ticksCard()),
