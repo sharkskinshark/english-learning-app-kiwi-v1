@@ -27,7 +27,7 @@ ask|問|Lucy|a question|every day|yesterday|y
 bounce|拍（球）|Tom|the ball|every day|yesterday|y
 clap|拍手|The baby||every day|last night|y
 clean|打掃|Dad|the kitchen|every day|last weekend|y
-close|關|Mum|the window|every night|last night|y
+close|關|Dad|the window|every night|last night|y
 colour|著色|Anna|a picture|every day|yesterday|y
 complete|完成|Jack|the puzzle||yesterday|y
 count|數|Kim|the stars|every night|last night|y
@@ -72,7 +72,7 @@ email|寄電子郵件給|My cousin|me|every week|last week|y
 film|拍影片|The woman|the birds|every spring|last spring|y
 fish|釣魚|Grandpa||every weekend|last weekend|y
 fix|修理|My uncle|bikes~my bike|every day|last week|y
-help|幫忙|Jack|his mum|every day|yesterday|y
+help|幫忙|Jack|his dad|every day|yesterday|y
 hop|小步跳|The bird|in the garden|every morning|yesterday|y
 invite|邀請|Anna|her friends|every year|last week|y
 laugh|笑|The boy||every day|yesterday|y
@@ -82,7 +82,7 @@ plant|種|Grandma|some flowers|every spring|last spring|y
 practise|練習|Vicky|the piano|every day|last night|y
 rain|下雨|It||every day|last night|y
 sail|開船|The man|his boat|every summer|last summer|y
-shop|購物|Mum|at the market|every Saturday|last Saturday|y
+shop|購物|Dad|at the market|every Saturday|last Saturday|y
 shout|大叫|The farmer|at the dog|every day|yesterday|y
 skate|溜冰|Jane|in the park|every weekend|last weekend|y
 skip|跳繩|Sue|in the playground|every day|yesterday|y
@@ -93,7 +93,7 @@ wash|洗|Daisy|her hands|every day|an hour ago|y
 water|澆水|Grandpa|the plants|every morning|yesterday|y
 work|工作|My aunt|in a hospital|every day|last year|y
 act|演戲|Lily|in a play|every year|last year|y
-agree|同意|Dad|with Mum||yesterday|
+agree|同意|Lucy|with Dad||yesterday|
 appear|出現|The moon|in the sky|every night|an hour ago|
 arrive|到達|The train|at ten|every day|yesterday|
 believe|相信|Tom|my story||yesterday|
@@ -162,7 +162,7 @@ get|得到|Kim|a present|every year|last week|
 make|做|Dad|a cake|every Sunday|last Sunday|y
 take|搭（車）|Emma|the bus|every day|yesterday|y
 give|給|Grandma|us some fruit|every week|last week|y
-buy|買|Mum|some bread|every day|yesterday|y
+buy|買|Dad|some bread|every day|yesterday|y
 do|做|Jack|his homework|every evening|-|y
 catch|接住|The dog|the ball|every day|-|y
 teach|教|Mrs Brown|music|every day|-|y
