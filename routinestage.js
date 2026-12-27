@@ -1,6 +1,6 @@
 // The 3D stage page of 日常生活: three things of the day to turn round and to tap.
 // stage3d.js draws them, and it is downloaded only when this page is opened.
-const STAGE_FILE = './stage3d.js?v=20261227-stage-v1';
+const STAGE_FILE = './stage3d.js?v=20261227-stage-v2';
 
 // phases: 0 is how the thing starts, 1 is after a tap. sentence: how the sentence of a story starts, so that its recording is used.
 const STAGE_THINGS = [
@@ -35,7 +35,7 @@ const STAGE_CSS = `
       .stage button { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; }
       .stage .comic { height: 100%; border: 0; border-radius: 0; object-fit: contain; }`;
 
-function createRoutineStage({ el, button, render, comic, lineView, showWord }) {
+function createRoutineStage({ el, button, render, comic, lineView, turnNote, showWord }) {
     const host = el('.stage');
     let stage = null;
     let isOpen = false;
@@ -104,7 +104,7 @@ function createRoutineStage({ el, button, render, comic, lineView, showWord }) {
                     el('p.soft', {}, isFlat ? '這台裝置不能顯示 3D，所以改看圖片。點圖片也可以。' : '左右拖可以轉，點一下會動。'),
                     button(action, () => onTap(''), 'primary'),
                     hint && el('p', {}, hint),
-                    lineView(line))));
+                    lineView(line), turnNote())));
     }
 
     return { open, close, view, isOpen: () => isOpen };

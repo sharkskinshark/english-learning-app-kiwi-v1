@@ -177,7 +177,12 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
         say(word);
     }
 
-    const stage = createRoutineStage({ el, button, render, comic, lineView, showWord: showStageWord });
+    const stage = createRoutineStage({ el, button, render, comic, lineView, turnNote, showWord: showStageWord });
+
+    // Tells the child when to repeat.
+    function turnNote() {
+        return el('p.turn', { role: 'status' }, speaking?.note || '');
+    }
 
     function openStage() {
         stopSpeaking();
@@ -241,7 +246,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
                     el('button', { type: 'button', disabled: reading.at === 0, onclick: () => showPanel(reading.at - 1) }, '上一格'),
                     el('.dots', { role: 'img', 'aria-label': `第 ${reading.at + 1} 格，共 ${story.panels.length} 格` }, story.panels.map((_, i) => el(`i${i === reading.at ? '.now' : ''}`))),
                     el('button', { type: 'button', disabled: reading.at === story.panels.length - 1, onclick: () => showPanel(reading.at + 1) }, '下一格')),
-                el('.text', {}, panel.lines.map(lineView), el('p.turn', { role: 'status' }, speaking?.note || ''))),
+                el('.text', {}, panel.lines.map(lineView), turnNote())),
             el('.filters.two', { role: 'group', 'aria-label': '閱讀設定' }, toggle('chinese', '看中文'), toggle('slow', '慢慢聽')));
 
     }

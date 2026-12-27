@@ -305,7 +305,8 @@ export function createStage(host, { onTap, onLost }) {
         onTap(object?.userData.word || '');
     });
     canvas.addEventListener('pointercancel', () => { pointer.id = null; });
-    canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); onLost(); });
+    const reportLoss = (event) => { event.preventDefault(); onLost(); };
+    canvas.addEventListener('webglcontextlost', reportLoss);
 
     // The ray also finds parts that are hidden inside the bag.
     function isShown(object) {
@@ -318,6 +319,8 @@ export function createStage(host, { onTap, onLost }) {
         close() {
             cancelAnimationFrame(frame);
             watcher.disconnect();
+            // forceContextLoss() fires the same event later, when a new stage may already be open.
+            canvas.removeEventListener('webglcontextlost', reportLoss);
             renderer.dispose();
             renderer.forceContextLoss();
             canvas.remove();
