@@ -186,7 +186,7 @@ function buildMicrowave() {
         pose(open, phase, since, isCalm) {
             // The meal goes in first, then the door closes and the light goes on.
             const inside = Math.min(1, open * 1.7);
-            const shut = Math.max(0, (open - 0.55) / 0.45);
+            const shut = Math.max(0, (open - 0.55) / (1 - 0.55)); // exactly 1 at the end
             meal.position.set(-0.45, -0.72 + Math.sin(inside * Math.PI) * 0.15, 2.15 * (1 - inside));
             meal.rotation.y = phase === 1 && shut === 1 && !isCalm ? (since - 1200) / 700 : 0;
             door.rotation.y = -1.95 * (1 - shut);

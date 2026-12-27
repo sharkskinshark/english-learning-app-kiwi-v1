@@ -229,7 +229,7 @@ function buildTrainers() {
 /* ---------- Running track ---------- */
 
 function buildTrack() {
-    const [half, radius] = [1.0, 1.05]; // the straight part and the bend, in the middle of the track
+    const [half, radius] = [0.8, 1.05]; // the straight part and the bend, in the middle of the track
     const ground = lying(4.6, 4.6, new THREE.MeshBasicMaterial({ map: picture(1024, (pen) => {
         const unit = 1024 / 4.6;
         const oval = (size, color, width) => {

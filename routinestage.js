@@ -1,6 +1,6 @@
 // The 3D stage page of 日常生活: things of a story to turn round and to tap.
 // stage3d.js draws them. It is downloaded only when this page is opened, with the one file that has the things of the story.
-const STAGE_VERSION = '20261227-things-v1';
+const STAGE_VERSION = '20261227-things-v2';
 const getThingsFile = storyId => (storyId.startsWith('shop-') ? 'shop' : ['morning', 'home', 'bed'].includes(storyId) ? 'home' : 'school');
 
 // phases: 0 is how the thing starts, 1 is after a tap. sentence: how the sentence of a story starts, so that its recording is used.
@@ -39,7 +39,7 @@ const STAGE_THINGS = [ // story: the id of the story that the thing belongs to
     ] },
     { story: 'class', id: 'pencilcase', zh: '鉛筆盒', phases: [
         { word: 'pencil case', action: '打開鉛筆盒', sentence: 'I sit down and take out my pencil case' },
-        { word: 'pencil case', action: '關上鉛筆盒', sentence: 'I open my pencil case', hint: '點原子筆、尺或橡皮擦，聽聽看它們的英文。' }
+        { word: 'pencil case', action: '關上鉛筆盒', sentence: 'I sit down and take out my pencil case', hint: '點原子筆、尺或橡皮擦，聽聽看它們的英文。' }
     ] },
     { story: 'football', id: 'goal', zh: '球門和球', phases: [
         { word: 'kick', action: '射門', sentence: 'This time, I kick it' },
