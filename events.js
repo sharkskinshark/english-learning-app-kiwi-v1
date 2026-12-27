@@ -1,6 +1,8 @@
 // The holidays: when they are and which words belong to them. The words themselves are in
 // vocab.json, either in a Cambridge level or, if no level has them, under "holidays".
 // index.html also uses the dates for the holiday intro animations.
+// title is the formal English name. A solemn day is for remembering: it has no marquee,
+// no challenges and no holiday score, and its page is plain.
 // A challenge counts the holiday's words that were answered right ('words'), the days
 // ('days') or days in a row ('streak') with a finished round of it, or those rounds
 // ('rounds'). awards.js does the counting. Saved progress uses the ids, so keep them.
@@ -16,7 +18,7 @@ const EVENTS = {
         ]
     },
     chinesenewyear: {
-        name: '農曆新年', emoji: '🧧', period: { start: '01-15', end: '02-15' },
+        name: '農曆新年', title: 'Lunar New Year', emoji: '🧧', // on another date every year, see getHolidayPeriod
         words: ['lantern', 'dragon', 'dumpling', 'red envelope', 'lucky', 'zodiac', 'firecracker', 'reunion',
             'prosperity', 'fortune', 'ancestor', 'temple', 'blessing', 'tradition', 'festival'],
         challenges: [
@@ -24,6 +26,12 @@ const EVENTS = {
             { id: 'lantern_master', emoji: '🏮', name: '燈籠大師', title: 'Lantern Master', kind: 'days', goal: 7 },
             { id: 'fortune_keeper', emoji: '🧧', name: '福氣守護者', title: 'Fortune Keeper', kind: 'rounds', goal: 15 }
         ]
+    },
+    peacememorial: {
+        name: '和平紀念日', title: 'Peace Memorial Day', emoji: '🕊️', period: { start: '02-22', end: '02-28' }, solemn: true,
+        words: ['peace', 'remember', 'history', 'monument', 'museum', 'respect', 'truth', 'sorry', 'listen', 'family', 'hope',
+            'democracy', 'vote', 'freedom', 'tolerance', 'president', 'love', 'Taiwan', 'together'],
+        challenges: []
     },
     spring: {
         name: '春天', emoji: '🌸', period: { start: '03-20', end: '03-31' },
@@ -63,6 +71,16 @@ const EVENTS = {
         challenges: [
             { id: 'birthday_celebration', emoji: '🎂', name: '生日之星', title: 'Birthday Star', kind: 'words' },
             { id: 'birthday_wishes', emoji: '🌟', name: '許願大師', title: 'Wish Master', kind: 'rounds', goal: 3 }
+        ]
+    },
+    nationalday: {
+        name: '國慶日', title: 'National Day', emoji: '🎊', period: { start: '10-01', end: '10-10' },
+        words: ['Taiwan', 'National Day', 'flag', 'country', 'island', 'holiday', 'celebrate', 'ceremony', 'anthem', 'president',
+            'plane', 'helicopter', 'fighter jet', 'sky', 'marching band', 'performance', 'dance', 'parade', 'guest', 'overseas',
+            'firework', 'night market', 'culture', 'proud'],
+        challenges: [
+            { id: 'flag_bearer', emoji: '🚩', name: '國慶小旗手', title: 'Flag Bearer', kind: 'words' },
+            { id: 'island_explorer', emoji: '🏝️', name: '寶島探險家', title: 'Island Explorer', kind: 'days', goal: 3 }
         ]
     },
     halloween: {
@@ -106,6 +124,11 @@ function getEasterSunday(year) {
 
 // { start, end } as 'MM-DD'. A period may run into the next year.
 function getHolidayPeriod(holidayId, year) {
+    if (holidayId === 'chinesenewyear') {
+        const newYear = getLunarNewYear(year);
+        if (!newYear) return { start: '01-15', end: '02-15' };
+        return { start: addDays(newYear, -LUNAR_SEASON_DAYS).slice(5), end: addDays(newYear, LUNAR_SEASON_DAYS).slice(5) };
+    }
     if (holidayId !== 'easter') return EVENTS[holidayId].period;
     const sunday = getEasterSunday(year);
     return { start: addDays(sunday, -13).slice(5), end: addDays(sunday, 1).slice(5) };
@@ -115,4 +138,13 @@ function isHolidayActive(holidayId, today = getLocalDateKey()) {
     const { start, end } = getHolidayPeriod(holidayId, Number(today.slice(0, 4)));
     const day = today.slice(5);
     return start <= end ? day >= start && day <= end : day >= start || day <= end;
+}
+
+// Solemn days come first. On the day itself (the last of the period) no marquee runs at all.
+function listActiveHolidays(today = getLocalDateKey()) {
+    return Object.keys(EVENTS).filter(id => isHolidayActive(id, today)).sort((a, b) => !!EVENTS[b].solemn - !!EVENTS[a].solemn);
+}
+
+function isMemorialDay(today = getLocalDateKey()) {
+    return Object.values(EVENTS).some(({ solemn, period }) => solemn && period.end === today.slice(5));
 }
