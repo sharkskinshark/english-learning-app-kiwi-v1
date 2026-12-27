@@ -6,7 +6,7 @@ const synth = window.speechSynthesis;
 // every word in vocab.json has one in each folder.
 const RECORDED_VOICES = [
   { key: 'us', label: '美式女聲', folder: 'audio/words' },
-  { key: 'gb', label: '英式男聲', folder: 'audio/words-gb' }
+  { key: 'gb', label: '英式男聲 Charles', folder: 'audio/words-gb' }
 ];
 const SELECTED_VOICE_KEY = 'englishAppSelectedSpeechVoiceV2';
 
@@ -283,9 +283,10 @@ function getProgress() {
   return saved ? JSON.parse(saved) : {};
 }
 
-// today.js shows a message when a word could not be played.
-function setSpeechFeedback(message, isError = false) {
-  window.dispatchEvent(new CustomEvent('speech:feedback', { detail: { message, isError } }));
+// today.js shows a message when a word could not be played, and 設定 says which
+// voice was heard (source).
+function setSpeechFeedback(message, isError = false, source = '') {
+  window.dispatchEvent(new CustomEvent('speech:feedback', { detail: { message, isError, source } }));
 }
 
 // ---------- Word audio ----------
@@ -396,7 +397,7 @@ function playRecordedWord(url, { rateScale, onStart, onUnavailable, onEnded }) {
     if (!isCurrent()) return;
     console.warn('Word recording unavailable:', url, reason);
     recordedWordPlayId++;
-    onUnavailable();
+    onUnavailable(reason?.name || String(reason));
   };
 
   audio.onplaying = () => { if (isCurrent()) onStart(); };
@@ -421,21 +422,24 @@ function speakWord(word, { rateScale = 1, onEnded } = {}) {
   }
 
   const attemptId = ++speechAttemptId;
-  const handleStart = () => {
-    if (speechAttemptId === attemptId) setSpeechFeedback('');
+  const handleStart = (source) => {
+    if (speechAttemptId === attemptId) setSpeechFeedback('', false, source);
   };
 
   stopRecordedWord();
   try { window.speechSynthesis?.cancel(); } catch {}
 
-  const urls = [...new Set([getSelectedVoice(), RECORDED_VOICES[0]])]
-    .map(voice => getRecordedWordUrl(text, voice))
-    .filter(Boolean);
-  const playNext = () => {
+  const voices = [...new Set([getSelectedVoice(), RECORDED_VOICES[0]])];
+  const playNext = (failure) => {
     if (speechAttemptId !== attemptId) return;
-    const url = urls.shift();
-    if (url) playRecordedWord(url, { rateScale, onStart: handleStart, onUnavailable: playNext, onEnded });
-    else speakWordWithBrowser(text, { attemptId, rateScale, handleStart, onEnded });
+    const voice = voices.shift();
+    const url = voice && getRecordedWordUrl(text, voice);
+    if (url) {
+      playRecordedWord(url, { rateScale, onStart: () => handleStart(`${voice.label}的錄音`), onUnavailable: playNext, onEnded });
+    } else {
+      const onDevice = name => handleStart(`這台裝置內建的聲音 ${name}，錄音沒有播出來（${failure || '沒有錄音'}）`);
+      speakWordWithBrowser(text, { attemptId, rateScale, handleStart: onDevice, onEnded });
+    }
   };
   playNext();
 }
@@ -517,7 +521,7 @@ function speakWordWithBrowser(text, { attemptId, rateScale, handleStart, onEnded
 
     utterance.onstart = () => {
       didStart = true;
-      handleStart();
+      handleStart(candidate.voice?.name || candidate.lang);
     };
     utterance.onend = () => {
       if (speechAttemptId === attemptId && !movedToNextCandidate) onEnded?.();
