@@ -30,3 +30,17 @@ sentence in `verbs.js` or a story in `verbstories.js`, run
 
 A word without a British recording plays the American one. A word without any
 recording falls back to browser speech.
+
+## 日常生活
+
+The new words and all sentences of `routinestories.js` are recorded by
+`build_routines.py`, into the same two folders:
+
+- `python tools/audio/build_routines.py us FOLDER_OF_STEP_2`: the American voice above.
+- `python tools/audio/build_routines.py gb`: the voice `charles` of
+  [Pocket TTS](https://github.com/kyutai-labs/pocket-tts), a British man of the
+  CSTR VCTK Corpus. It needs `pip install pocket-tts`.
+
+Texts at the end of the command limit it to those. The comic pictures are drawn
+by `tools/routines/draw.py` and turned into WebP files by `tools/routines/render.js`.
+Run `tools/build-phonetics.js` after adding a word.

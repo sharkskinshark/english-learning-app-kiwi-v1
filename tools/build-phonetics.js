@@ -9,6 +9,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const { OVERRIDES, SPLITS, WEAK_I } = require('./phonetics-overrides.js');
+const { listRoutineWords } = require('./routines/list.js');
 
 const KK = {
   AA: 'ɑ', AE: 'æ', AH: 'ʌ', AO: 'ɔ', AW: 'aʊ', AY: 'aɪ', EH: 'ɛ', ER: 'ɝ', EY: 'e',
@@ -187,6 +188,12 @@ function main() {
       if (entry) out[word] = entry;
     });
   }));
+
+  // Words of 日常生活 that are in no word list.
+  listRoutineWords().filter(word => !out[word]).forEach((word) => {
+    const entry = build(word, dict, problems);
+    if (entry) out[word] = entry;
+  });
 
   const license = fs.readFileSync(path.join(__dirname, 'CMUDICT-LICENSE.txt'), 'utf8').trim();
   const lines = Object.entries(out).map(([word, entry]) => `  ${JSON.stringify(word)}: ${JSON.stringify(entry)}`);

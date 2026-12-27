@@ -252,6 +252,7 @@ const CLOUD_SYNC_KEYS = [
   'englishAppPracticeTime',
   'englishAppNotebook',
   'englishAppBuds',
+  'englishAppRoutines',
   'englishAppVerbs',
   'englishAppPoints',
   'englishAppRewards',
@@ -411,7 +412,7 @@ function playRecordedWord(url, { rateScale, onStart, onUnavailable, onEnded }) {
 }
 
 // Play the recording of the selected voice, else of the first voice, else browser speech.
-// onEnded runs when a recording was played to its end, not after browser speech.
+// onEnded runs when the word was played to its end.
 function speakWord(word, { rateScale = 1, onEnded } = {}) {
   const text = String(word || '').trim();
   if (!text) {
@@ -437,13 +438,20 @@ function speakWord(word, { rateScale = 1, onEnded } = {}) {
       playRecordedWord(url, { rateScale, onStart: () => handleStart(`${voice.label}的錄音`), onUnavailable: playNext, onEnded });
     } else {
       const onDevice = name => handleStart(`這台裝置內建的聲音 ${name}，錄音沒有播出來（${failure || '沒有錄音'}）`);
-      speakWordWithBrowser(text, { attemptId, rateScale, handleStart: onDevice });
+      speakWordWithBrowser(text, { attemptId, rateScale, handleStart: onDevice, onEnded });
     }
   };
   playNext();
 }
 
-function speakWordWithBrowser(text, { attemptId, rateScale, handleStart }) {
+// Stop the word that is playing, and any other voice that would be tried for it.
+function stopSpeech() {
+  speechAttemptId++;
+  stopRecordedWord();
+  try { window.speechSynthesis?.cancel(); } catch {}
+}
+
+function speakWordWithBrowser(text, { attemptId, rateScale, handleStart, onEnded }) {
   const speech = window.speechSynthesis;
   if (!speech || typeof SpeechSynthesisUtterance !== 'function') {
     console.error('Speech synthesis not supported in this browser');
@@ -514,6 +522,9 @@ function speakWordWithBrowser(text, { attemptId, rateScale, handleStart }) {
     utterance.onstart = () => {
       didStart = true;
       handleStart(candidate.voice?.name || candidate.lang);
+    };
+    utterance.onend = () => {
+      if (speechAttemptId === attemptId && !movedToNextCandidate) onEnded?.();
     };
     utterance.onerror = (event) => {
       const code = event?.error || 'unknown';
@@ -1056,6 +1067,8 @@ function mergeCloudDataForKey(key, localValue, remoteValue) {
       return mergeNotebookData(localValue, remoteValue);
     case 'englishAppBuds':
       return mergeBudsData(localValue, remoteValue);
+    case 'englishAppRoutines':
+      return mergeRoutineData(localValue, remoteValue);
     case 'englishAppVerbs':
       return mergeVerbsData(localValue, remoteValue);
     case 'englishAppPoints':
