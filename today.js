@@ -1049,7 +1049,7 @@
                 el('section.card', {}, el('h2', {}, '每週兌換上限'),
                     el('label', { for: 'redeem-max' }, '每週最多換幾點'), max, maxMessage,
                     button('存上限', saveMax, 'primary'),
-                    el('p.soft', {}, `孩子從週五晚上 ${REDEEM_FROM_HOUR - 12} 點到週日可以換，同一個獎項每週一次。沒用完的點數留到下週。`))),
+                    el('p.soft', {}, `孩子從週五晚上 ${REDEEM_FROM_HOUR - 12} 點到週日可以換，同一個獎項每週一次，只有玩遊戲可以再換第 2 個小時。沒用完的點數留到下週。`))),
             resetAt && el('p.soft', {}, `家長密碼在 ${describePastDay(resetAt)} 重設過。如果不是您做的，請看看兌換紀錄。`)
         ];
     }

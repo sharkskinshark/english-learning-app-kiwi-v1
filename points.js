@@ -236,8 +236,9 @@ function suggestPractice(today = getLocalDateKey(), byDay = getPointsByDay()) {
 /* ---------- Rewards ---------- */
 
 // The rewards every account starts with. The parent can change or remove them in 家長設定.
+// With maxHours, one trade is one hour, and another hour costs the same points again.
 const DEFAULT_REWARDS = {
-    'default-1': { title: '玩 Switch Donkey Kong return game', cost: 300 },
+    'default-1': { title: '玩 Switch Donkey Kong return game，1 小時', cost: 300, maxHours: 2 },
     'default-2': { title: '跑步去吃白霧餐廳', cost: 200 },
     'default-3': { title: '看卡通', cost: 120 },
     'default-4': { title: '練投棒球或打籃球', cost: 80 }
@@ -245,7 +246,8 @@ const DEFAULT_REWARDS = {
 const REWARD_RANKS = ['首獎', '二獎', '三獎', '四獎'];
 
 // Points are counted every Friday evening for the week from Saturday to Friday. From then
-// until the end of Sunday they can be traded, up to a limit, and each reward once.
+// until the end of Sunday they can be traded, up to a limit, and each reward once. Only a
+// further hour of the same reward may go over the limit.
 const REDEEM_FROM_HOUR = 18;
 const DEFAULT_REDEEM_MAX = 300;
 
@@ -288,7 +290,7 @@ const setRedeemMax = points => saveRewardItem('settings', 'redeemMax', { points 
 
 // The one that needs the most points comes first.
 function listRewards() {
-    return Object.entries({ ...DEFAULT_REWARDS, ...getRewardData().rewards }).map(([id, reward]) => ({ id, ...reward }))
+    return Object.entries({ ...DEFAULT_REWARDS, ...getRewardData().rewards }).map(([id, reward]) => ({ id, ...DEFAULT_REWARDS[id], ...reward }))
         .filter(reward => !reward.removed).sort((a, b) => b.cost - a.cost);
 }
 
@@ -329,14 +331,17 @@ const listTraded = (friday, statuses = ['approved', 'pending']) => listRewardReq
     .filter(request => statuses.includes(request.status) && friday && getRedeemFriday(request.askedAt) === friday);
 const getRedeemLeft = (friday, statuses) => Math.max(0, getRedeemMax() - listTraded(friday, statuses).reduce((sum, { cost }) => sum + cost, 0));
 
+const countTraded = (rewardId, friday, statuses) => listTraded(friday, statuses).filter(request => request.rewardId === rewardId).length;
+
 // Why a reward cannot be asked for now, or '' when it can.
-function getRewardBlock({ id, cost }, available = getPointsBalance().available) {
+function getRewardBlock({ id, cost, maxHours = 1 }, available = getPointsBalance().available) {
     const friday = getRedeemFriday();
     if (cost > getRedeemMax()) return '超過每週上限';
-    if (listTraded(friday).some(request => request.rewardId === id)) return '這週換過了';
+    const times = countTraded(id, friday);
+    if (times >= maxHours) return maxHours > 1 ? `這週換滿 ${maxHours} 小時了` : '這週換過了';
     if (cost > available) return `還差 ${cost - available} 點`;
     if (!friday) return '點數夠了，週五晚上可以換';
-    if (cost > getRedeemLeft(friday)) return `這週只能再換 ${getRedeemLeft(friday)} 點`;
+    if (!times && cost > getRedeemLeft(friday)) return `這週只能再換 ${getRedeemLeft(friday)} 點`;
     return '';
 }
 
@@ -345,7 +350,7 @@ function requestReward(rewardId) {
     const reward = listRewards().find(item => item.id === rewardId);
     if (!reward || getRewardBlock(reward)) return false;
     return saveRewardItem('requests', newItemId(), {
-        rewardId, title: reward.title, cost: reward.cost, askedAt: Date.now(), status: 'pending'
+        rewardId, title: reward.title, cost: reward.cost, maxHours: reward.maxHours || 1, askedAt: Date.now(), status: 'pending'
     });
 }
 
@@ -356,8 +361,9 @@ function getApprovalBlock(request) {
     if (request.cost > earned - spent) return '點數不夠，現在不能同意。';
     const friday = getRedeemFriday(request.askedAt);
     if (!friday || !hasNewPointRules(friday)) return '';
-    if (listTraded(friday, ['approved']).some(({ rewardId }) => rewardId === request.rewardId)) return '那一週已經換過這一項。';
-    return request.cost > getRedeemLeft(friday, ['approved']) ? '超過那一週的兌換上限。' : '';
+    const times = countTraded(request.rewardId, friday, ['approved']);
+    if (times >= (request.maxHours || 1)) return times > 1 ? `那一週已經換滿 ${times} 小時。` : '那一週已經換過這一項。';
+    return !times && request.cost > getRedeemLeft(friday, ['approved']) ? '超過那一週的兌換上限。' : '';
 }
 
 function decideRewardRequest(id, approved) {

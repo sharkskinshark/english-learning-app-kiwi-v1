@@ -230,6 +230,8 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
 
     /* ---------- The count on Friday ---------- */
 
+    const describeExtraHour = () => (listRewards().some(({ maxHours }) => maxHours > 1) ? '玩遊戲換了 1 小時，可以再換第 2 個小時，不受上限限制。' : '');
+
     function settledCard(balance) {
         const { isOpen, start, end, points } = getSettledWeek();
         const max = getRedeemMax();
@@ -238,7 +240,7 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
             row('現在可以用', `${balance.available} 點`),
             isOpen && row('這週還可以換', `${getRedeemLeft(getRedeemFriday())} / ${max} 點`),
             el('p.soft', {}, isOpen ? '可以換到週日晚上。' : `週五晚上 ${REDEEM_FROM_HOUR - 12} 點結算，到週日都可以換。`,
-                `每週最多換 ${max} 點，同一個獎項每週一次。沒用完的點數留到下週。`));
+                `每週最多換 ${max} 點，同一個獎項每週一次。${describeExtraHour()}沒用完的點數留到下週。`));
     }
 
     // For 今天, from Friday evening until Sunday.
@@ -289,8 +291,9 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
                 rewards.length === 0 && el('p', {}, '還沒有獎勵。請家長到下面的「家長設定」加上去。'),
                 rewards.map((reward, i) => {
                     const block = getRewardBlock(reward, balance.available);
-                    return el('.row.reward', {}, el('span', {}, REWARD_RANKS[i] && el('span.soft', {}, REWARD_RANKS[i], el('br')), reward.title, el('br'), el('strong', {}, `${reward.cost} 點`)),
-                        block ? el('span.soft', {}, block) : button('我要換', () => {
+                    return el('.row.reward', {}, el('span', {}, REWARD_RANKS[i] && el('span.soft', {}, REWARD_RANKS[i], el('br')), reward.title, el('br'), el('strong', {}, `${reward.cost} 點`),
+                            reward.maxHours > 1 && el('span.soft', {}, el('br'), `再玩 1 小時要再 ${reward.cost} 點，一次最多 ${reward.maxHours} 小時`)),
+                        block ? el('span.soft', {}, block) : button(countTraded(reward.id, getRedeemFriday()) ? '再玩 1 小時' : '我要換', () => {
                             notice = requestReward(reward.id) ? `「${reward.title}」已經送出，等家長確認。` : '沒有送出，請再試一次。';
                             render();
                         }));
@@ -319,7 +322,7 @@ function createPointsViews({ el, button, row, render, choices, shortDate, find, 
                 el('p.soft', {}, '字卡每週算一次，每條動詞規則只算一次。')),
             el('section.card', {}, el('h2', {}, '每週五結算和兌換'),
                 row('一週', '週六到週五'), row('結算', `週五晚上 ${REDEEM_FROM_HOUR - 12} 點`), row('兌換', '結算後到週日'), row('每週最多換', `${getRedeemMax()} 點`),
-                el('p.soft', {}, '同一個獎項每週一次。沒用完的點數留到下週，不會過期。家長同意以後才會扣點。')),
+                el('p.soft', {}, `同一個獎項每週一次。${describeExtraHour()}沒用完的點數留到下週，不會過期。家長同意以後才會扣點。`)),
             el('section.card', {}, el('h2', {}, '新規則從哪一天開始'),
                 el('p', {}, `${POINT_RULES_SINCE.replaceAll('-', '/')} 起照這一頁計算。之前的日子照舊規則，點數不變。`)))];
     }
