@@ -1,22 +1,40 @@
-// The 3D stage page of 日常生活: three things of the day to turn round and to tap.
+// The 3D stage page of 日常生活: things of a story to turn round and to tap.
 // stage3d.js draws them, and it is downloaded only when this page is opened.
-const STAGE_FILE = './stage3d.js?v=20261227-stage-v3';
+const STAGE_FILE = './stage3d.js?v=20261227-stage-v4';
 
 // phases: 0 is how the thing starts, 1 is after a tap. sentence: how the sentence of a story starts, so that its recording is used.
-const STAGE_THINGS = [
-    { id: 'clock', zh: '鬧鐘', phases: [
+const STAGE_THINGS = [ // story: the id of the story that the thing belongs to
+    { story: 'morning', id: 'clock', zh: '鬧鐘', phases: [
         { word: 'get up', action: '讓鬧鐘響', sentence: 'I wake up' },
         { word: 'alarm clock', action: '按掉鬧鐘', sentence: 'My alarm clock rings' }
     ] },
-    { id: 'bag', zh: '書包', phases: [
+    { story: 'morning', id: 'bag', zh: '書包', phases: [
         { word: 'school bag', action: '打開書包', sentence: 'I take my lunch bag' },
         { word: 'school bag', action: '關上書包', sentence: 'I put those textbooks', hint: '點課本、餐袋或水壺，聽聽看它們的英文。' }
     ] },
-    { id: 'light', zh: '紅綠燈', phases: [
+    { story: 'morning', id: 'light', zh: '紅綠燈', phases: [
         { word: 'traffic light', action: '換成小綠人', sentence: 'The traffic light is red' },
         { word: 'green man', action: '換成紅燈', sentence: 'I look left and right', hint: '小綠人亮了，也要先看左右，再走過去。' }
+    ] },
+    { story: 'home', id: 'faucet', zh: '水龍頭和碗', phases: [
+        { word: 'faucet', action: '打開水龍頭', sentence: 'In the kitchen, I turn on', hint: '點碗、湯匙或海綿，聽聽看它們的英文。' },
+        { word: 'rinse', action: '關上水龍頭', sentence: 'Then I rinse them' }
+    ] },
+    { story: 'home', id: 'laundry', zh: '洗衣籃', phases: [
+        { word: 'clothes', action: '把衣服放進去', sentence: 'My dirty clothes and socks' },
+        { word: 'laundry basket', action: '拿出衣服', sentence: 'Last, I put them in the laundry basket' }
+    ] },
+    { story: 'bed', id: 'lamp', zh: '檯燈', phases: [
+        { word: 'turn off', action: '打開檯燈', sentence: 'I turn off the lamp' },
+        { word: 'lamp', action: '關掉檯燈', sentence: 'After dinner, I sit at my desk', hint: '點聯絡簿或筆，聽聽看它們的英文。' }
+    ] },
+    { story: 'bed', id: 'compass', zh: '圓規和三角板', phases: [
+        { word: 'compass', action: '用圓規畫圓', sentence: 'Is there a pencil', hint: '點三角板、尺或橡皮擦，聽聽看它們的英文。' },
+        { word: 'compass', action: '擦掉圓', sentence: 'Is there a pencil', hint: '點三角板、尺或橡皮擦，聽聽看它們的英文。' }
     ] }
 ];
+
+const hasStageThings = storyId => STAGE_THINGS.some(({ story }) => story === storyId);
 
 // Finds the panel and the line of the stories for each phase.
 function findStageLine({ sentence }) {
@@ -40,12 +58,14 @@ function createRoutineStage({ el, button, render, comic, lineView, turnNote, sho
     let stage = null;
     let isOpen = false;
     let isFlat = false; // no 3D on this device: the comics take its place
+    let things = []; // of the story that is open
     let at = 0;
     let phase = 0;
 
-    const getPhase = () => STAGE_THINGS[at].phases[phase];
+    const getPhase = () => things[at].phases[phase];
 
-    async function open() {
+    async function open(storyId) {
+        things = STAGE_THINGS.filter(({ story }) => story === storyId);
         Object.assign(host, { textContent: '小舞台準備中…' });
         [isOpen, isFlat, at, phase] = [true, false, 0, 0];
         render();
@@ -54,7 +74,7 @@ function createRoutineStage({ el, button, render, comic, lineView, turnNote, sho
             const { createStage } = await import(STAGE_FILE);
             if (!isOpen || stage) return;
             stage = createStage(host, { onTap, onLost: showFlat });
-            stage.show(STAGE_THINGS[at].id, phase);
+            stage.show(things[at].id, phase);
         } catch (error) {
             console.warn('The 3D stage cannot be shown:', error);
             if (isOpen) showFlat();
@@ -76,7 +96,7 @@ function createRoutineStage({ el, button, render, comic, lineView, turnNote, sho
 
     function change(nextAt, nextPhase) {
         [at, phase] = [nextAt, nextPhase];
-        stage?.show(STAGE_THINGS[at].id, phase);
+        stage?.show(things[at].id, phase);
     }
 
     // A thing inside the open bag only says its word. Any other tap changes the thing.
@@ -96,7 +116,7 @@ function createRoutineStage({ el, button, render, comic, lineView, turnNote, sho
         markRoutineWordsSeen(listPanelWords({ lines: [line] }));
         if (isFlat) host.replaceChildren(el('button', { type: 'button', 'aria-label': action, onclick: () => onTap('') }, comic(panel)));
         return el('section.card', {},
-            el('.filters.three', { role: 'group', 'aria-label': '選一個東西' }, STAGE_THINGS.map(({ id, zh, phases }, i) =>
+            el(things.length === 2 ? '.filters.two' : '.filters.three', { role: 'group', 'aria-label': '選一個東西' }, things.map(({ id, zh, phases }, i) =>
                 el('button', { type: 'button', 'aria-pressed': String(i === at), 'data-thing': id, onclick: () => { change(i, 0); showWord(phases[0].word); } }, zh))),
             el('.panel.grid', {},
                 host,

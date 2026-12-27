@@ -187,7 +187,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     function openStage() {
         stopSpeaking();
         reading.word = '';
-        stage.open();
+        stage.open(story.id);
     }
 
     function leaveStage() {
@@ -277,7 +277,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
         if (reading.isChoosing) return choiceView();
         return [
             el('.row', {}, el('h1', {}, el('span', { lang: 'en' }, story.title), el('span.soft.subtitle', {}, story.zh)), button('回今天', () => openTab('today'), 'plain')),
-            el('.pair', {}, button('換一篇短文', chooseStory), button('3D 小舞台', openStage)),
+            hasStageThings(story.id) ? el('.pair', {}, button('換一篇短文', chooseStory), button('3D 小舞台', openStage)) : button('換一篇短文', chooseStory),
             panelView(),
             reading.word ? (openCard = wordCard(reading.word)) : el('p.soft', {}, '點有綠線的字，看意思、音標和發音。'),
             el('.grid.cols', {}, practiceCard(), ticksCard()),
