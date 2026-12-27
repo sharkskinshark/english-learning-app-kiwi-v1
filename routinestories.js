@@ -341,9 +341,9 @@ const ROUTINE_STORIES = [
             { picture: 'bed-pack.webp', alt: '奇異鳥把課本放進書包', lines: [
                 ['I put those {textbooks:textbook} and my {notebook} in my school bag.', '我把這些課本和筆記本放進書包。']
             ] },
-            { picture: 'bed-pencil-case.webp', alt: '打開的鉛筆盒，裡面有鉛筆、橡皮擦和尺', lines: [
+            { picture: 'bed-pencil-case.webp', alt: '打開的鉛筆盒，裡面有鉛筆、橡皮擦、尺、圓規和三角板', lines: [
                 ['I open my {pencil case}, too.', '我也打開鉛筆盒。'],
-                ['Is there a pencil, a {rubber} and a {ruler}? Yes, everything is there!', '有鉛筆、橡皮擦和尺嗎？有，都在！'],
+                ['Is there a pencil, a {rubber}, a {ruler}, a {compass} and a {set square}? Yes, everything is there!', '有鉛筆、橡皮擦、尺、圓規和三角板嗎？有，都在！'],
                 ['I close the {zip}. Now my bag is ready for the morning.', '我拉上拉鍊。現在書包準備好了，早上可以用。']
             ] },
             { picture: 'bed-brush.webp', alt: '晚上，奇異鳥在鏡子前刷牙', lines: [
@@ -352,6 +352,10 @@ const ROUTINE_STORIES = [
             ] },
             { picture: 'bed-alarm.webp', alt: '奇異鳥在臥室裡設定鬧鐘', lines: [
                 ['In my {bedroom}, I put my watch on the desk and set my {alarm clock} for six forty.', '在臥室裡，我把手錶放在書桌上，把鬧鐘設在六點四十分。']
+            ] },
+            { picture: 'bed-hug.webp', alt: '奇異鳥和爸爸在臥室裡抱抱', lines: [
+                ['Dad comes into my room, and I give him a big {hug}.', '爸爸走進我的房間，我給他一個大大的擁抱。'],
+                ['“Good night, Dad!” I say.', '我說：「爸爸晚安！」']
             ] },
             { picture: 'bed-pillow.webp', alt: '奇異鳥躺在床上，蓋著毯子', lines: [
                 ['I get into bed and put my head on my soft {pillow}.', '我上床，把頭放在軟軟的枕頭上。'],
@@ -369,6 +373,7 @@ const ROUTINE_STORIES = [
             ['pencil-case', 'I check my pencil case.', '檢查鉛筆盒'],
             ['teeth', 'I brush my teeth.', '刷牙'],
             ['face', 'I wash my face.', '洗臉'],
+            ['hug', 'I give Dad a hug.', '和爸爸抱抱'],
             ['bed', 'I go to bed.', '上床睡覺']
         ]
     },
@@ -585,8 +590,11 @@ const ROUTINE_WORDS = {
     'pencil case': { isEveryday: true, zh: '鉛筆盒', syllables: 'pen·cil case', not: ['lesson', 'playground'], meaning: 'You keep your pens and pencils in this.', emoji: '✏️', picture: 'pencil-case.svg' },
     rubber: { zh: '橡皮擦', syllables: 'rub·ber', note: 'rubber 是英式英文，美式英文叫 eraser', not: ['bedroom', 'tired'], meaning: 'You use this to take away pencil writing.', emoji: '✏️', picture: 'rubber.svg' },
     ruler: { zh: '尺', syllables: 'rul·er', not: ['bedroom', 'tired'] },
+    compass: { isEveryday: true, zh: '圓規', syllables: 'com·pass', note: '畫圓的圓規也叫 a pair of compasses。compass 還可以指指南針', not: ['bedroom', 'tired'], meaning: 'You draw circles with this.', emoji: '📐', picture: 'compass.svg' },
+    'set square': { isEveryday: true, zh: '三角板', note: 'set square 是英式英文，美式英文叫 triangle', not: ['bedroom', 'homework'], meaning: 'You draw straight lines and corners with this flat triangle.', emoji: '📐', picture: 'set-square.svg' },
     zip: { isEveryday: true, zh: '拉鍊', note: 'zip 是英式英文，美式英文叫 zipper', not: ['maths', 'homework'], meaning: 'You pull this to open or close a bag.', emoji: '👜', picture: 'zip.svg' },
     bedroom: { zh: '臥室', syllables: 'bed·room', not: ['ruler', 'timetable'] },
+    hug: { isEveryday: true, zh: '擁抱、抱抱', not: ['tired', 'homework'], meaning: 'You put your arms around someone you love.', emoji: '🤗' },
     pillow: { isEveryday: true, zh: '枕頭', syllables: 'pil·low', not: ['homework', 'zip'], meaning: 'You put your head on this in bed.', emoji: '🛏️', picture: 'pillow.svg' },
     blanket: { zh: '毯子', syllables: 'blan·ket', not: ['timetable', 'homework'] },
     'turn off': { zh: '關掉（電燈、水）', not: ['run', 'wait'] },

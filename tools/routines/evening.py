@@ -158,13 +158,15 @@ def pack_books():
 
 
 def pencil_case():
-    pencil = place("translate(170 226) rotate(-6)", path("M-60 -10 h104 l24 10 l-24 10 h-104 z", "#f2b632"), path("M-60 -10 h-14 v20 h14", "#f7b5c8"), path("M58 -4 l10 4 l-10 4", INK, 2))
-    ruler = place("translate(320 222) rotate(5)", path("M-80 -14 h160 v28 h-160z", "#a9d977"), path("M-64 -14 v10 M-48 -14 v14 M-32 -14 v10 M-16 -14 v14 M0 -14 v10 M16 -14 v14 M32 -14 v10 M48 -14 v14 M64 -14 v10", width=3))
-    rubber = place("translate(196 274) rotate(8)", path("M-34 -16 h68 v32 h-68z", "#ffffff"), path("M-34 -16 h34 v32 h-34z", "#4f8fc4"))
+    pencil = place("translate(166 216) rotate(-4)", path("M-60 -10 h104 l24 10 l-24 10 h-104 z", "#f2b632"), path("M-60 -10 h-14 v20 h14", "#f7b5c8"), path("M58 -4 l10 4 l-10 4", INK, 2))
+    ruler = place("translate(322 218) rotate(3)", path("M-80 -14 h160 v28 h-160z", "#a9d977"), path("M-64 -14 v10 M-48 -14 v14 M-32 -14 v10 M-16 -14 v14 M0 -14 v10 M16 -14 v14 M32 -14 v10 M48 -14 v14 M64 -14 v10", width=3))
+    rubber = place("translate(134 272) rotate(8)", path("M-34 -16 h68 v32 h-68z", "#ffffff"), path("M-34 -16 h34 v32 h-34z", "#4f8fc4"))
+    compass = place("translate(238 274) rotate(-90)", path("M0 -46 v-12", width=8), path("M-3 -40 L-20 38 M3 -40 L20 30", width=8, stroke="#8d949b"), path("M20 30 l3 12", width=5, stroke="#f2b632"), circle(0, -42, 8, "#c3c9ce", 4))
+    set_square = path("M310 292 h100 v-50 z M352 280 h44 v-22 z", "#f7b5c8", 4).replace("/>", ' fill-rule="evenodd"/>')
     return "#f3e0c4", "".join([
         path("M-10 330 H510 V440 H-10Z", "#c98f55"), path("M30 366 h140 M280 404 h170", width=3, stroke="#a26d3a"),
         path("M70 190 q0 -76 24 -80 h312 q24 4 24 80z", "#7fb3d5"), path("M96 176 h308", width=5, stroke="#ffffff"),
-        path("M70 190 h360 v110 q0 20 -20 20 h-320 q-20 0 -20 -20z", "#4f8fc4"), path("M84 194 h332 v104 h-332z", "#dff0f6", 4), pencil, ruler, rubber,
+        path("M70 190 h360 v110 q0 20 -20 20 h-320 q-20 0 -20 -20z", "#4f8fc4"), path("M84 194 h332 v104 h-332z", "#dff0f6", 4), pencil, ruler, rubber, compass, set_square,
         path("M430 200 h26 v18 h-26z", "#f2b632", 4), path("M456 209 h20", width=6),
         "".join(path(f"M{90 + i * 14} 184 v12", width=3) for i in range(24))])
 
@@ -188,6 +190,16 @@ def set_alarm():
         room(), window(40, 40, NIGHT), moon(84, 48), path("M280 262 h214 v16 h-214z", "#c98f55"), path("M300 278 V404 M474 278 V404", width=9), clock, watch,
         path("M300 50 h124 v58 h-124z", "#ffffff"), text(362, 93, 40, "6:40", "#c4472f"),
         place("translate(160 250)", kiwi(legs="slippers", front=PYJAMAS, wing="M8 26 q60 -56 134 -56 q-14 44 -116 74"))])
+
+
+def hug():
+    glasses = circle(20, -52, 15, "none") + path("M35 -52 h12 M5 -54 l-18 -4", width=4)
+    heart = path("M0 14 C-30 -8 -16 -30 0 -14 C16 -30 30 -8 0 14 Z", "#d8432f", 4)
+    return "#cfd6ea", "".join([
+        room(), window(30, 40, NIGHT), moon(74, 48), path("M400 300 h110 v90 h-110 z", "#7fb3d5"), path("M400 250 v150", width=9), path("M404 300 q4 -34 60 -34 h46 v34 z", "#ffffff"),
+        place("translate(196 214) scale(1.15)", kiwi("closed", "slippers", scarf="#7fc48a", front=glasses, wing="M40 84 h.1")),
+        place("translate(312 276) scale(-.78 .78)", kiwi("closed", "slippers", front=PYJAMAS, wing="M6 26 q46 -34 104 -30 q-14 40 -90 56")),
+        path("M206 286 q80 -22 162 26 q-66 38 -154 8 z", "#8f6038"), place("translate(330 96)", heart), place("translate(374 132) scale(.6)", heart)])
 
 
 def bed(eye, is_dark):
@@ -214,5 +226,5 @@ PICTURES = {
     "home-door": front_door, "home-shoes": take_off_shoes, "home-study": study, "home-kitchen": kitchen, "home-dish-rack": dish_rack,
     "home-shower": shower, "home-hairdryer": hairdryer, "home-inside-out": inside_out, "home-basket": laundry_basket,
     "bed-lamp": desk_lamp, "bed-sign": sign, "bed-timetable": timetable, "bed-pack": pack_books, "bed-pencil-case": pencil_case,
-    "bed-brush": brush_teeth, "bed-alarm": set_alarm, "bed-pillow": in_bed, "bed-night": good_night,
+    "bed-brush": brush_teeth, "bed-alarm": set_alarm, "bed-hug": hug, "bed-pillow": in_bed, "bed-night": good_night,
 }
