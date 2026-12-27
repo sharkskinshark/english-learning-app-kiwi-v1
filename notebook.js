@@ -259,12 +259,14 @@ function spreadTopics(items) {
 // Once a Flyers word was spelled from its sound, the next question gives only the meaning.
 const asksFromMeaning = (item, kind) => item.level === NEW_WORD_LEVEL && kind !== 'new' && item.recalls > 0;
 
+// Seen in Spelling Buds or 動詞變化 a moment ago, so spelling them today would prove nothing.
+const getWordsShownOn = date => [...getBudsWordsOn(date), ...getVerbWordsOn(date)];
+
 function planTodayRound(vocabulary, today = getLocalDateKey()) {
     const all = listVocabWords(vocabulary);
     const byWord = new Map(all.map(item => [item.word, item]));
     const reviews = getReviewWords();
-    // Seen in Spelling Buds a moment ago, so spelling them today would prove nothing.
-    const seenToday = new Set(getBudsWordsOn(today));
+    const seenToday = new Set(getWordsShownOn(today));
     const scheduled = Object.values(reviews).filter(entry => !seenToday.has(entry.word)).map((entry) => {
         const { word, meaning, emoji } = entry;
         return { ...(byWord.get(word) || { word, meaning, emoji }), ...getWordSchedule(entry.history), lastSeen: entry.lastSeen };

@@ -252,6 +252,7 @@ const CLOUD_SYNC_KEYS = [
   'englishAppPracticeTime',
   'englishAppNotebook',
   'englishAppBuds',
+  'englishAppVerbs',
   'englishAppPoints',
   'englishAppRewards',
   'englishAppLeaderboard',
@@ -386,7 +387,7 @@ function stopRecordedWord() {
 }
 
 // Play the recording of a word. onUnavailable runs once if it cannot be played.
-function playRecordedWord(url, { rateScale, onStart, onUnavailable }) {
+function playRecordedWord(url, { rateScale, onStart, onUnavailable, onEnded }) {
   recordedWordAudio ||= new Audio();
   const audio = recordedWordAudio;
   const playId = ++recordedWordPlayId;
@@ -400,6 +401,7 @@ function playRecordedWord(url, { rateScale, onStart, onUnavailable }) {
 
   audio.onplaying = () => { if (isCurrent()) onStart(); };
   audio.onerror = () => fail(audio.error?.message || 'load error');
+  audio.onended = () => { if (isCurrent()) onEnded?.(); };
 
   audio.src = url;
   audio.preservesPitch = true;
@@ -409,7 +411,8 @@ function playRecordedWord(url, { rateScale, onStart, onUnavailable }) {
 }
 
 // Play the recording of the selected voice, else of the first voice, else browser speech.
-function speakWord(word, { rateScale = 1 } = {}) {
+// onEnded runs when a recording was played to its end, not after browser speech.
+function speakWord(word, { rateScale = 1, onEnded } = {}) {
   const text = String(word || '').trim();
   if (!text) {
     console.warn('No word available to speak');
@@ -431,7 +434,7 @@ function speakWord(word, { rateScale = 1 } = {}) {
     const voice = voices.shift();
     const url = voice && getRecordedWordUrl(text, voice);
     if (url) {
-      playRecordedWord(url, { rateScale, onStart: () => handleStart(`${voice.label}的錄音`), onUnavailable: playNext });
+      playRecordedWord(url, { rateScale, onStart: () => handleStart(`${voice.label}的錄音`), onUnavailable: playNext, onEnded });
     } else {
       const onDevice = name => handleStart(`這台裝置內建的聲音 ${name}，錄音沒有播出來（${failure || '沒有錄音'}）`);
       speakWordWithBrowser(text, { attemptId, rateScale, handleStart: onDevice });
@@ -1053,6 +1056,8 @@ function mergeCloudDataForKey(key, localValue, remoteValue) {
       return mergeNotebookData(localValue, remoteValue);
     case 'englishAppBuds':
       return mergeBudsData(localValue, remoteValue);
+    case 'englishAppVerbs':
+      return mergeVerbsData(localValue, remoteValue);
     case 'englishAppPoints':
       return mergePointsData(localValue, remoteValue);
     case 'englishAppRewards':

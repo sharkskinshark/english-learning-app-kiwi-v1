@@ -48,6 +48,7 @@ const ROUND_ORDERS = {
 function describeRoundSource({ category, level, phase }) {
     if (category === 'today') return '今天的練習';
     if (category === 'buds') return '每日 Spelling Buds';
+    if (category === 'verbs') return '動詞變化';
     if (phase === 'review') return '還沒記牢的字';
     return [LEVEL_LABELS[level], category && getTopicLabel(category)].filter(Boolean).join(' ') || '自己選主題';
 }
