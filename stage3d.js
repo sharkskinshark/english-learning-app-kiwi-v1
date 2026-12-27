@@ -194,7 +194,8 @@ function buildLight() {
 }
 
 const BUILDERS = { clock: buildClock, bag: buildBag, light: buildLight };
-const SIZES = { clock: 1.25, bag: 1.2, light: 0.92 }; // so that each thing fills the stage
+const LIFTS = { clock: 0, bag: 0.2, light: 0.12 };
+const SIZES = { clock: 1.08, bag: 1, light: 0.82 }; // so that each thing fills the stage, also while it moves
 
 /* ---------- The stage ---------- */
 
@@ -203,7 +204,10 @@ const SIZES = { clock: 1.25, bag: 1.2, light: 0.92 }; // so that each thing fill
 export function createStage(host, { onTap, onLost }) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    const canvas = renderer.domElement;
+    // The page shows a copy of the picture. When the menu covered part of the 3D canvas itself,
+    // Chromium left an empty strip at the top and cut the thing off.
+    const canvas = document.createElement('canvas');
+    const picture = canvas.getContext('2d');
     canvas.setAttribute('aria-hidden', 'true');
     host.replaceChildren(canvas);
 
@@ -234,6 +238,8 @@ export function createStage(host, { onTap, onLost }) {
         open = from + (phase - from) * (1 - (1 - step) ** 3);
         thing.pose(open, phase, since, isCalm);
         renderer.render(scene, camera);
+        picture.clearRect(0, 0, canvas.width, canvas.height);
+        picture.drawImage(renderer.domElement, 0, 0);
         if (step < 1 || (!isCalm && thing.isMoving(phase, since))) wake();
     }
 
@@ -249,6 +255,7 @@ export function createStage(host, { onTap, onLost }) {
             turntable.add(things[name].model);
             turntable.rotation.set(0.12, -0.42, 0);
             turntable.scale.setScalar(SIZES[name]);
+            turntable.position.y = LIFTS[name];
             open = nextPhase;
         }
         if (nextPhase !== phase || open === nextPhase) {
@@ -263,7 +270,10 @@ export function createStage(host, { onTap, onLost }) {
         const { clientWidth: width, clientHeight: height } = host;
         if (!width || !height || !name) return;
         const size = `${width}x${height}`;
-        if (size !== drawnSize) renderer.setSize(width, height, false);
+        if (size !== drawnSize) {
+            renderer.setSize(width, height, false);
+            Object.assign(canvas, { width: renderer.domElement.width, height: renderer.domElement.height });
+        }
         drawnSize = size;
         camera.aspect = width / height;
         camera.position.set(0, 0.5, 9.8 * Math.max(1, 0.95 / camera.aspect));
@@ -306,7 +316,7 @@ export function createStage(host, { onTap, onLost }) {
     });
     canvas.addEventListener('pointercancel', () => { pointer.id = null; });
     const reportLoss = (event) => { event.preventDefault(); onLost(); };
-    canvas.addEventListener('webglcontextlost', reportLoss);
+    renderer.domElement.addEventListener('webglcontextlost', reportLoss);
 
     // The ray also finds parts that are hidden inside the bag.
     function isShown(object) {
@@ -320,7 +330,7 @@ export function createStage(host, { onTap, onLost }) {
             cancelAnimationFrame(frame);
             watcher.disconnect();
             // forceContextLoss() fires the same event later, when a new stage may already be open.
-            canvas.removeEventListener('webglcontextlost', reportLoss);
+            renderer.domElement.removeEventListener('webglcontextlost', reportLoss);
             renderer.dispose();
             renderer.forceContextLoss();
             canvas.remove();

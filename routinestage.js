@@ -1,6 +1,6 @@
 // The 3D stage page of 日常生活: three things of the day to turn round and to tap.
 // stage3d.js draws them, and it is downloaded only when this page is opened.
-const STAGE_FILE = './stage3d.js?v=20261227-stage-v2';
+const STAGE_FILE = './stage3d.js?v=20261227-stage-v3';
 
 // phases: 0 is how the thing starts, 1 is after a tap. sentence: how the sentence of a story starts, so that its recording is used.
 const STAGE_THINGS = [
