@@ -996,7 +996,7 @@
     }
 
     function parentView() {
-        if (!parentOpen) return pinView();
+        if (!parentOpen && !isRewardDemo()) return pinView();
         const { resetAt } = getParentPin();
         const pending = listRewardRequests().filter(request => request.status === 'pending');
         const today = getLocalDateKey();
@@ -1048,14 +1048,17 @@
         };
         return [
             el('.row', {}, el('h1', {}, '家長設定'), button('離開', () => openTab(parentFrom), 'plain')),
+            isRewardDemo() && pointsViews.demoCard(),
             el('.grid.cols', {},
                 el('section.card', {}, el('h2', {}, '等您確認的兌換'),
                     pending.length === 0 && el('p', {}, '目前沒有。'),
-                    pending.map(request => el('.grid.reward', {}, row(request.title, `${request.cost} 點`), el('.pair', {},
+                    pending.map(request => el('.grid.reward', {}, row(request.title, `${request.cost} 點`),
+                        el('span.soft', {}, `${describePastDay(request.askedAt)} 申請`), el('.pair', {},
                         getApprovalBlock(request)
                             ? el('span.soft', {}, getApprovalBlock(request))
                             : button('同意', () => { decideRewardRequest(request.id, true); render(); }),
                         button('不同意，退回點數', () => { decideRewardRequest(request.id, false); render(); }))))),
+                pointsViews.parentCards(),
                 el('section.card', {}, el('h2', {}, '一到四獎的內容'),
                     el('p.soft', {}, '填上您家要給的獎勵。這裡只改這個帳號，留空就是不提供這一獎。'),
                     prizeFields.map(({ prize, title: field, byHour }) => el('.grid', {},
@@ -1137,7 +1140,10 @@
         tab = next;
         window.stopConfetti?.();
         if (next !== 'parent') parentOpen = false;
-        if (next !== 'points') pointsViews.closed();
+        if (!['points', 'parent'].includes(next)) {
+            stopRewardDemo();
+            pointsViews.closed();
+        }
         if (next !== 'cards') budsViews.closeCards();
         if (next !== 'routines') routineViews.closeStory();
         render();

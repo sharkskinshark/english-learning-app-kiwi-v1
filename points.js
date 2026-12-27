@@ -252,7 +252,33 @@ const DEFAULT_REWARDS = {
 const REDEEM_FROM_HOUR = 18;
 const DEFAULT_REDEEM_MAX = 300;
 
+// Made-up points and trades for a look at the rewards on a preview address. They stay in
+// memory: nothing is stored or synced, and the real records are not touched.
+let rewardDemo = null; // { data, earned, weekPoints, start, startedAt }
+const isRewardDemo = () => !!rewardDemo;
+const getRewardTime = () => (rewardDemo ? rewardDemo.start + Date.now() - rewardDemo.startedAt : Date.now());
+
+function startRewardDemo() {
+    const friday = new Date();
+    friday.setDate(friday.getDate() + (5 - friday.getDay() + 7) % 7);
+    friday.setHours(REDEEM_FROM_HOUR + 1, 0, 0, 0);
+    const start = friday.getTime();
+    const weeksAgo = weeks => new Date(start).setDate(friday.getDate() - 7 * weeks);
+    const [, second, third, fourth] = Object.entries(DEFAULT_REWARDS).map(([rewardId, { title, cost }]) => ({ rewardId, title, cost, maxHours: 1 }));
+    const past = (reward, weeks, status, left) => ({ ...reward, askedAt: weeksAgo(weeks), status, decidedAt: weeksAgo(weeks) + 600000, left, updatedAt: weeksAgo(weeks) });
+    rewardDemo = {
+        start, startedAt: Date.now(), earned: 1000, weekPoints: 340,
+        data: {
+            rewards: getRewardData().rewards, settings: getRewardData().settings,
+            requests: { 'demo-1': past(third, 3, 'approved', 90), 'demo-2': past(second, 2, 'declined'), 'demo-3': past(second, 1, 'approved', 340), 'demo-4': past(fourth, 1, 'declined') }
+        }
+    };
+}
+
+const stopRewardDemo = () => { rewardDemo = null; };
+
 function getRewardData() {
+    if (rewardDemo) return structuredClone(rewardDemo.data);
     const data = readStoredObject(REWARDS_KEY);
     return { rewards: data.rewards || {}, requests: data.requests || {}, settings: data.settings || {} };
 }
@@ -275,6 +301,10 @@ function mergeRewardData(localValue, remoteValue) {
 function saveRewardItem(kind, id, changes) {
     const data = getRewardData();
     data[kind][id] = { ...data[kind][id], ...changes, updatedAt: Date.now() };
+    if (rewardDemo) {
+        rewardDemo.data = data;
+        return true;
+    }
     const saved = writeStoredObject(REWARDS_KEY, data);
     if (saved) scheduleAccountSync();
     return saved;
@@ -327,7 +357,7 @@ function listRewardRequests() {
 }
 
 // The Friday of the weekend in which points can be traded at this time, or '' on other days.
-function getRedeemFriday(time = Date.now()) {
+function getRedeemFriday(time = getRewardTime()) {
     const date = new Date(time);
     const daysSinceFriday = (date.getDay() + 2) % 7;
     if (daysSinceFriday > 2 || (daysSinceFriday === 0 && date.getHours() < REDEEM_FROM_HOUR)) return '';
@@ -337,16 +367,16 @@ function getRedeemFriday(time = Date.now()) {
 // The week that is counted: the finished one while points can be traded, else the running one.
 function getSettledWeek(byDay = getPointsByDay()) {
     const friday = getRedeemFriday();
-    const start = getReportSaturday(friday || getLocalDateKey());
+    const start = getReportSaturday(friday || getLocalDateKey(new Date(getRewardTime())));
     const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
-    return { isOpen: !!friday, start, end: days[6], points: days.reduce((sum, date) => sum + getAreaPoints(byDay[date]), 0) };
+    return { isOpen: !!friday, start, end: days[6], points: rewardDemo ? rewardDemo.weekPoints : days.reduce((sum, date) => sum + getAreaPoints(byDay[date]), 0) };
 }
 
 // Points of an open request are set aside, and come back if the parent says no.
 // Two devices can ask for the same points before they sync, so the requests can
 // add up to more than there is. Then nothing is left, and not all can be approved.
 function getPointsBalance() {
-    const { earned } = getPointsSummary();
+    const { earned } = rewardDemo || getPointsSummary();
     const sum = status => listRewardRequests().filter(request => request.status === status).reduce((total, request) => total + request.cost, 0);
     const spent = sum('approved');
     const held = sum('pending');
@@ -356,7 +386,8 @@ function getPointsBalance() {
 // What was traded, or asked for, on the weekend of this Friday.
 const listTraded = (friday, statuses = ['approved', 'pending']) => listRewardRequests()
     .filter(request => statuses.includes(request.status) && friday && getRedeemFriday(request.askedAt) === friday);
-const getRedeemLeft = (friday, statuses) => Math.max(0, getRedeemMax() - listTraded(friday, statuses).reduce((sum, { cost }) => sum + cost, 0));
+const getRedeemUsed = (friday, statuses) => listTraded(friday, statuses).reduce((sum, { cost }) => sum + cost, 0);
+const getRedeemLeft = (friday, statuses) => Math.max(0, getRedeemMax() - getRedeemUsed(friday, statuses));
 
 const countTraded = (rewardId, friday, statuses) => listTraded(friday, statuses).filter(request => request.rewardId === rewardId).length;
 
@@ -377,7 +408,7 @@ function requestReward(rewardId) {
     const reward = listRewards().find(item => item.id === rewardId);
     if (!reward || getRewardBlock(reward)) return false;
     return saveRewardItem('requests', newItemId(), {
-        rewardId, title: nameReward(reward), cost: reward.cost, maxHours: reward.maxHours || 1, askedAt: Date.now(), status: 'pending'
+        rewardId, title: nameReward(reward), cost: reward.cost, maxHours: reward.maxHours || 1, askedAt: getRewardTime(), status: 'pending'
     });
 }
 
@@ -396,7 +427,9 @@ function getApprovalBlock(request) {
 function decideRewardRequest(id, approved) {
     const request = getRewardData().requests[id];
     if (request?.status !== 'pending' || (approved && getApprovalBlock(request))) return false;
-    return saveRewardItem('requests', id, { status: approved ? 'approved' : 'declined', decidedAt: Date.now() });
+    const { earned, spent } = getPointsBalance();
+    // What was left after this trade is kept, for the list of trades.
+    return saveRewardItem('requests', id, { status: approved ? 'approved' : 'declined', decidedAt: getRewardTime(), ...(approved && { left: earned - spent - request.cost }) });
 }
 
 /* ---------- Parent PIN ---------- */
