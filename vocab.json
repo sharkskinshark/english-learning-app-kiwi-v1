@@ -5830,6 +5830,35 @@
         "meaning": "soft, wet earth",
         "emoji": "",
         "picture": "mud.svg"
+      },
+      {
+        "word": "democracy",
+        "meaning": "a country where the people choose their leaders",
+        "emoji": "",
+        "picture": "democracy.svg"
+      },
+      {
+        "word": "vote",
+        "meaning": "to choose a leader or an idea, often by marking a paper",
+        "emoji": "",
+        "picture": "vote.svg"
+      },
+      {
+        "word": "freedom",
+        "meaning": "being able to think, speak and choose for yourself",
+        "emoji": "",
+        "picture": "freedom.svg"
+      },
+      {
+        "word": "tolerance",
+        "meaning": "letting other people be different from you",
+        "emoji": "",
+        "picture": "tolerance.svg"
+      },
+      {
+        "word": "love",
+        "meaning": "to care about someone or something very much",
+        "emoji": "❤️"
       }
     ]
   }

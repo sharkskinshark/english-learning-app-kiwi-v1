@@ -38,6 +38,9 @@
       .round p[data-speech] { bottom: calc(16px + env(safe-area-inset-bottom)); }
       .formal { font-size: 20px; font-weight: 700; }
       .story { font-size: 19px; line-height: 1.7; }
+      .story span { cursor: pointer; border-radius: 6px; scroll-margin: 16px 0 110px; }
+      .story span.now { background: #ffe9a8; }
+      .story span:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
       .more summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
       .more summary::before { content: '＋'; margin-right: 6px; }
       .more[open] > summary::before { content: '－'; }
@@ -190,6 +193,7 @@
     let notice = '';
     let round = null;
     let speechNoteTimer = 0;
+    let clearReading = () => {}; // takes the mark off the sentence that was read before
 
     /* ---------- Small helpers ---------- */
 
@@ -219,6 +223,7 @@
     const row = (label, value) => el('.row', {}, el('span', {}, label), el('strong', {}, value));
 
     function say(word, slow = false, onEnded = undefined) {
+        clearReading();
         const note = root.querySelector('[data-speech]');
         if (note) note.textContent = '';
         speakWord(word, { ...(slow ? { rateScale: SLOW_SPEECH } : {}), onEnded });
@@ -401,12 +406,61 @@
         && el('section.card.badge.earned', {}, el('h2', {}, title), items.map(item => el('.award.fresh', {}, awardFigure(item),
             el('.grid', { style: 'gap: 0' }, awardName(item), el('span.soft', {}, item.rule))))));
 
+    // A tap on a sentence reads it; the buttons read them all and mark the one that is heard.
+    function storyReader(text) {
+        const paragraphs = text.split('\n\n').map(paragraph => splitSentences(paragraph).map(sentence => el('span', {
+            role: 'button', tabindex: '0',
+            onclick: event => read(spans.indexOf(event.currentTarget), { isWhole: false }),
+            onkeydown: (event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                event.currentTarget.click();
+            }
+        }, sentence)));
+        const spans = paragraphs.flat();
+        let running = null; // the button of the reading that is on
+        const buttons = [['聽整篇', false], ['慢慢聽整篇', true]].map(([label, isSlow]) => {
+            const node = button(label, () => {
+                const wasRunning = running === node;
+                stopSpeech();
+                mark();
+                if (!wasRunning) read(0, { isWhole: true, isSlow, node });
+            });
+            node.dataset.label = label;
+            return node;
+        });
+
+        function mark(span = null, node = null) {
+            running = node;
+            spans.forEach(item => item.classList.toggle('now', item === span));
+            buttons.forEach((item) => { item.textContent = item === node ? '停止' : item.dataset.label; });
+        }
+
+        function read(at, { isWhole, isSlow = false, node = null }) {
+            const span = spans[at];
+            say(span.textContent, isSlow, () => {
+                if (!span.isConnected || !span.classList.contains('now')) return; // the page was left
+                if (isWhole && spans[at + 1]) read(at + 1, { isWhole, isSlow, node });
+                else mark();
+            });
+            mark(span, node);
+            if (isWhole) span.scrollIntoView({ block: 'nearest' });
+            clearReading = () => mark();
+        }
+
+        return [
+            el('p.soft', {}, '點一個句子，可以只聽那一句。'),
+            el('.pair', {}, buttons),
+            paragraphs.map(sentences => el('p.story', { lang: 'en' }, sentences.flatMap((span, i) => (i ? [' ', span] : [span]))))
+        ];
+    }
+
     // The English first; the Chinese and the sources open on a tap.
     function storyCard(id) {
         const story = HOLIDAY_STORIES[id]?.();
         return story && el('section.card', {}, el('h2', {}, '讀一讀'),
-            el('p.story', { lang: 'en' }, story.en),
-            el('details.more', {}, el('summary', {}, '看中文說明'), el('p', {}, story.zh)),
+            storyReader(story.en),
+            el('details.more', {}, el('summary', {}, '看中文說明'), story.zh.split('\n\n').map(text => el('p', {}, text))),
             el('details.more', {}, el('summary', {}, '資料來源（給家長）'), el('ul.sources', {}, story.sources.map(([label, url]) =>
                 el('li', {}, el('a', { href: url, target: '_blank', rel: 'noopener' }, label))))));
     }

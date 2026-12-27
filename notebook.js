@@ -374,7 +374,8 @@ const SIMILAR_WORDS = [
     ['sandcastle', 'castle'], ['carols', 'song', 'music'], ['toast', 'celebration', 'celebrate'],
     ['rat', 'mouse'], ['ox', 'cow'], ['rooster', 'chicken', 'chick'], ['lamb', 'sheep', 'goat', 'wool'], ['climb', 'hop'], ['farm', 'field'], ['parade', 'marching band', 'band'],
     ['fighter jet', 'plane', 'helicopter'], ['performance', 'concert', 'ceremony', 'celebration', 'festival'], ['Taiwan', 'island', 'country'], ['National Day', 'holiday', 'festival', 'celebration', 'birthday'],
-    ['anthem', 'song', 'music'], ['night market', 'market'], ['culture', 'tradition'], ['president', 'queen', 'king'], ['monument', 'museum']
+    ['anthem', 'song', 'music'], ['night market', 'market'], ['culture', 'tradition'], ['president', 'queen', 'king'], ['monument', 'museum'],
+    ['democracy', 'vote', 'freedom'], ['tolerance', 'respect', 'peace', 'kind'], ['love', 'like', 'hope']
 ];
 
 // The right meaning and three others, in random order.

@@ -1085,5 +1085,10 @@ const WORD_PHONETICS = {
   "brave": ["brev","b:b r:r a:e ve:v"],
   "climb": ["klaɪm","c:k l:l i:aɪ mb:m"],
   "farm": ["fɑrm","f:f ar:ɑr m:m"],
-  "mud": ["mʌd","m:m u:ʌ d:d"]
+  "mud": ["mʌd","m:m u:ʌ d:d"],
+  "democracy": ["dɪˋmɑkrəsi","d:d e:ɪ m:m o:ɑ c:k r:r a:ə c:s y:i"],
+  "vote": ["vot","v:v o:o t:t e:"],
+  "freedom": ["ˋfridəm","f:f r:r ee:i d:d o:ə m:m"],
+  "tolerance": ["ˋtɑlərəns","t:t o:ɑ l:l e:ə r:r a:ə n:n ce:s"],
+  "love": ["lʌv","l:l o:ʌ ve:v"]
 };

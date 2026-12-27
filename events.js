@@ -29,7 +29,8 @@ const EVENTS = {
     },
     peacememorial: {
         name: '和平紀念日', title: 'Peace Memorial Day', emoji: '🕊️', period: { start: '02-22', end: '02-28' }, solemn: true,
-        words: ['peace', 'remember', 'history', 'monument', 'museum', 'respect', 'truth', 'sorry', 'listen', 'family', 'hope'],
+        words: ['peace', 'remember', 'history', 'monument', 'museum', 'respect', 'truth', 'sorry', 'listen', 'family', 'hope',
+            'democracy', 'vote', 'freedom', 'tolerance', 'president', 'love', 'Taiwan', 'together'],
         challenges: []
     },
     spring: {

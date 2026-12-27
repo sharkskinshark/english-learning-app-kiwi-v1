@@ -28,5 +28,13 @@ sentence in `verbs.js` or a story in `verbstories.js`, run
 `python tools/audio/build_verbs.py THAT_FOLDER`. It asks `list_verb_audio.js`
 (Node.js) what the app plays and records what has no file yet.
 
+## 節日短文
+
+The sentences of 讀一讀 on the holiday pages are in both folders, one file per
+sentence. After changing a text in `holidaystories.js`, run
+`python tools/audio/build_holidays.py us THAT_FOLDER` and
+`python tools/audio/build_holidays.py gb`. They record what has no file yet: the
+Lunar New Year sentences cover every year of the table in `zodiac.js`.
+
 A word without a British recording plays the American one. A word without any
 recording falls back to browser speech.
