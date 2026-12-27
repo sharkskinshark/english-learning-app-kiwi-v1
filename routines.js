@@ -29,7 +29,25 @@ function mergeRoutineData(localValue, remoteValue) {
             merged.answers[word] = [...byTime.values()].sort((a, b) => a.ts - b.ts).slice(-ROUTINE_ANSWER_LIMIT);
         });
     });
+    addUnsavedParts(merged);
     return merged;
+}
+
+// Until this fix a practice was saved only by the button after its last question. Whoever left
+// there lost it. The answers were kept, so a finished practice of those days can be added.
+const PARTS_SAVED_LATE_UNTIL = new Date(2026, 11, 30).getTime();
+
+function addUnsavedParts({ days, answers }) {
+    const listAnswered = (part, date) => Object.keys(answers).filter(word => answers[word].some(answer => answer.part === part
+        && answer.ts < PARTS_SAVED_LATE_UNTIL && getLocalDateKey(new Date(answer.ts)) === date));
+    Object.entries(days).filter(([date]) => new Date(`${date}T00:00`).getTime() < PARTS_SAVED_LATE_UNTIL).forEach(([date, day]) => {
+        ROUTINE_STORIES.forEach((story) => {
+            const has = part => day.parts.includes(`${story.id}:${part}`);
+            const isAnswered = (part, count) => listAnswered(part, date).filter(word => listRoutineWordsOf(story).includes(word)).length >= count;
+            if (has('order') && !has('gaps') && isAnswered('gaps', ROUTINE_GAPS)) day.parts = [...day.parts, `${story.id}:gaps`].sort();
+            if (has('order') && has('gaps') && !has('spelling') && isAnswered('spelling', ROUTINE_SPELLINGS)) day.parts = [...day.parts, `${story.id}:spelling`].sort();
+        });
+    });
 }
 
 const saveRoutines = changes => writeStoredObject(ROUTINES_KEY, mergeRoutineData(changes, getRoutineData()));
@@ -88,6 +106,18 @@ function getRoutineStoryOfDay(date = getLocalDateKey()) {
 }
 
 const isRoutineDay = ({ parts = [] }, stories = ROUTINE_STORIES) => stories.some(({ id }) => ROUTINE_PARTS.every(part => parts.includes(`${id}:${part}`)));
+
+// The story that was begun today and is not finished, while no other one is: { story, left }.
+function getRoutineUnderWay(date = getLocalDateKey()) {
+    const day = getRoutineData().days[date];
+    const stories = ROUTINE_STORIES.filter(story => isStoryOfDay(story, date));
+    if (!day || isRoutineDay(day, stories)) return null;
+    const listLeft = ({ id }) => ROUTINE_PARTS.filter(part => !day.parts.includes(`${id}:${part}`));
+    const [story] = stories.filter(each => listLeft(each).length < ROUTINE_PARTS.length).sort((a, b) => listLeft(a).length - listLeft(b).length);
+    return story ? { story, left: listLeft(story) } : null;
+}
+const ROUTINE_PART_LABELS = { order: '排順序', gaps: '填單字', spelling: '拼單字' };
+const describeRoutineLeft = ({ story, left }) => `${story.zh}還差：${left.map(part => ROUTINE_PART_LABELS[part]).join('、')}`;
 
 // Words that went wrong last time come first, then those that were not asked for the longest time.
 function sortByNeed(words, part) {

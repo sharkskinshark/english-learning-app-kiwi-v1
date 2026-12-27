@@ -57,7 +57,6 @@ const ROUTINE_CSS = `
 function createRoutineViews({ el, button, row, say, openTab, render, wordPicture, wordInput, normalizeAnswer, markedLetters, kkText, chunkRow, shortDate, kiwiLane, pointsEarnedCard, getVocabByWord }) {
     const SLOW = 0.75;
     const REPEAT_PAUSE = 1.6; // times the length of the sentence
-    const PART_LABELS = { order: '排順序', gaps: '填單字', spelling: '拼單字' };
 
     const NEW_QUESTION = { answer: null, step: 'ask', ruledOut: [], corrected: false };
 
@@ -255,7 +254,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
     function practiceCard() {
         const next = getNextRoutinePart(story.id);
         return el('section.card', {}, el('h2', {}, '讀完了，來練習'),
-            ROUTINE_PARTS.map(part => row(PART_LABELS[part], hasRoutinePart(story.id, part) ? '✓ 完成' : '還沒做')),
+            ROUTINE_PARTS.map(part => row(ROUTINE_PART_LABELS[part], hasRoutinePart(story.id, part) ? '✓ 完成' : '還沒做')),
             next
                 ? button(next === ROUTINE_PARTS[0] ? '開始練習' : '繼續練習', () => start(next), 'primary')
                 : [el('p', {}, '這篇今天練完了。明天換下一篇。'), button('再練一次', () => start(ROUTINE_PARTS[0]))],
@@ -302,7 +301,8 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
                 const isDone = isTicked(story.id, step);
                 return el('button.tick', { type: 'button', 'aria-pressed': String(isDone), onclick: () => { stopSpeaking(); tickRoutineStep(story.id, step, !isDone, date); render(); } },
                     el('i', { 'aria-hidden': 'true' }, isDone && '✓'), el('span', {}, el('span', { lang: 'en' }, english), el('span.soft', {}, isChoice ? `${chinese}（自己選，不用每天）` : chinese)));
-            }));
+            }),
+            getNextRoutinePart(story.id) && countTicks(story) > 0 && el('p.tip', {}, '打勾不算練完。要做完「排順序、填單字、拼單字」三個練習，日常生活才會顯示完成。'));
     }
 
     function weekCard() {
@@ -336,9 +336,15 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
         if (part === 'spelling') say(game.questions[0]);
     }
 
+    // Saved with the last right answer, so nobody has to press the button after it.
+    function savePart() {
+        finishRoutinePart(story.id, game.part, game.date);
+        if (game.part === ROUTINE_PARTS.at(-1)) scheduleAccountSync();
+    }
+    const isLastQuestion = () => game.index === game.questions.length - 1;
+
     function finishPart() {
-        const { part, date } = game;
-        finishRoutinePart(story.id, part, date);
+        const { part } = game;
         const next = ROUTINE_PARTS[ROUTINE_PARTS.indexOf(part) + 1];
         if (next) {
             openPart(next);
@@ -384,11 +390,14 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
         const isDone = found === tiles.length;
         const choose = (place) => {
             Object.assign(game, place === found ? { found: found + 1, wrong: -1 } : { wrong: place });
+            const isLast = game.found === tiles.length;
+            if (isLast) savePart();
             render();
+            if (isLast) window.scrollTo(0, 0); // to the button for the next practice
         };
         return [
             el('h1', {}, '照故事的順序，一格一格點'),
-            el('p', { role: 'status' }, isDone ? '順序全對了！' : wrong >= 0 ? '這一格還沒到，再想一想。' : `現在找第 ${found + 1} 格。`),
+            el('p', { role: 'status' }, isDone ? '順序全對了！這是第 1 個練習，還有 2 個。' : wrong >= 0 ? '這一格還沒到，再想一想。' : `現在找第 ${found + 1} 格。`),
             isDone && button('下一個練習：填單字', finishPart, 'primary'),
             el('.order', {}, tiles.map(place => el(`button${place < found ? '.done' : ''}${place === wrong ? '.shake' : ''}`, {
                 type: 'button', disabled: place < found, 'data-place': String(place), onclick: () => choose(place)
@@ -406,6 +415,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
                 if (choice !== text) game.missed.push(word);
             }
             Object.assign(game, { answer: choice, ruledOut: choice === text ? ruledOut : [...ruledOut, choice] });
+            if (choice === text && isLastQuestion()) savePart();
             render();
             if (choice === text) say(getRoutineLineText(line[0]));
         };
@@ -460,6 +470,7 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
                 if (!right) game.missed.push(word);
             }
             game.step = right ? 'right' : 'wrong';
+            if (right && isLastQuestion()) savePart();
             render();
             say(word);
         };
@@ -502,6 +513,17 @@ function createRoutineViews({ el, button, row, say, openTab, render, wordPicture
         isPlaying: () => !!game,
         isTyping: () => game?.part === 'spelling' && ['ask', 'again'].includes(game.step),
         todayCard, closeStory,
-        chooseStory: () => { openStory(getRoutineStoryOfDay()); reading.isChoosing = true; openTab('routines'); }
+        // Goes on with the story that was begun, or lets the child choose one.
+        startToday: () => {
+            const underWay = getRoutineUnderWay();
+            if (!underWay) {
+                openStory(getRoutineStoryOfDay());
+                reading.isChoosing = true;
+                openTab('routines');
+                return;
+            }
+            openStory(underWay.story);
+            start(underWay.left[0]);
+        },
     };
 }
